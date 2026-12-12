@@ -342,7 +342,7 @@
 
 [第 3/2001 號法律的中文頁](https://bo.dsaj.gov.mo/bo/i/2001/10/lei03_cn.asp)先列核准法律，再列《澳門特別行政區立法會選舉法》。[前一個第四條](site/index.html#law/19401?lang=cn&pos=15)題為「不得兼任」，[後一個第四條](site/index.html#law/19401?lang=cn&pos=54)題為「無投票資格」。讀到[第六條的提述](site/index.html#law/19401?lang=cn&pos=70)時，後一個標題與上下文吻合。[第八條](site/index.html#law/19401?lang=cn&pos=83)甚至在同一句寫出兩個第四條。只取全頁第一個同號條題會遺失這項區別。
 
-[同號清單](site/index.html#research?kind=ambiguous)保留 34 次查找的所有位置，沒有替讀者選定一個。另有 [18 次在本篇索引查不到的條號](site/index.html#research?kind=absent)。以下逐項說明可以去哪裏覆核。同一處同時列舉三個號碼便計三次，中葡文各自計數。
+[同號清單](site/index.html#research?kind=ambiguous)保留 35 次查找的所有位置，沒有替讀者選定一個。另有 [18 次在本篇索引查不到的條號](site/index.html#research?kind=absent)。以下逐項說明可以去哪裏覆核。同一處同時列舉三個號碼便計三次，中葡文各自計數。
 
 | 出現提述的文本 | 提述的號碼 | 另行覆核的位置 |
 | --- | --- | --- |
@@ -466,6 +466,62 @@
 
 **覆核範圍。** 從中葡連結不同、多篇共用一檔、檔名與編號或文書類型不同的紀錄抽查，逐頁比對標題及頁碼。相同的目錄文字和網址只記一次判斷，目錄中重複出現的紀錄仍分別保留。詳見[連結覆核表](data/scan-checks.tsv)及[整期頁碼表](data/issue-pages.tsv)。同一檔可對一篇相符、對另一篇不符。檔案雜湊改變時，舊頁碼和結論不會沿用。這是針對異常的抽查，結果不能用來估算整份公報的錯誤率。
 
+<a id="verbete"></a>
+
+## 二十八、簽名的是登記卡，還是登記冊？
+
+[第 4/76/M 號法令第二十條第二款](site/index.html#law/2390?article=20)要求選民在登記卡簽名或印指模。查[中文網頁](https://bo.dsaj.gov.mo/bo/i/76/13/declei04_cn.asp)，引文是「第三四條所指登記卡」。[葡文網頁](https://bo.dsaj.gov.mo/bo/i/76/13/declei04.asp)寫的是第 33 條。1976 年 3 月 31 日[公報原刊第 415 頁](https://images.bo.dsaj.gov.mo/bo/i/76/13/dl-4-76.pdf#page=3)亦印 33。
+
+| 引用目標 | 兩份網頁可查到的內容 |
+|---|---|
+| [第三十三條](site/index.html#law/2390?article=33) | 登記辦法。第二款再次提到由選民簽署報名卡，不識簽名時印指模。 |
+| [第三十四條](site/index.html#law/2390?article=34) | 選民登記冊。列明如何編製臨時、確定及補充登記冊。 |
+
+兩條均在[第 417 頁](https://images.bo.dsaj.gov.mo/bo/i/76/13/dl-4-76.pdf#page=5)。再翻到卷末，公報還附了登記卡樣本的[正面](https://images.bo.dsaj.gov.mo/bo/i/76/13/dl-4-76.pdf#page=22)和[背面](https://images.bo.dsaj.gov.mo/bo/i/76/13/dl-4-76.pdf#page=23)。兩個條號各自都能找到，差異要把同一段引文放在一起才看得出。原刊可核實葡文印刷內容。以上比較沒有把中文網頁的字樣歸因於 1976 年的印刷。公報網頁註明這份法令已被第 51/91/M 號法令廢止。
+
+舊式條號還有另一個問題。例如[第一○條](site/index.html#law/6137?article=10)的「○」與「〇」是不同字元。索引把逐位書寫條號中的圓圈辨作零，讀者仍可核對原字。
+
+<a id="older"></a>
+
+## 二十九、如何核對早期目錄的日期、頁碼和同頁文書？
+
+**同一期、兩個日期。** [第 8046 號訓令](site/index.html#law/485)在中葡目錄均列作 1935 年 5 月 15 日。[中文資料框](https://bo.dsaj.gov.mo/bo/i/35/19/port8046_cn.asp)、[葡文資料框](https://bo.dsaj.gov.mo/bo/i/35/19/port8046.asp)和[搜法易](https://search.bo.dsaj.gov.mo/zh-mo/legismac/type/PTM/number/8046)均列作 5 月 11 日，第 19 期第 473 頁。保留兩個日期，將連結記為日期衝突。同一期另外兩個目錄項目的標題完全相同。翻到葡文正文，可以分別找到關於[船舶碰撞](site/index.html#law/495?lang=pt&pos=62)和[海上救助](site/index.html#law/494?lang=pt&pos=68)的公約。
+
+**同頁、不同文書。** [第 22323 號訓令](site/index.html#law/1908)的[葡文連結](https://bo.dsaj.gov.mo/bo/i/66/50/decretolei47302.asp#22323)指定了頁內不存在的位置。第 47302 號法令之後有一行「Portaria n.º 22 323」。[第 19004 號訓令](site/index.html#law/1665)的[定位點](https://bo.dsaj.gov.mo/bo/i/62/11/decretolei44148.asp#19004)則在標題內。兩份訓令都從標題讀至法文公約前的分隔線。兩個中文網頁均沒有找到相應訓令段落。
+
+**同一訓令、兩地刊登。** [第 501/70 號訓令](site/index.html#law/45918)在[澳門搜法易](https://search.bo.dsaj.gov.mo/zh-mo/legismac/type/PT/number/501/70)列作 1970 年 10 月 24 日第 43 期第 1499 頁。澳門原文連結未能取得。可另查 10 月 9 日[葡萄牙《政府日報》第 1460 頁](https://files.diariodarepublica.pt/1s/1970/10/23400/14601460.pdf#page=1)。後者只供對讀，未計入澳門原文還原數。
+
+<a id="collision"></a>
+
+## 三十、同一命令，55/78 還是 58/78？
+
+澳門《公報》1979 年 6 月 2 日[第 737 頁](https://images.bo.dsaj.gov.mo/bo/i/79/22/bo-i-22-79.pdf#page=3)左欄印的是 **Decreto n.º 55/78**。法務局[葡文網頁](https://bo.dsaj.gov.mo/bo/i/79/22/decretolei58.asp)的標題是 **Decreto n.º 58/78**。兩處都涉及同一份海上避碰公約。[閱讀器](site/index.html#law/3574?lang=pt&pos=1)把印刷標題、網頁標題和刊期並列。
+
+| 日期 | 可核對的紀錄 |
+|---|---|
+| 1978-07-19 | 葡萄牙《共和國日報》第 164 期刊出[更正聲明](https://diariodarepublica.pt/dr/analise-juridica/informacoes-gerais/declaracao/1978-297404)，所指的是 6 月 27 日的 55/78 號命令。 |
+| 1979-04-28 | [第 93/79 號規範性批示](https://diariodarepublica.pt/dr/detalhe/despacho-normativo/93-1979-382053)要求在澳門刊登 58/78 號命令及上述更正。 |
+| 1999-12-06 | 澳門[第 56/91 號命令的中葡目錄摘要](site/index.html#law/10652)仍寫 55/78。這是摘要內的提述。 |
+| 2017-07-31 | 葡萄牙[第 22/2017 號命令資料頁](https://diariodarepublica.pt/dr/analise-juridica/informacoes-gerais/decreto/22-2017-107785475)的附註解釋了 55/78 與 58/78 的更正關係。 |
+
+只查「58/78」會漏掉以舊編號提述的摘要。只查「55/78」則會漏掉採用更正編號的網頁標題。葡萄牙的資料用來說明編號沿革，未計入澳門公報的還原統計。
+
+<a id="issue-scans"></a>
+
+## 三十一、網頁標題符合，連到的掃描就一定對嗎？
+
+網頁和掃描分開核對。下表各例保留可讀的網頁，另外記錄有疑問的單篇連結。整期 PDF 可以直接跳到相應語文的開首頁。
+
+| 文書 | 單篇連結所見 | 整期或副刊核實位置 |
+|---|---|---|
+| [第 41/94/M 號法令](site/index.html#law/12715) | [第 813 頁](https://images.bo.dsaj.gov.mo/bo/i/94/31/pt-165-94.pdf#page=1)為第 165 和 166 號訓令 | [葡 803](https://images.bo.dsaj.gov.mo/bo/i/94/31/bo-i-31-94.pdf#page=15) · [中 808](https://images.bo.dsaj.gov.mo/bo/i/94/31/bo-i-31-94.pdf#page=20) |
+| [第 57/90/M 號法令](site/index.html#law/9796) | [第 3483 至 3484 頁](https://images.bo.dsaj.gov.mo/bo/i/90/38/dl-55-90.pdf#page=1)有第 55 和 56 號法令 | [葡 3485](https://images.bo.dsaj.gov.mo/bo/i/90/38/bo-i-38-90.pdf#page=11) · [中 3487](https://images.bo.dsaj.gov.mo/bo/i/90/38/bo-i-38-90.pdf#page=13) |
+| [第 168/91/M 號訓令](site/index.html#law/10643) | [第 3896 頁](https://images.bo.dsaj.gov.mo/bo/i/91/37/pt-170-91.pdf#page=1)只見這份訓令的中文尾段 | [中葡 3895](https://images.bo.dsaj.gov.mo/bo/i/91/37/bo-i-37-91.pdf#page=9) |
+| [第 6/89/M 號訓令](site/index.html#law/8523) | 葡文目錄連到 [1 月 9 日正刊第 63 頁](https://images.bo.dsaj.gov.mo/bo/i/89/02/ds-1-89.pdf#page=1) | [1 月 12 日副刊第 141 頁](https://images.bo.dsaj.gov.mo/bo/i/89/02/bo-i-2-sup-89.pdf#page=15) |
+| [第 86/89/M 號訓令](site/index.html#law/8799) | 葡文目錄與第 85 號訓令共用一檔，[最後一頁](https://images.bo.dsaj.gov.mo/bo/i/89/22/pt-85-89.pdf#page=3)只有第 86 號開首 | [副刊第 2929 頁及續頁](https://images.bo.dsaj.gov.mo/bo/i/89/22/bo-i-22-sup-89.pdf#page=3) |
+
+一個文書也可能有兩個刊載日。[第 7/GM/95 號批示](site/index.html#law/13070)的葡文見於[第 8 期第 308 頁](https://images.bo.dsaj.gov.mo/bo/i/95/08/ds-7-95-pt.pdf#page=1)。[中文譯本](https://images.bo.dsaj.gov.mo/bo/i/95/08/ds-7-95-cn.pdf#page=1)另刊於 3 月 6 日第 10 期第 384 頁，並指明葡文於 2 月 20 日刊出。另一例是[第 108/GM/91 號批示](site/index.html#law/10409)。同一檔案[第 2701 頁](https://images.bo.dsaj.gov.mo/bo/i/91/22/ds-108-91.pdf#page=1)頁眉寫 7 月 3 日，[第 2702 頁](https://images.bo.dsaj.gov.mo/bo/i/91/22/ds-108-91.pdf#page=2)寫 6 月 3 日。後者與目錄相符。
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -504,7 +560,7 @@ O [registo de 15 de Maio de 1990](site/index.html#law/28713) indica 13-A/90, mas
 
 No [n.º 9 (3) (a) do Regulamento de Navegação Aérea de Macau](site/index.html#law/17332?passage=reference), o texto chinês impresso na [página 3035](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=78) coordena o [n.º 11 do regulamento](site/index.html#law/17332?article=11) e o apêndice 4. A [página 2963](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=6) indica o [n.º 11 dentro do apêndice 4](site/index.html#law/17332?passage=appendix). Ambos os locais existem. Um trata da concessão de licenças e o outro da revalidação. [A prova em Lean](MacauLaw/Paired.lean) mostra por que razão a sequência 11, 4 não permite reconstruir a relação entre os números. É um exemplo histórico, assinalado como revogado. O índice distingue 89 números do corpo do regulamento e 16 apêndices. A leitura de «7.3» na página chinesa como n.º 73 limita-se ao trecho conferido nas páginas 3048 e 2977.
 
-Na página da [Lei n.º 3/2001](https://bo.dsaj.gov.mo/bo/i/2001/10/lei03.asp) há dois artigos 4.º, um na lei de aprovação e outro na lei eleitoral. A primeira pesquisa conserva todos os destinos em [34 ocorrências com números repetidos](site/index.html#research?kind=ambiguous). Para as [18 ocorrências sem correspondência](site/index.html#research?kind=absent), o [quadro de revisão](results/lookup-review.tsv) indica onde prosseguir a leitura. Entre os exemplos estão o diploma alterado, um anexo, uma nota de revogação e a outra língua. Na [Lei n.º 2/90](https://bo.dsaj.gov.mo/bo/i/90/08/leiar02.asp), a redacção do artigo 74.º da Lei n.º 47/86 remete para os artigos 75.º a 78.º e 80.º. Conferiram-se os extremos e o n.º 80 nas páginas [3290](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=14) e [3291](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=15) do Boletim. A revisão fica condicionada à identidade dos ficheiros de origem e de destino. Não altera o resultado inicial nem decide sobre a vigência.
+Na página da [Lei n.º 3/2001](https://bo.dsaj.gov.mo/bo/i/2001/10/lei03.asp) há dois artigos 4.º, um na lei de aprovação e outro na lei eleitoral. A primeira pesquisa conserva todos os destinos em [35 ocorrências com números repetidos](site/index.html#research?kind=ambiguous). Para as [18 ocorrências sem correspondência](site/index.html#research?kind=absent), o [quadro de revisão](results/lookup-review.tsv) indica onde prosseguir a leitura. Entre os exemplos estão o diploma alterado, um anexo, uma nota de revogação e a outra língua. Na [Lei n.º 2/90](https://bo.dsaj.gov.mo/bo/i/90/08/leiar02.asp), a redacção do artigo 74.º da Lei n.º 47/86 remete para os artigos 75.º a 78.º e 80.º. Conferiram-se os extremos e o n.º 80 nas páginas [3290](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=14) e [3291](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=15) do Boletim. A revisão fica condicionada à identidade dos ficheiros de origem e de destino. Não altera o resultado inicial nem decide sobre a vigência.
 
 Há ainda um problema de versão. O [Decreto-Lei n.º 41/78/M](https://images.bo.dsaj.gov.mo/bo/i/78/52/dl-41-78.pdf#page=2) inseriu no n.º 2 do artigo 136.º do Regulamento do Ensino Primário Luso-Chinês uma remissão para o artigo 143.º. Na [publicação de 1977](https://images.bo.dsaj.gov.mo/bo/i/77/26/dl-22-77.pdf#page=8), o concurso «ad hoc» figura no n.º 1. O [Decreto-Lei n.º 25/79/M](https://images.bo.dsaj.gov.mo/bo/i/79/36/dl-25-79.pdf#page=1) revogou o número que continha a remissão. Só depois, na [redacção de 1981](https://images.bo.dsaj.gov.mo/bo/i/81/38/dl-34-81.pdf#page=1), o concurso aparece no n.º 3. O [modelo em Lean](MacauLaw/VersionedReference.lean) mostra que, aplicando as quatro alterações pela ordem das publicações, a remissão e o novo n.º 3 nunca coexistem. Esta reconstituição textual não fixa datas de entrada em vigor.
 
@@ -529,3 +585,29 @@ A alínea a) do n.º 1 do artigo 11.º do [Decreto-Lei n.º 17/78/M](site/index.
 No [sumário português de 18 de Agosto de 1999](https://bo.dsaj.gov.mo/bo/ii/99/33/bo33.asp), os ícones dos despachos n.os 15, 16 e 17/SACTC/99 apontam para a [página 4804](https://images.bo.dsaj.gov.mo/bo/ii/99/33/sactc-14-99.pdf#page=1), onde figura o n.º 14. Pelo [sumário chinês](https://bo.dsaj.gov.mo/bo/ii/99/33/bo33_cn.asp) chega-se à [página 4805](https://images.bo.dsaj.gov.mo/bo/ii/99/33/sactc-15-99.pdf#page=1), onde se lêem os três títulos. O leitor permite [comparar as ligações](site/index.html#law/print-8f5ce124dceadfa1).
 
 Por outro lado, o [Despacho n.º 110/GM/88](site/index.html#law/print-4d2d05576f184efc) aparece na primeira página de um ficheiro e na terceira de outro. O título e o número impresso da página, 4208, coincidem. A [tabela acima](#scans) permite ainda consultar cinco despachos nas edições completas. A revisão incide sobre ligações que suscitaram dúvidas. Não permite estimar uma taxa de erro global. Uma ligação excluída continua registada para consulta. Cada localização verificada depende do SHA-256 do ficheiro examinado.
+
+### Assina-se o verbete ou o caderno?
+
+No [n.º 2 do artigo 20.º do Decreto-Lei n.º 4/76/M](site/index.html#law/2390?article=20), a [página chinesa](https://bo.dsaj.gov.mo/bo/i/76/13/declei04_cn.asp) remete para o artigo 34.º. A [página portuguesa](https://bo.dsaj.gov.mo/bo/i/76/13/declei04.asp) e a [página impressa 415](https://images.bo.dsaj.gov.mo/bo/i/76/13/dl-4-76.pdf#page=3) referem o artigo 33.º.
+
+Ambos os artigos existem e constam da [página 417](https://images.bo.dsaj.gov.mo/bo/i/76/13/dl-4-76.pdf#page=5). O [n.º 2 do artigo 33.º](site/index.html#law/2390?article=33) menciona a assinatura ou impressão digital do eleitor no verbete de inscrição. O [artigo 34.º](site/index.html#law/2390?article=34) trata dos cadernos de recenseamento. O Boletim publicou ainda a [frente](https://images.bo.dsaj.gov.mo/bo/i/76/13/dl-4-76.pdf#page=22) e o [verso](https://images.bo.dsaj.gov.mo/bo/i/76/13/dl-4-76.pdf#page=23) do modelo. A divergência é visível entre as páginas electrónicas. O original consultado permite confirmar a impressão portuguesa. O Boletim assinala a revogação pelo Decreto-Lei n.º 51/91/M.
+
+### Como se distinguem as publicações mais antigas?
+
+Os dois catálogos indicam 15 de Maio de 1935 para a [Portaria n.º 8046](site/index.html#law/485). As fichas [chinesa](https://bo.dsaj.gov.mo/bo/i/35/19/port8046_cn.asp) e [portuguesa](https://bo.dsaj.gov.mo/bo/i/35/19/port8046.asp) e o [LegisMac](https://search.bo.dsaj.gov.mo/pt-mo/legismac/type/PTM/number/8046) indicam 11 de Maio, Boletim n.º 19, p. 473. As duas datas ficam registadas. Outras duas entradas dessa edição têm títulos idênticos. Os textos portugueses permitem distinguir as convenções sobre [abalroação](site/index.html#law/495?lang=pt&pos=62) e [assistência e salvação marítimas](site/index.html#law/494?lang=pt&pos=68).
+
+A ligação da [Portaria n.º 22323](site/index.html#law/1908) indica uma âncora ausente da [página portuguesa](https://bo.dsaj.gov.mo/bo/i/66/50/decretolei47302.asp#22323). O título «Portaria n.º 22 323» surge depois do Decreto n.º 47302. Na [Portaria n.º 19004](site/index.html#law/1665), a [âncora](https://bo.dsaj.gov.mo/bo/i/62/11/decretolei44148.asp#19004) fica dentro do título. Em ambos os casos, a extracção inclui o título e termina no separador anterior à convenção em francês. Não foi localizado um trecho equivalente nas páginas chinesas.
+
+Para a [Portaria n.º 501/70](site/index.html#law/45918), o [LegisMac](https://search.bo.dsaj.gov.mo/pt-mo/legismac/type/PT/number/501/70) indica a página 1499 do Boletim de Macau de 24 de Outubro de 1970. Não foi possível obter essa página. A [publicação de 9 de Outubro em Portugal](https://files.diariodarepublica.pt/1s/1970/10/23400/14601460.pdf#page=1), na página 1460 do Diário do Governo, é uma referência externa e fica fora da contagem dos originais de Macau.
+
+### 55/78 ou 58/78?
+
+Na [página 737 do Boletim de Macau de 2 de Junho de 1979](https://images.bo.dsaj.gov.mo/bo/i/79/22/bo-i-22-79.pdf#page=3) lê-se «Decreto n.º 55/78». O título na [página portuguesa](https://bo.dsaj.gov.mo/bo/i/79/22/decretolei58.asp) indica 58/78. Ambos os textos respeitam à convenção sobre o regulamento para evitar abalroamentos no mar.
+
+O [registo da declaração de 19 de Julho de 1978](https://diariodarepublica.pt/dr/analise-juridica/informacoes-gerais/declaracao/1978-297404) identifica o acto rectificado. O [Despacho Normativo n.º 93/79](https://diariodarepublica.pt/dr/detalhe/despacho-normativo/93-1979-382053) mandou publicar em Macau o Decreto n.º 58/78 e a rectificação. Os dois sumários do [Decreto n.º 56/91](site/index.html#law/10652), publicado em Macau em 1999, ainda remetem para 55/78. A [nota ao Decreto n.º 22/2017](https://diariodarepublica.pt/dr/analise-juridica/informacoes-gerais/decreto/22-2017-107785475) esclarece a correspondência. Uma pesquisa histórica beneficia da consulta dos dois números.
+
+### Onde começa o texto impresso?
+
+Um título correcto na página electrónica pode acompanhar uma ligação para outro diploma ou para uma parte do texto. Na [tabela das edições completas](#issue-scans), os cabeçalhos dos Decretos-Leis [n.º 41/94/M](site/index.html#law/12715) e [n.º 57/90/M](site/index.html#law/9796) foram conferidos separadamente em português e em chinês. No primeiro caso, as páginas iniciais são 803 e 808. No segundo, 3485 e 3487. Os ficheiros associados às Portarias [n.º 168/91/M](site/index.html#law/10643) e [n.º 86/89/M](site/index.html#law/8799) mostram, respectivamente, o fim e o início do diploma. A edição integral permite ver o resto.
+
+O [Despacho n.º 7/GM/95](site/index.html#law/13070) foi publicado em português em 20 de Fevereiro e em chinês em 6 de Março. No [Despacho n.º 108/GM/91](site/index.html#law/10409) é o próprio cabeçalho que varia. A página 2701 indica 3 de Julho e a seguinte indica 3 de Junho, data que coincide com o catálogo.

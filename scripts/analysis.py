@@ -10,6 +10,7 @@ from parse import (
     INLINE_PT,
     NAVIGATION_PT,
     annex_start,
+    article_digits,
     fold,
     number,
     numerals,
@@ -156,6 +157,8 @@ REGULATION_NUMBER = re.compile(r"\bnumero (\d+) deste regulamento\b")
 
 
 def refs(s, lang, numbered=False):
+    if lang == "cn":
+        s = article_digits(s)
     if numbered:
         for m in REGULATION_NUMBER.finditer(s):
             yield m, m[1]
@@ -225,9 +228,12 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
     for i, block in enumerate(blocks, 1):
         if len(block) > 200000 or i in grouped:
             continue
-        t = fold(block) if lang == "pt" else block
+        t = fold(block) if lang == "pt" else article_digits(block)
         if lang == "cn" and "條第" in t:
-            issues.extend(("adjacent", i, match[0]) for match in ADJACENT.finditer(t))
+            issues.extend(
+                ("adjacent", i, block[match.start() : match.end()])
+                for match in ADJACENT.finditer(t)
+            )
         for m, target in refs(t, lang, numbered and i < limit):
             if (
                 i in heading_positions
@@ -237,7 +243,7 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
                 continue
             if m[0] == t or (
                 not m.start()
-                and (INLINE_PT.match(block) if lang == "pt" else INLINE_CN.match(block))
+                and (INLINE_PT.match(block) if lang == "pt" else INLINE_CN.match(t))
             ):
                 continue
             scope = "mention"

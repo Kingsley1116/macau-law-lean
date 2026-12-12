@@ -7,7 +7,7 @@ from functools import lru_cache
 from urllib.parse import unquote, urldefrag
 
 from harvest import norm
-from parse import NATIONAL, TOP, named_sections, source, tidy
+from parse import NATIONAL, ORDINANCES, TOP, named_sections, ordinance, source, tidy
 
 
 def headings(s, notices=False):
@@ -76,6 +76,10 @@ def heading_target(url, lang, title):
     base, frag = urldefrag(url)
     if base.lower().endswith(".pdf"):
         return "pdf", url, ""
+    if url in ORDINANCES:
+        if any(h[3] == norm(title) for h in headings(ordinance(url, lang))):
+            return "matched", url, title
+        return "invalid-fragment", "", ""
     anchors, positions, labels = index(base, lang)
     # The Portuguese index shortens the region's name in four annex titles.
     # On this page #5 is the Aviso's ficha, whereas annex 5 is headed #A5.
@@ -94,13 +98,23 @@ def heading_target(url, lang, title):
         selected = [
             h for h in labels if h[1] > start[0] and (end is None or h[0] < end)
         ]
-        if not shared and any(k == key for _, _, _, k in selected):
-            return "matched", url, title
+        if not shared:
+            for j, hit in enumerate(selected):
+                if hit[3] == key:
+                    if frag:
+                        for h in selected[:j]:
+                            if re.search(r"\d", h[3]):
+                                return "invalid-fragment", "", h[2]
+                    return "matched", url, title
     exact = [h for h in labels if h[3] == key]
     if (frag or shared) and len(exact) == 1:
         # Only switch to a unique named section on the very same page.
         marker = next((a for i, a in reversed(positions) if i < exact[0][1]), None)
         if marker and len(anchors[marker]) == 1 and re.fullmatch(r"[\w.-]+", marker):
+            # A preceding decree is not an anchor for a later ordinance.
+            earlier = [h for h in labels if anchors[marker][0] < h[1] <= exact[0][0]]
+            if any(re.search(r"\d", h[3]) for h in earlier):
+                return "invalid-fragment", "", earlier[0][2]
             return "heading", base + "#" + marker, selected[0][2] if selected else ""
     if shared:
         return "shared-page", "", ""

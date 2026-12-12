@@ -215,6 +215,7 @@ def align(pairs):
 TYPES = {
     "批示": "Despacho",
     "訓令": "Portaria",
+    "部令": "Portaria",
     "決議": "Resolução",
     "法令": "Decreto-Lei",
     "法律": "Lei",
@@ -248,6 +249,16 @@ def publication(r):
     elif not safe(base):
         return None
     title = short_title(r.get("title", ""))
+    # The two catalogues repeat the Portuguese title and full abstract
+    # for unnumbered provincial orders. A date alone cannot identify one.
+    if (
+        base.startswith("number:")
+        and title == "Portaria Provincial (" + date[0].replace("/", ".") + ")"
+    ):
+        summary = r.get("summary", "")
+        if summary.startswith(title + ", ") and summary[len(title) + 2 :].strip():
+            return base, "", date[0], "Portaria Provincial", summary
+        return None
     if lang in ("cn", "pt") and (
         protocol := re.fullmatch(r"(議定書|Protocolo) (\d+/\d+)", title)
     ):

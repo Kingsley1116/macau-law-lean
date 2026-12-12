@@ -436,6 +436,122 @@ def reviewed_scopes():
     )
 
 
+def publication_dates():
+    from parse import ORDINANCES
+    from status import linked, read_status
+
+    if json.loads(Path("results/release.json").read_text())["partial"]:
+        return
+    wanted = {"1908", "1665", "485", "494", "495"}
+    editions = {
+        (r["id"], r["lang"]): r
+        for r in rows("data/editions.tsv.gz")
+        if r["id"] in wanted
+    }
+    for key, heading, end in [
+        ("1908", "Portaria n.º 22 323", "268, de 18-11-1966"),
+        ("1665", "Portaria n.º 19004", "24, de 3-2-1962"),
+    ]:
+        row = editions[key, "pt"]
+        u = row["source"]
+        assert not editions[key, "cn"]["source"] and row["sha256"] == ORDINANCES[u][0]
+        text = document(u, "pt", [])[0]
+        assert text[0] == heading and end in text[-1]
+        other = "47302" if key == "1908" else "44148"
+        assert inspect(u.split("#")[0] + "#" + other, "pt", row["title"])[:2] == (
+            "invalid-fragment",
+            "",
+        )
+        assert not any("Convention (" in block for block in text)
+
+    observations = [r for r in rows("results/targets.tsv.gz") if r["id"] == "485"]
+    assert {r["lang"] for r in observations} == {"cn", "pt"}
+    for r in observations:
+        edition = editions["485", r["lang"]]
+        assert "1935/05/15" in edition["issue"] and not edition["source"]
+        assert (
+            r["issue_problem"] == "wrong-date"
+            and published(r["listed_source"], r["lang"])
+            == r["observed"]
+            == "1935-05-11"
+        )
+        u = linked(
+            dict(
+                edition,
+                listed_source=r["listed_source"],
+                issue_problem=r["issue_problem"],
+                observed=r["observed"],
+            )
+        )
+        assert u.endswith("/type/PTM/number/8046")
+        assert read_status(file(u).read_bytes())[:2] == [
+            "部令 (PTM) 8046",
+            "1935-05-11",
+        ]
+    assert not next(r for r in rows("results/status.tsv.gz") if r["id"] == "485")[
+        "source"
+    ]
+    assert editions["494", "pt"]["title"] == editions["495", "pt"]["title"]
+    for key, n, term in [
+        ("494", 68, "assistência e de salvação"),
+        ("495", 62, "abalroação"),
+    ]:
+        assert term in document(editions[key, "pt"]["source"], "pt", [])[0][n - 1]
+
+
+def historical_registration():
+    from parse import structure
+    from status import PT501_URL, read_status
+
+    entries = {
+        (r["id"], r["lang"]): r
+        for r in rows("data/editions.tsv.gz")
+        if r["id"] in {"2390", "6137", "45918"}
+    }
+
+    def body(key, lang):
+        return document(entries[key, lang]["source"], lang, [])[0]
+
+    cn, pt = body("2390", "cn"), body("2390", "pt")
+    assert "第51/91/M號法令" in cn[0] and "廢止" in cn[0]
+    assert "第三四條所指登記卡簽署" in cn[123] and "artigo 33.º" in pt[123]
+    assert cn[191:193] == ["第三十三條", "（登記辦法）"]
+    assert "報名卡應由選民簽署" in cn[194] and "assinado pelo eleitor" in pt[190]
+    assert cn[198:200] == ["第三十四條", "（選民登記冊）"]
+    assert pt[194:196] == ["Artigo 34.º", "(Cadernos de recenseamento)"]
+    assert any(
+        r["id"] == "2390"
+        and r["kind"] == "paired_passage"
+        and r["observation"] == "§20 · 34 / 33"
+        for r in rows("results/review.tsv.gz")
+    )
+    pdfs = {r["lang"]: r for r in rows("results/pdf.tsv.gz") if r["id"] == "2390"}
+    for lang in ("cn", "pt"):
+        pdf = pdfs[lang]
+        assert (
+            pdf["sha256"]
+            == digest(file(pdf["url"]))
+            == "35d07924402e9686bb10ee040119089d6e24392457c5d7b09b1f328ca91cb40e"
+        )
+    glyph = body("6137", "cn")
+    assert glyph[121] == "第一○條" and "第一○條" in glyph[130]
+    assert any(
+        t == "A" and str(x) == "10" and int(p) == 122 for t, x, _, p in structure(glyph)
+    )
+    if not json.loads(Path("results/release.json").read_text())["partial"]:
+        label = next(r for r in rows("results/status.tsv.gz") if r["id"] == "45918")
+        assert label["source"].replace("/pt-mo/", "/zh-mo/") == PT501_URL
+        path = file(label["source"])
+        assert digest(path) == label["sha256"]
+        assert read_status(path.read_bytes()) == [
+            label["title"],
+            "1970-10-24",
+            label["label"],
+        ]
+        assert b"/documents/LE0000045918/page?" in path.read_bytes()
+        assert all(not entries["45918", lang]["source"] for lang in ("cn", "pt"))
+
+
 def teaching_publications():
     """Inputs to the publication-order example in VersionedReference.lean."""
     from pdf_sources import original
@@ -1114,7 +1230,8 @@ def reprint_and_order():
 
 def historical_scans():
     """Verify source-specific decisions and both locators of each sample."""
-    from scan_checks import checks, starts, key, ACCEPTED
+    from scan_checks import checks, starts, key, ACCEPTED, secondary
+    from pdf_sources import alternative, original
     from legacy import linked_pdf
 
     reviewed = checks()
@@ -1131,8 +1248,20 @@ def historical_scans():
     }
     rejected = set()
     checks_88 = {}
+    secondary_ids = set()
+    headings = {k[0] for k in reviewed}
     for r in rows("data/editions.tsv.gz"):
         ident = r["id"], r["lang"]
+        if r["id"].isdigit() and key(r) in headings:
+            doc = dict(r, url=r["issue_url"])
+            candidate = alternative(doc, original(doc))
+            if review := secondary(doc, candidate):
+                assert review["scan"] in {"partial", "serial", "mismatch"}
+                assert r["extraction"] == "html" and r["state"] == "stored"
+                assert r["sha256"] == digest(file(r["source"]))
+                decisions.add((key(r), candidate))
+                secondary_ids.add(ident)
+                continue
         if r["source"] not in all_links and ident not in targets:
             continue
         url = r["source"] or targets[ident]["listed_source"]
@@ -1157,7 +1286,21 @@ def historical_scans():
             rejected.add(ident)
     assert decisions == set(reviewed)
     assert rejected == set(targets)
-    assert not any((r["id"], r["lang"]) in rejected for r in rows("results/pdf.tsv.gz"))
+    assert not any(
+        (r["id"], r["lang"]) in rejected | secondary_ids
+        for r in rows("results/pdf.tsv.gz")
+    )
+    assert secondary_ids == {
+        ("12715", "cn"),
+        ("12715", "pt"),
+        ("9796", "cn"),
+        ("9796", "pt"),
+        ("10643", "cn"),
+        ("10643", "pt"),
+        ("3574", "pt"),
+        ("8523", "pt"),
+        ("8799", "pt"),
+    }
     assert checks_88 == {
         "cn": ("pt-126-88-cn.pdf", "3", "4208"),
         "pt": ("ds-110-88.pdf", "1", "4208"),
@@ -1166,12 +1309,49 @@ def historical_scans():
     for r in rows("results/volumes.tsv.gz"):
         if r["scope"] != "issue" or not r["page"]:
             continue
-        k = r["id"], r["url"], r["sha256"]
+        doc = r["id"]
+        if doc.isdigit():
+            assert (doc, r["lang"]) in secondary_ids
+            doc += ":" + r["lang"]
+        k = doc, r["url"], r["sha256"]
         point = starts()[k]
         assert r["sha256"] == digest(file(r["url"]))
         assert (int(r["page"]), r["printed_page"]) == (point["page"], point["printed"])
         confirmed.add((k, r["lang"]))
-    assert confirmed == {(k, l) for k in starts() for l in ("cn", "pt")}
+    assert confirmed == {
+        (k, l)
+        for k in starts()
+        for l in ("cn", "pt")
+        if ":" not in k[0] or k[0].endswith(":" + l)
+    }
+    originals = {
+        (
+            "10402",
+            "pt",
+        ): "d78a5023ff8ec225526e1fe463c97eed9b078086c95e17739bef86d3d4a5ddd7",
+        (
+            "10409",
+            "pt",
+        ): "d46dbf614910b2ebda7cdf41ec81c8d566ca1b1705018dda1b132646995b8866",
+        (
+            "13070",
+            "cn",
+        ): "10850068343f4bcd1282295d26806351d6f3789e06d7aa18b1adf50d7cab8924",
+        (
+            "13070",
+            "pt",
+        ): "a5f85612e0f61203cc2eda2d5f461b671c72005c6471858dbb679e3fa2d92578",
+    }
+    for r in rows("results/pdf.tsv.gz"):
+        ident = (r["id"], r["lang"])
+        if ident in originals:
+            assert r["sha256"] == originals.pop(ident) == digest(file(r["url"]))
+    assert not originals
+    for r in rows("data/editions.tsv.gz"):
+        if r["id"] == "10652":
+            assert "55/78" in r["summary"]
+        if r["id"] == "3574" and r["lang"] == "pt":
+            assert document(r["source"], "pt", [])[0][0] == "Decreto n.º 58/78"
 
 
 def historical_pages():
@@ -1306,6 +1486,8 @@ if __name__ == "__main__":
     navigation_and_definitions()
     rectification_check()
     amendment_scope()
+    publication_dates()
+    historical_registration()
     teaching_publications()
     reviewed_scopes()
     confirmation_check()

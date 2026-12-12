@@ -732,7 +732,105 @@ const accountsReview = info.lookup_reviews?.some(
     r[8] === "3220" &&
     r[10] === "14",
 );
+const voterReview = window.REVIEW?.some(
+  ([key, lang, , type, result]) =>
+    key === "2390" &&
+    lang === "both" &&
+    type === "paired_passage" &&
+    result === "§20 · 34 / 33",
+);
+const voterPages = new Map([
+  ["20", [415, 3]],
+  ["33", [417, 5]],
+  ["34", [417, 5]],
+  ["front", [434, 22]],
+  ["back", [435, 23]],
+]);
 function casePanel(k) {
+  if (
+    ["3574", "10652"].includes(k) &&
+    byID.get("3574")?.[2]?.[11]?.review?.scan === "serial"
+  ) {
+    const volume = byID.get("3574")[2][10];
+    return `<section class="panel stack comparison collision">
+      <h2>${t("同一命令，55/78 還是 58/78？", "O mesmo decreto, 55/78 ou 58/78?")}</h2>
+      <p>${t("1979 年澳門《公報》第 737 頁印着 55/78，葡文網頁標題是 58/78。兩者都涉及《國際海上避碰規則公約》。葡萄牙在 1978 年 7 月 19 日刊出更正。翌年命令在澳門刊登的批示明列 58/78 及該項更正。", "Na página 737 do Boletim de Macau de 1979 lê-se 55/78. A página portuguesa na Internet indica 58/78. Ambas tratam da convenção sobre o regulamento para evitar abalroamentos no mar. A rectificação foi publicada em Portugal em 19 de Julho de 1978. O despacho que ordenou a publicação em Macau identifica o n.º 58/78 e a rectificação.")}</p>
+      <div class="flex"><a href="#law/3574?lang=pt&amp;pos=1">${t("葡文網頁標題", "Título na página portuguesa")} · 58/78</a>
+      ${anchor(volume + "#page=3", t("原刊第 737 頁", "Boletim, p. 737") + " · 55/78")}</div>
+      <div class="flex">
+      <a target="_blank" rel="noopener noreferrer" href="https://diariodarepublica.pt/dr/analise-juridica/informacoes-gerais/declaracao/1978-297404">${t("1978 年更正紀錄", "Registo da rectificação de 1978")} ↗</a>
+      <a target="_blank" rel="noopener noreferrer" href="https://diariodarepublica.pt/dr/detalhe/despacho-normativo/93-1979-382053">${t("第 93/79 號規範性批示", "Despacho Normativo n.º 93/79")} ↗</a>
+      <a href="#law/10652">${t("1999 年中葡目錄摘要仍提到 55/78", "Os dois sumários de 1999 ainda indicam 55/78")}</a></div></section>`;
+  }
+  if (
+    k === "13070" &&
+    byID.get(k)[1]?.[6]?.endsWith("/ds-7-95-cn.pdf") &&
+    byID.get(k)[2]?.[6]?.endsWith("/ds-7-95-pt.pdf")
+  )
+    return `<section class="panel stack comparison translated-order">
+      <h2>${t("同一批示，分兩期刊登", "Um despacho em duas edições")}</h2>
+      <p>${t("第 7/GM/95 號批示的葡文見於 2 月 20 日第 8 期。中文譯本刊於 3 月 6 日第 10 期，頁內另註葡文的出版資料。目錄日期沿用 2 月 20 日。", "O Despacho n.º 7/GM/95 foi publicado em português no n.º 8 de 20 de Fevereiro. A tradução chinesa apareceu no n.º 10 de 6 de Março, com referência expressa à publicação portuguesa. O catálogo indica 20 de Fevereiro.")}</p>
+      <div class="flex">${anchor(byID.get(k)[2][6] + "#page=1", "Português · 308")} ${anchor(byID.get(k)[1][6] + "#page=1", "中文 · 384")}</div></section>`;
+  if (
+    ["10402", "10409"].includes(k) &&
+    byID.get("10409")?.[2]?.[6]?.endsWith("/ds-108-91.pdf")
+  ) {
+    const pdf = byID.get("10409")[2][6];
+    return `<section class="panel stack comparison running-head">
+      <h2>${t("相鄰兩頁，月份不同", "Duas páginas seguidas, dois meses")}</h2>
+      <p>${t("第 107/GM/91 及 108/GM/91 號批示的目錄日期是 1991 年 6 月 3 日。原刊第 2701 頁的頁眉卻寫 7 月 3 日。緊接的第 2702 頁寫 6 月 3 日。", "Os despachos n.os 107/GM/91 e 108/GM/91 constam do catálogo com data de 3 de Junho de 1991. O cabeçalho da página 2701 indica 3 de Julho. A página 2702 indica 3 de Junho.")}</p>
+      <div class="flex">${anchor(pdf + "#page=1", "2701 · 3 de Julho")} ${anchor(pdf + "#page=2", "2702 · 3 de Junho")}<a href="#law/${k === "10402" ? "10409" : "10402"}">${k === "10402" ? "108/GM/91" : "107/GM/91"}</a></div></section>`;
+  }
+  if (
+    ["485", "494", "495"].includes(k) &&
+    byID.get("485")?.[1]?.[7]?.endsWith("/35/19/port8046_cn.asp") &&
+    byID.get("485")?.[2]?.[7]?.endsWith("/35/19/port8046.asp")
+  ) {
+    const record = byID.get("485");
+    return `<section class="panel stack comparison maritime">
+    <h2>${t("1935 年第 19 期 · 5 月 11 日還是 15 日？", "Boletim n.º 19 de 1935 · 11 ou 15 de Maio?")}</h2>
+    <p>${t("第 8046 號訓令在中葡目錄列作 5 月 15 日。兩個網頁的資料框和搜法易都寫 5 月 11 日，頁碼為 473。這裏保留兩邊的日期，未將該頁計作已配對的訓令正文。", "Os dois catálogos indicam 15 de Maio para a Portaria n.º 8046. As fichas nos dois idiomas e o LegisMac indicam 11 de Maio e a página 473. Conservam-se as duas datas. A página ficou fora do conjunto de textos associados à portaria.")}</p>
+    <div class="flex"><a href="#law/485">${t("目錄 · 第 8046 號訓令", "Catálogo · Portaria n.º 8046")}</a>
+    ${anchor(record[1][7], "公報 · 中文")} ${anchor(record[2][7], "Boletim · PT")}
+    ${anchor("https://search.bo.dsaj.gov.mo/" + (pt ? "pt-mo" : "zh-mo") + "/legismac/type/PTM/number/8046", t("搜法易", "LegisMac"))}</div>
+    <p>${t("同一期另外兩個目錄項目標題相同，葡文頁分別載有兩份公約。", "Duas entradas do mesmo número têm título idêntico. Cada página portuguesa contém uma convenção diferente.")}</p>
+    <div class="flex"><a href="#law/495?lang=pt&pos=62">${t("船舶碰撞", "Abalroação")}</a> <a href="#law/494?lang=pt&pos=68">${t("海上救助", "Assistência e salvação marítima")}</a></div></section>`;
+  }
+  if (
+    ["1665", "1908"].includes(k) &&
+    byID.get(k)[2]?.[3]?.endsWith(k === "1908" ? "#22323" : "#19004")
+  )
+    return `<section class="panel stack comparison ordinances">
+    <h2>${t("法令與訓令同頁刊登", "Um decreto e uma portaria na mesma página")}</h2>
+    <p>${k === "1908" ? t("官方連結指定 #22323，葡文頁沒有這個定位點。按頁內唯一的「Portaria n.º 22 323」標題至下一道分隔線取文。", "A página portuguesa não contém a âncora #22323 da ligação oficial. A transcrição começa no título único «Portaria n.º 22 323» e termina no separador seguinte.") : t("葡文頁的定位點在「Portaria n.º 19004」標題內。這裏連同標題顯示，至法文公約前的分隔線為止。", "A âncora encontra-se dentro do título «Portaria n.º 19004». Inclui-se o título e termina-se a leitura no separador anterior à convenção em francês.")}</p>
+    <div class="flex"><a href="#law/${k === "1908" ? "1909" : "1664"}">${t("同頁法令及公約", "Decreto e convenção na mesma página")}</a>
+    <a href="#law/${k === "1908" ? "1665" : "1908"}">${t("比較另一份訓令", "Comparar com a outra portaria")}</a></div></section>`;
+  if (k === "45918" && byID.get(k)[4]?.[0]?.endsWith("/type/PT/number/501/70"))
+    return `<section class="panel stack comparison portaria">
+    <h2>${t("同一訓令，兩個刊載日期", "Uma portaria, duas datas de publicação")}</h2>
+    <p>${t("搜法易記錄這份訓令於 1970 年 10 月 24 日刊於澳門《公報》第 43 期第 1499 頁。未取得該頁。葡萄牙《政府日報》在 10 月 9 日已刊出訓令，可另行查閱。", "A ficha LegisMac indica a publicação no Boletim Oficial de Macau de 24 de Outubro de 1970, n.º 43, p. 1499. Não foi recuperada essa página. A publicação em Portugal, de 9 de Outubro, pode ser consultada em separado.")}</p>
+    <div class="flex">${anchor(byID.get(k)[4][0].replace("/zh-mo/", pt ? "/pt-mo/" : "/zh-mo/"), t("澳門刊載紀錄", "Ficha de Macau"))}
+    <a href="https://files.diariodarepublica.pt/1s/1970/10/23400/14601460.pdf#page=1" target="_blank" rel="noopener noreferrer">${t("葡萄牙《政府日報》第 1460 頁", "Diário do Governo, p. 1460")} ↗</a></div></section>`;
+  if (voterReview && k === "2390") {
+    const pdf = byID.get(k)[2]?.[6];
+    const link = (key) => {
+      const [number, page] = voterPages.get(key);
+      return pdf
+        ? anchor(
+            pdf + "#page=" + page,
+            t("原刊第 " + number + " 頁", "Boletim, p. " + number),
+          )
+        : "";
+    };
+    return `<section class="panel stack comparison voters">
+    <h2>${t("簽名的是登記卡，還是登記冊？", "Assina-se o verbete ou o caderno?")}</h2>
+    <p>${t("1976 年的選民登記規則中，第二十條第二款的中文網頁指向「第三四條」。葡文網頁和葡文原刊均指向第三十三條。兩個條號都存在。公報網頁註明這份法令已廢止。", "No n.º 2 do artigo 20.º, a página chinesa remete para o artigo 34.º. A página portuguesa e o original impresso em português remetem para o 33.º. Ambos os artigos existem. O Boletim assinala a revogação deste decreto-lei de 1976.")}</p>
+    <div class="group"><a href="#law/2390?article=20">${t("第二十條 · 對讀引用", "Artigo 20.º · Comparar remissões")}</a> ${link("20")}</div>
+    <div class="group"><a href="#law/2390?article=33">${t("第三十三條 · 報名卡簽署或印指模", "Artigo 33.º · Assinatura ou impressão digital no verbete")}</a> ${link("33")}</div>
+    <div class="group"><a href="#law/2390?article=34">${t("第三十四條 · 選民登記冊", "Artigo 34.º · Cadernos de recenseamento")}</a> ${link("34")}</div>
+    <div class="group" data-form="front">${t("登記卡樣本 · 正面", "Modelo de verbete · Frente")} ${link("front")}</div>
+    <div class="group" data-form="back">${t("登記卡樣本 · 背面", "Modelo de verbete · Verso")} ${link("back")}</div></section>`;
+  }
   if (accountsReview && k === "3220") {
     const order = "print-7545569d8437144b";
     const original = byID.get(k)[2][6];
@@ -974,6 +1072,29 @@ function pageLabel(s) {
 
 function scanNotice(entry, other) {
   const s = entry[11];
+  if (s?.review) {
+    const a = s.review;
+    const note = {
+      mismatch: t(
+        "這個連結打開另一份文書，請查下方整期原刊。",
+        "A ligação abre outro diploma. Consulte a edição integral abaixo.",
+      ),
+      partial: t(
+        "這個檔案只收錄部分條文，請查下方整期原刊。",
+        "O ficheiro contém apenas parte do diploma. Consulte a edição integral abaixo.",
+      ),
+      serial: t(
+        "印刷編號與目錄有別。上方列出更正紀錄。",
+        "O número impresso difere do catálogo. Veja a rectificação acima.",
+      ),
+      changed: t(
+        "檔案已改變或未能取得，須重新核對。",
+        "Ficheiro alterado ou indisponível. A localização precisa de nova conferência.",
+      ),
+    }[a.scan];
+    return `<p class="note scan-note issue-scan">${anchor(a.url + (a.page ? "#page=" + a.page : ""), t("目錄的單篇 PDF", "PDF individual do sumário"))}
+    ${a.heading ? e(a.heading) + " · " + pageLabel(a) : ""}<br>${note || ""}</p>`;
+  }
   if (!s?.scan) return "";
   if (acceptedScan(s)) {
     const supplement =
@@ -1008,11 +1129,13 @@ async function law(k, params) {
   const annexRows = (window.CONFIRMATIONS || []).filter((r) => r[0] === k);
   const current = annexRows.find((r) => r[2] === params.get("item"));
   const printPage =
-    k === "3220" && accountsReview
-      ? params.get("pos") === "56" || params.get("article") === "16"
-        ? [663, 3]
-        : [662, 2]
-      : checkedPages.get(k + "/" + (current?.[2] || ""));
+    k === "2390" && voterReview
+      ? voterPages.get(params.get("article") || "20")
+      : k === "3220" && accountsReview
+        ? params.get("pos") === "56" || params.get("article") === "16"
+          ? [663, 3]
+          : [662, 2]
+        : checkedPages.get(k + "/" + (current?.[2] || ""));
   const pages =
     info.lookup_reviews?.filter((row) => row[6] === "volume" && row[8] === k) ||
     [];
@@ -1090,7 +1213,7 @@ async function law(k, params) {
   main.innerHTML = page(
     e(docTitle(k)),
     `<p class="note">${t("公報網站文字可能已整合後續修訂。核對原刊請查看 PDF。現行效力須另行確認。", "O texto em linha pode incorporar alterações posteriores. Consulte o PDF para conferir a publicação original e verifique a vigência.")}</p>
-    ${k.startsWith("print-") ? `<p class="muted">${t("此本機配對根據兩份目錄中相同且唯一的公報期別、日期、文書種類及完整編號。未取得的原文不予推定。", "Associação local única por edição do Boletim, data, tipo e número completo. A correspondência não supre textos em falta.")}</p>` : ""}
+    ${k.startsWith("print-") ? `<p class="muted">${r[1]?.[0]?.startsWith("Portaria Provincial (") ? t("兩份目錄均以葡文列出本項。期號、標題日期、刊登日期和完整摘要逐字相符，只有一組配對。", "Os dois catálogos apresentam esta entrada em português. Há uma única correspondência por número de edição, data do título, data de publicação e sumário integral.") : t("此本機配對根據兩份目錄中相同且唯一的公報期別、日期、文書種類及完整編號。未取得的原文不予推定。", "Associação local única por edição do Boletim, data, tipo e número completo. A correspondência não supre textos em falta.")}</p>` : ""}
     ${k.startsWith("pdf-") ? `<p class="muted">${t("兩份目錄以同一 PDF、文書編號及公布日期配對，使用本機識別碼。PDF 未按語文分拆。", "Associação local pelo mesmo PDF, número e data de publicação. O PDF não foi separado por língua.")}</p>` : ""}
     <div class="panel">${r[6] ? "<p>" + t("中葡文本同見的明示生效日期", "Data expressa coincidente nos dois textos") + " · <strong>" + e(r[6]) + "</strong></p>" : ""}${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + statusLabel(r) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
     ${Model.period(r[4]?.[3]) ? `<a class="check-period" href="#research/periods?range=${Model.position(Model.period(r[4][3]), info.comparison_day)}">${t("比較搜法易的起止日期", "Comparar os períodos do LegisMac")} ↗</a>` : ""}
@@ -1172,6 +1295,16 @@ async function law(k, params) {
           : entry[10]
             ? t("本機整期 PDF", "Edição local em PDF")
             : t("本機 PDF", "PDF local")) + " ↗";
+      if (k === "2390" && lang === "pt" && voterReview) {
+        for (const row of main.querySelectorAll(".voters [data-form]")) {
+          const [printed, page] = voterPages.get(row.dataset.form);
+          const form = link.cloneNode(false);
+          form.hash = "page=" + page;
+          form.textContent =
+            t("本機第 " + printed + " 頁", "Local, p. " + printed) + " ↗";
+          row.append(form);
+        }
+      }
       const publication = entry[11];
       if (publication?.parent || acceptedScan(publication)) {
         link.hash = "page=" + publication.page;
@@ -1812,6 +1945,22 @@ function research(params) {
       t(
         "同一行兩個日期。由第 27/2024 號法律附件四第 5 項，追溯至 1994 年的中葡公報。",
         "A linha 5 do anexo IV à Lei n.º 27/2024 contém duas datas. Compare as duas colunas com o Boletim de 1994.",
+      ),
+    ],
+    [
+      "law/3574?lang=pt&pos=1",
+      t("同一命令，55/78 還是 58/78？", "O mesmo decreto, 55/78 ou 58/78?"),
+      t(
+        "原刊、網頁標題及後來的目錄摘要有兩種編號。追查更正紀錄及命令刊登的批示。",
+        "Dois números no Boletim, na página electrónica e num sumário posterior. Consulte a rectificação e a ordem de publicação.",
+      ),
+    ],
+    [
+      "law/2390?article=20",
+      t("簽名的是登記卡，還是登記冊？", "Assina-se o verbete ou o caderno?"),
+      t(
+        "1976 年的選民登記法令指向兩個不同條號。對讀條文，再看公報附載的卡片樣本。",
+        "Duas remissões diferentes em 1976. Compare os artigos e consulte o modelo de verbete publicado no Boletim.",
       ),
     ],
     [

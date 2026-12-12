@@ -24,7 +24,7 @@ from codes import adoptions, code_page, same_supplement
 from dates import explicit as dates
 from catalogue import LIST, ROOT, entries, page, page_overlap
 from harvest import file
-from legacy import align
+from legacy import align, linked_pdf
 from locations import extract_scan, PRINT_PAGE
 import confirmations
 import scopes
@@ -145,7 +145,11 @@ def metadata(path, records, partial):
             if r["source"] == primary:
                 result[key] = (primary, ok, "document", "")
         elif extra := alternative(r, primary):
-            result[key] = (extra, file(extra).is_file(), "issue", primary)
+            if review := scan_checks.secondary(r, extra):
+                r["scan"] = {"review": review}
+                result.pop(key, None)
+            else:
+                result[key] = (extra, file(extra).is_file(), "issue", primary)
     return result
 
 
@@ -200,6 +204,11 @@ def collect(partial):
                 locations.append((lang, i, line, record, record, "listed"))
                 if not record.isdigit() and not r["source"]:
                     r["state"] = "unlinked"
+                    # Retain the item link even when no file was retrieved.
+                    # A rejected but archived scan has separate evidence.
+                    if not r.get("listed_source") and (missing := linked_pdf(r)):
+                        if not file(missing).is_file():
+                            r.update(unavailable_url=missing, via="missing-issue-pdf")
                 if whole := code_page(r):
                     r["contents_url"] = r["source"]
                     r["source"] = whole
@@ -464,6 +473,8 @@ def run(partial):
                         ]
                     )
                     continue
+                if review := r.get("scan", {}).get("review"):
+                    stats["secondary_" + review["scan"]] += 1
                 url = volume(r)
                 if not url:
                     continue
@@ -472,7 +483,7 @@ def run(partial):
                     add_pdf(url, volume_files)
                     stats["volume_records"] += 1
                 size, volume_hash = volume_files.get(url, (0, "-"))
-                start = scan_checks.start(doc, url, volume_hash)
+                start = scan_checks.start(doc, url, volume_hash, lang)
                 if start:
                     r.setdefault("scan", {})["start"] = start
                     stats["volume_starts"] += 1
@@ -659,6 +670,8 @@ def run(partial):
                         redirect = r.get("refresh_url", "")
                         if redirect:
                             stats["html_redirects"] += 1
+                        if r.get("via") == "missing-issue-pdf":
+                            stats["missing_issue_pdfs"] += 1
                         if r.get("via") == "paired-code":
                             stats["paired_code_bodies"] += 1
                         targets_log(

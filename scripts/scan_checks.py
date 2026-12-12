@@ -9,6 +9,7 @@ from pathlib import Path
 from harvest import file, safe
 
 ACCEPTED = {"match", "supplement"}
+CONFLICTS = {"mismatch", "uncertain", "partial", "serial"}
 INPUT = Path("data/scan-checks.tsv")
 FIELDS = (
     "lang issue_url issue title url sha256 decision page printed_page heading".split()
@@ -28,7 +29,7 @@ def checks():
         for row in table:
             ident = key(row), row["url"]
             assert ident not in output and row["lang"] in ("cn", "pt")
-            assert row["decision"] in ACCEPTED | {"mismatch", "uncertain"}
+            assert row["decision"] in ACCEPTED | CONFLICTS
             assert row["heading"] and row["printed_page"] and int(row["page"]) >= 1
             assert safe(row["issue_url"]) and safe(row["url"])
             assert row["url"].lower().endswith(".pdf")
@@ -46,6 +47,26 @@ def location(row, digest):
         "printed": row["printed_page"],
         "heading": row["heading"],
     }
+
+
+@lru_cache(1)
+def disputed_issues():
+    return {item for (item, _), row in checks().items() if row["decision"] in CONFLICTS}
+
+
+def secondary(r, url):
+    """Separate a disputed PDF from a valid web edition without losing either."""
+    if not url or not r["id"].isdigit():
+        return None
+    check = checks().get((key(r), url))
+    if not check or check["decision"] not in CONFLICTS:
+        return None
+    path = file(url)
+    digest = "-"
+    if path.is_file():
+        with path.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    return {"url": url, "sha256": digest, **location(check, digest)}
 
 
 def apply(r):
@@ -87,7 +108,7 @@ def starts():
         table = csv.DictReader(stream, delimiter="\t")
         assert table.fieldnames == START_FIELDS
         for r in table:
-            assert re.fullmatch(r"print-[a-f0-9]{16}", r["id"])
+            assert re.fullmatch(r"print-[a-f0-9]{16}|[0-9]+:(?:cn|pt)", r["id"])
             assert safe(r["url"]) and r["url"].lower().endswith(".pdf")
             assert re.fullmatch("[a-f0-9]{64}", r["sha256"])
             assert r["heading"] and r["printed_page"] and int(r["page"]) >= 1
@@ -99,8 +120,10 @@ def starts():
     return output
 
 
-def start(doc, url, digest):
-    return starts().get((doc, url, digest))
+def start(doc, url, digest, lang=""):
+    # Some issues print the two languages on different pages.
+    address = f"{doc}:{lang}" if doc.isdigit() else doc
+    return starts().get((address, url, digest))
 
 
 def same_heading(first, second):

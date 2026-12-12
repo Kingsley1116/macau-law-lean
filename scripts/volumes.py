@@ -17,6 +17,7 @@ import scan_checks
 from legacy import pdf_url
 from parse import source
 from locations import extract_scan
+from pdf_sources import alternative, original
 
 ISSUE = re.compile(r"/bo/(ii?)/(\d{2}|\d{4})/(\d+)/bo(\d+)(?:_cn)?\.asp", re.I)
 VOLUME = re.compile(r"bo-(ii?)-(\d+)(?:-(sup\d*))?-(\d{2}|\d{4})\.pdf", re.I)
@@ -96,7 +97,11 @@ def issue_links(base, lang):
 
 def volume(r):
     base = r.get("issue_url", r.get("url", ""))
-    if not base or r["state"] == "stored" or not file(base).is_file():
+    if (
+        not base
+        or (r["state"] == "stored" and not r.get("scan", {}).get("review"))
+        or not file(base).is_file()
+    ):
         return ""
     lang = r["lang"]
     return select(
@@ -110,10 +115,19 @@ def collect(parts):
         records = json.loads(part.read_text())
         for r in records:
             scan_checks.apply(r)
-        if all(r["state"] == "stored" for r in records):
+            if (
+                r["id"].isdigit()
+                and scan_checks.key(r) in scan_checks.disputed_issues()
+            ):
+                if review := scan_checks.secondary(r, alternative(r, original(r))):
+                    r["scan"] = {"review": review}
+        if all(
+            r["state"] == "stored" and not r.get("scan", {}).get("review")
+            for r in records
+        ):
             continue
         for r, o in zip(records, entries(LIST / part.name), strict=True):
-            if r["state"] == "stored":
+            if r["state"] == "stored" and not r.get("scan", {}).get("review"):
                 continue
             assert r["id"] == o["id"]
             r["issue_fragment"] = urldefrag(o["url"]).fragment

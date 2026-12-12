@@ -94,6 +94,12 @@ def recover():
 def process(watch):
     dest = Path(".cache/pdf")
     dest.mkdir(exist_ok=True)
+    # Use a fixed revision for the lifetime of a worker. A subsequent pass
+    # can then detect rules edited while a long harvest was in progress.
+    rules_changed = max(
+        p.stat().st_mtime_ns
+        for p in (Path(__file__), Path(__file__).with_name("parse.py"))
+    )
     harvest.INTERVAL = 0.40
     with ThreadPoolExecutor(3) as pool:
         while True:
@@ -103,7 +109,7 @@ def process(watch):
             )
             for p in paths:
                 out = dest / p.name
-                pending = harvest.pending_partition(p, out)
+                pending = harvest.pending_partition(p, out, rules_changed)
                 if pending is None:
                     continue
                 stamp, rows = pending

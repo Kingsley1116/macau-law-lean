@@ -217,9 +217,9 @@ def resolve(path, pool):
     return rows
 
 
-def pending_partition(path, out):
-    """An atomic replacement in fallback.py may supersede a worker's input."""
-    stamp = path.stat().st_mtime_ns
+def pending_partition(path, out, rules_changed=0):
+    """Rebuild on newer resolution data or updated metadata extraction rules."""
+    stamp = max(path.stat().st_mtime_ns, rules_changed)
     try:
         if out.stat().st_mtime_ns >= stamp:
             return None

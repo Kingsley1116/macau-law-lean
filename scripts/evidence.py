@@ -414,6 +414,29 @@ def check(use_lean=True, update=False, local=False):
             and r["extraction"] not in ("html", "basic", "encoding")
         ):
             assert e[11:] == [{"empty": r["extraction"]}]
+        elif len(e) == 12 and "review" in e[11]:
+            assert (
+                key.isdigit()
+                and r["extraction"] == "html"
+                and not e[6]
+                and key not in approvals
+            )
+            review = e[11]["review"]
+            candidate = review["url"]
+            rule = scan_checks.checks()[scan_checks.key(r), candidate]
+            assert rule["decision"] in scan_checks.CONFLICTS
+            assert review == dict(
+                url=candidate,
+                sha256=review["sha256"],
+                **scan_checks.location(rule, review["sha256"]),
+            )
+            if review["sha256"] != "-":
+                require(file(candidate), review["sha256"])
+            if local:
+                record = dict(r, url=e[5])
+                assert candidate == alternative(record, original(record))
+                assert scan_checks.secondary(record, candidate) == review
+            totals["secondary_" + review["scan"]] += 1
         elif len(e) == 12 and ("scan" in e[11] or "start" in e[11]):
             assert not key.isdigit() and key not in approvals
             if "start" in e[11]:
@@ -461,12 +484,13 @@ def check(use_lean=True, update=False, local=False):
         expected[key, lang] = [r["state"], r["bytes"], r["sha256"]]
         volume_url = index[key][1 if lang == "cn" else 2][10]
         if volume_url:
-            assert r["state"] != "stored"
+            assert r["state"] != "stored" or (len(e) == 12 and "review" in e[11])
             volume_urls[key, lang] = volume_url
         if local:
             listed = index[key][1 if lang == "cn" else 2][7]
             assert (
-                extract_scan(dict(r, listed_source=listed)) or volume(r)
+                extract_scan(dict(r, listed_source=listed))
+                or volume(dict(r, scan=e[11] if len(e) == 12 else {}))
             ) == volume_url
         if r["state"] == "stored":
             assert r["source"] and int(r["bytes"]) > 0
@@ -606,6 +630,20 @@ def check(use_lean=True, update=False, local=False):
                     assert cross_series(row, r["listed_source"]) == edition[3]
                 else:
                     assert correction(row, r["listed_source"]) == edition[3]
+        if local and edition[4] == "unlinked" and not edition[7] and not k[0].isdigit():
+            candidate = linked_pdf(dict(url=edition[5], lang=k[1], title=edition[0]))
+            missing = candidate if candidate and not file(candidate).is_file() else ""
+            assert (r["via"] == "missing-issue-pdf") == bool(missing), k
+            assert r["unavailable_url"] == missing, k
+        if r["via"] == "missing-issue-pdf":
+            url = r["unavailable_url"]
+            assert not k[0].isdigit() and not edition[3] and edition[4] == "unlinked"
+            assert (
+                not edition[7]
+                and url.startswith("https://images.bo.dsaj.gov.mo/")
+                and url.lower().endswith(".pdf")
+            )
+            totals["missing_issue_pdfs"] += 1
         if r["via"] == "paired-code":
             other = index[k[0]][2 if k[1] == "cn" else 1]
             assert other and other[9] and not edition[9]
@@ -650,7 +688,11 @@ def check(use_lean=True, update=False, local=False):
             ):
                 assert r["source_date"].replace("-", "/") in edition[2], k
         scan = None
-        if len(edition) == 12 and ("scan" in edition[11] or "start" in edition[11]):
+        if (
+            len(edition) == 12
+            and "review" not in edition[11]
+            and ("scan" in edition[11] or "start" in edition[11])
+        ):
             scan = {f: v for f, v in edition[11].items() if f != "start"}
         link = edition[3] or r["listed_source"]
         record = scan_checks.checks().get(
@@ -706,6 +748,10 @@ def check(use_lean=True, update=False, local=False):
                 )
                 assert original(record) == r["unavailable_url"]
                 assert alternative(record, r["unavailable_url"]) == r["url"]
+            rule = scan_checks.checks().get(
+                ((key[1], entry[5], entry[2], entry[0]), r["url"])
+            )
+            assert not rule or rule["decision"] not in scan_checks.CONFLICTS
             if r["sha256"] != "-":
                 totals["pdf_from_issue"] += 1
         elif r["via"] == "document":
@@ -778,7 +824,7 @@ def check(use_lean=True, update=False, local=False):
         else:
             assert r["scope"] == "issue"
             e = index[key[0]][1 if key[1] == "cn" else 2]
-            start = scan_checks.start(key[0], r["url"], r["sha256"])
+            start = scan_checks.start(key[0], r["url"], r["sha256"], key[1])
             assert (e[11].get("start") if len(e) == 12 else None) == start
             assert r["page"] == (str(start["page"]) if start else "")
             assert r["printed_page"] == (start["printed"] if start else "")

@@ -52,6 +52,45 @@ class Data(unittest.TestCase):
 
         self.assertEqual(norm("Despacho n.° 399/2009"), norm("Despacho n.º 399/2009"))
 
+    def test_circle_in_historic_serials(self):
+        from parse import article_digits
+
+        for label in ("第一○條", "第一Ｏ條", "第一O條", "第一〇條"):
+            self.assertEqual(heading(label), ("A", "10"))
+            self.assertEqual(heading(label + "——適用。"), ("A", "10"))
+            self.assertEqual(
+                [n for _, n in refs("適用" + label + "第二款。", "cn")], ["10"]
+            )
+            blocks = [label + "——適用。", "依本法令" + label + "辦理。"]
+            _, mentions, _, issues = metrics(blocks, "cn", structure(blocks), [])
+            self.assertEqual(mentions, [(2, "10", "self")])
+            self.assertFalse([i for i in issues if i[0] == "absent"])
+            self.assertEqual(blocks[0], label + "——適用。")
+            old = [
+                "第一條",
+                "依本法令" + label + "辦理。",
+                label + "及第一一條",
+                "* 已廢止",
+            ]
+            nodes = structure(old)
+            self.assertIn(("R", "10..11", 0, 3), nodes)
+            _, _, _, issues = metrics(old, "cn", nodes, [])
+            self.assertIn(("inactive", 2, "10"), issues)
+            self.assertNotIn(("absent", 2, "10"), issues)
+        self.assertEqual(heading("第三Ｏ八條"), ("A", "308"))
+        for s in [
+            "第○條",
+            "第OO條",
+            "第八十O條",
+            "第八-O條",
+            "第三O款",
+            "第1O條",
+            "銷五條",
+            "一○元",
+        ]:
+            self.assertEqual(article_digits(s), s)
+        self.assertEqual(heading("第八-O條"), ("A", "8-O"))
+
     def test_headings(self):
         self.assertEqual(number("一百零二"), 102)
         self.assertEqual(number("十五萬"), 150000)

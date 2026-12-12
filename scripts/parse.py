@@ -16,6 +16,18 @@ zhdigits = "〇零一二三四五六七八九十百千萬兩"
 numerals = f"[{zhdigits}0-9]+"
 
 
+# Some historic transcriptions use a circle or an O as a zero in serial
+# notation. Keep letter suffixes, placeholders and the original blocks intact.
+DIGIT_ARTICLE = re.compile(r"第[一二三四五六七八九][一二三四五六七八九零〇○ＯO]{1,5}條")
+ZERO_FORMS = str.maketrans("○ＯO", "〇〇〇")
+
+
+def article_digits(s):
+    if "第" not in s or ("○" not in s and "Ｏ" not in s and "O" not in s):
+        return s
+    return DIGIT_ARTICLE.sub(lambda m: m[0].translate(ZERO_FORMS), s)
+
+
 def number(s):
     s = s.replace("〇", "零").replace("兩", "二")
     if s.isascii() and s.isdigit():
@@ -177,6 +189,36 @@ def extract_section(s, anchors, frag, boundaries):
     return s[start:end], ""
 
 
+# The 1966 selector names a missing anchor. The 1962 anchor lies *inside*
+# the heading. Both ordinances end before the annex in French. The fragment
+# remains the publisher's exact URL. Do not manufacture a new public anchor.
+ORDINANCES = {
+    "https://bo.dsaj.gov.mo/bo/i/66/50/decretolei47302.asp#22323": (
+        "d639ec2772e87f528e1f7b2291d74d47dbba776c93664a96cce553e9f94b81ef",
+        "<h2>Portaria n.º 22 323</h2>",
+    ),
+    "https://bo.dsaj.gov.mo/bo/i/62/11/decretolei44148.asp#19004": (
+        "dcf4837d1de4a5c0988dd2e4dcf0a836c9b5ab4d6be12b2bd60c50327d7feee0",
+        '<h2><a name="19004">Portaria n.º 19004</a></h2>',
+    ),
+}
+
+
+def ordinance(url, lang):
+    if lang != "pt" or url not in ORDINANCES:
+        return ""
+    digest, heading = ORDINANCES[url]
+    base, _ = urldefrag(url)
+    if sha256(file(base).read_bytes()).hexdigest() != digest:
+        return ""
+    s, anchors = source(base, lang)
+    if s.count(heading) != 1 or len(anchors.get("fra", [])) != 1:
+        return ""
+    start = s.index(heading)
+    end = s.rfind("<hr>", start, anchors["fra"][0])
+    return s[start:end] if end > start and "<h2>" not in s[start + 4 : end] else ""
+
+
 def document(url, lang, boundaries):
     base, frag = urldefrag(url)
     s, anchors = source(base, lang)
@@ -186,7 +228,10 @@ def document(url, lang, boundaries):
         lines = [tidy(t) for t in s.splitlines() if t.strip()]
         return lines, [], "pdf" if lines else "no-text"
     if frag:
-        if EXTRACT_PAGE.search(base):
+        if url in ORDINANCES:
+            s = ordinance(url, lang)
+            problem = "" if s else "unverified-heading"
+        elif EXTRACT_PAGE.search(base):
             s, problem = notice_section(s, anchors, frag, boundaries, EXTRACT_MARKER)
         else:
             section = notice_section if named_sections(base) else extract_section
@@ -306,7 +351,7 @@ LETTER_SEP = re.compile(r"\s*[-－–]\s*(?=[a-z])", re.I)
 def heading(t):
     # A small number of Civil Code headings begin with a control byte.
     # The unmodified block and the source file remain in the evidence.
-    t = t.lstrip("\x04")
+    t = article_digits(t.lstrip("\x04"))
     if len(t) <= 60 and t.startswith(("第", "Artigo", "ARTIGO", "artigo", "Art.")):
         # Check a complete heading before an inline title. Otherwise the
         # space in "第六百五十二條 - A" makes this look like another 652.
@@ -392,7 +437,7 @@ def range_note(text, following):
     """A range of repealed articles in a consolidation is one heading."""
     if len(text) > 64 or not following.startswith("*"):
         return ""
-    if m := GROUP_CN.fullmatch(text):
+    if m := GROUP_CN.fullmatch(article_digits(text)):
         if not re.match(r"^\*\s*已廢止", following):
             return ""
     elif m := GROUP_PT.fullmatch(text):

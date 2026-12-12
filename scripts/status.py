@@ -10,8 +10,27 @@ from parse import source, tidy
 from lxml import html
 
 
+PT501_URL = "https://search.bo.dsaj.gov.mo/zh-mo/legismac/type/PT/number/501/70"
+
+
 def linked(r):
     if r["state"] != "stored":
+        # Preserve the LegisMac card for the 1935 date comparison. Its
+        # different publication date excludes it from the status table.
+        if (
+            r.get("id") == "485"
+            and r.get("issue_problem") == "wrong-date"
+            and r.get("observed") == "1935-05-11"
+            and r.get("listed_source")
+        ):
+            return linked(dict(r, state="stored", source=r["listed_source"]))
+        # The Gazette selector for this entry points to a missing document.
+        # Use the verified catalogue card only as metadata for this exact issue.
+        if r.get("id") == "45918" and (r["lang"], r["title"], r["issue"]) in {
+            ("cn", "第501/70號訓令", "《公報》第43期1970/10/24"),
+            ("pt", "Portaria n.º 501/70", "B.O. n.º: 431970/10/24"),
+        }:
+            return PT501_URL
         return ""
     base, frag = urldefrag(r["source"])
     if base.lower().endswith(".pdf"):
@@ -73,7 +92,14 @@ def resolve_label(url):
     )
     for candidate in order:
         if fetch(candidate):
-            fields = read_status(file(candidate).read_bytes())
+            body = file(candidate).read_bytes()
+            fields = read_status(body)
+            if url == PT501_URL and not (
+                fields[0] in {"訓令 (PT) 501/70", "PT 501/70"}
+                and fields[1] == "1970-10-24"
+                and b"/documents/LE0000045918/page?" in body
+            ):
+                continue
             if fields[0] and fields[2]:
                 return [candidate, *fields]
     return None
@@ -82,6 +108,12 @@ def resolve_label(url):
 def run(watch):
     dest = Path(".cache/status")
     dest.mkdir(exist_ok=True)
+    # Use a fixed revision for the lifetime of a worker. A subsequent pass
+    # can then detect rules edited while a long harvest was in progress.
+    rules_changed = max(
+        p.stat().st_mtime_ns
+        for p in (Path(__file__), Path(__file__).with_name("parse.py"))
+    )
     harvest.INTERVAL = 0.39
     previous = {}
     with ThreadPoolExecutor(2) as pool:
@@ -92,7 +124,7 @@ def run(watch):
             )
             for path in paths:
                 out = dest / path.name
-                pending = harvest.pending_partition(path, out)
+                pending = harvest.pending_partition(path, out, rules_changed)
                 if pending is None:
                     continue
                 stamp, rows = pending

@@ -1,5 +1,6 @@
 """Optional smoke test with Playwright and installed Chrome, no web server."""
 
+import json
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -381,6 +382,60 @@ with sync_playwright() as api:
             ).first.click()
             p.locator("#doc-cn .highlight").filter(has_text="第四條").wait_for()
             assert p.locator("#doc-cn .highlight").count() == 1
+        p.goto(url + "#law/6137?article=10")
+        p.locator("#doc-cn .highlight").filter(has_text="第一○條").wait_for()
+        p.goto(url + "#law/2390?article=20")
+        p.locator("#doc-cn .highlight").filter(has_text="第二十條").wait_for()
+        assert p.locator('a.localPdf[href$="#page=3"]').count() == 2
+        for page in (22, 23):
+            assert p.locator(f'.voters a[href$="#page={page}"]').count() == 2
+        for n, title in [(33, "第三十三條"), (34, "第三十四條")]:
+            p.locator(f'.voters a[href$="?article={n}"]').click()
+            p.locator("#doc-cn .highlight").filter(has_text=title).wait_for()
+            p.locator("#doc-pt .highlight").filter(has_text=f"Artigo {n}.º").wait_for()
+            assert p.locator('a.localPdf[href$="#page=5"]').count() == 2
+        p.locator(".voters").scroll_into_view_if_needed()
+        shot("voters")
+        if not json.loads(Path("results/release.json").read_text())["partial"]:
+            for doc, cn, por in [("12715", 20, 15), ("9796", 13, 11)]:
+                p.goto(url + "#law/" + doc)
+                p.wait_for_selector(".issue-scan")
+                assert p.locator(".issue-scan").count() == 2
+                p.wait_for_selector(f'.volume a.localPdf[href$="#page={cn}"]')
+                p.wait_for_selector(f'.volume a.localPdf[href$="#page={por}"]')
+                assert p.locator(".volume").count() == 2
+            p.goto(url + "#law/3574?lang=pt&pos=1")
+            p.locator("#doc-pt .highlight").filter(
+                has_text="Decreto n.º 58/78"
+            ).wait_for()
+            p.locator(".issue-scan").filter(has_text="55/78").wait_for()
+            p.wait_for_selector('.volume a.localPdf[href$="#page=3"]')
+            p.locator(".collision").scroll_into_view_if_needed()
+            shot("collision")
+            p.locator('.collision a[href="#law/10652"]').click()
+            p.locator("article p").filter(has_text="55/78").first.wait_for()
+            p.goto(url + "#law/13070")
+            p.locator(".translated-order").filter(has_text="384").wait_for()
+            p.goto(url + "#law/10402")
+            p.locator('.running-head a[href="#law/10409"]').click()
+            p.wait_for_selector('.running-head a[href$="#page=2"]')
+            p.goto(url + "#law/1908")
+            p.locator(".ordinances").filter(has_text="22 323").wait_for()
+            p.locator("#doc-pt").filter(has_text="268, de 18-11-1966").wait_for()
+            p.locator('.ordinances a[href="#law/1665"]').click()
+            p.locator("#doc-pt").filter(has_text="Portaria n.º 19004").wait_for()
+            p.goto(url + "#law/485")
+            p.locator(".maritime").filter(has_text="473").wait_for()
+            p.locator('.maritime a[href*="law/495?"]').click()
+            p.locator("#doc-pt .highlight").filter(has_text="abalroação").wait_for()
+            p.locator('.maritime a[href*="law/494?"]').click()
+            p.locator("#doc-pt .highlight").filter(
+                has_text="assistência e de salvação"
+            ).wait_for()
+            p.goto(url + "#law/45918")
+            p.locator(".portaria").filter(has_text="1499").wait_for()
+            assert p.locator('.portaria a[href*="14601460.pdf"]').count() == 1
+            assert not p.locator(".localPdf").count()
         p.goto(url + "#law/3220?lang=cn&pos=31")
         p.locator("#doc-cn .highlight").filter(has_text="本法令第五條").wait_for()
         p.locator('.accounts a[href$="cn&pos=14"]').click()

@@ -119,6 +119,12 @@ class Sources(unittest.TestCase):
             self.assertEqual(pending, [{"id": "2"}])
             save_partition(out, updated, pending)
             self.assertIsNone(pending_partition(source, out))
+            revision = newer + 1_000_000
+            self.assertEqual(
+                pending_partition(source, out, revision), (revision, pending)
+            )
+            save_partition(out, revision, pending)
+            self.assertIsNone(pending_partition(source, out, revision))
             self.assertFalse(out.with_suffix(".part").exists())
 
     def test_interstitial(self):
@@ -450,6 +456,52 @@ class Sources(unittest.TestCase):
         self.assertIsNone(start(doc, PDF, digest))
         self.assertIsNone(start(doc, url, "0" * 64))
 
+    def test_distinct_language_starts_for_one_issue(self):
+        from scan_checks import starts, start
+
+        k, url, sha = next(k for k in starts() if k[0] == "12715:pt")
+        self.assertEqual(start("12715", url, sha, "cn")["page"], 20)
+        self.assertEqual(start("12715", url, sha, "pt")["page"], 15)
+        self.assertIsNone(start("12715", url, sha))
+        self.assertIsNone(start("12715", url, "0" * 64, "pt"))
+
+    def test_web_page_survives_a_bad_issue_scan(self):
+        import hashlib
+        import scan_checks
+
+        doc = dict(
+            id="9",
+            title="Portaria n.º 1/99",
+            lang="pt",
+            url=BASE,
+            issue="1999/10/10",
+            state="stored",
+            source=BASE + "#1",
+        )
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "scan"
+            p.write_bytes(b"first scan")
+            row = dict(
+                sha256=hashlib.sha256(p.read_bytes()).hexdigest(),
+                decision="partial",
+                page="2",
+                printed_page="67",
+                heading="Portaria",
+            )
+            with (
+                patch("scan_checks.file", return_value=p),
+                patch(
+                    "scan_checks.checks",
+                    return_value={(scan_checks.key(doc), PDF): row},
+                ),
+            ):
+                self.assertEqual(scan_checks.secondary(doc, PDF)["scan"], "partial")
+                self.assertIsNone(scan_checks.secondary(dict(doc, lang="cn"), PDF))
+                self.assertIsNone(scan_checks.secondary(doc, PDF + "other"))
+                p.write_bytes(b"replaced scan")
+                self.assertEqual(scan_checks.secondary(doc, PDF)["scan"], "changed")
+                self.assertEqual((doc["source"], doc["state"]), (BASE + "#1", "stored"))
+
     def test_volume_requires_link_and_exact_supplement(self):
         from volumes import select
 
@@ -619,6 +671,52 @@ class Sources(unittest.TestCase):
         self.assertEqual(aliases["cn279-39"], aliases["pt279-39"])
         self.assertTrue(aliases["cn279-39"].startswith("pdf-"))
 
+    def test_dated_portaria_requires_identical_abstract(self):
+        from copy import deepcopy
+        from legacy import publication
+
+        title = "Portaria Provincial (1892.05.19)"
+        shared = dict(
+            title=title,
+            summary=title + ", Approvando os estatutos da associação.",
+            url="",
+            state="unlinked",
+            source="",
+        )
+        cn = dict(shared, lang="cn", issue="《公報》第20期1892/05/19")
+        pt = dict(shared, lang="pt", issue="B.O. n.º: 201892/05/19")
+        pairs = {"cn462-1": {"cn": cn}, "pt462-8": {"pt": pt}}
+        self.assertEqual(len(align(deepcopy(pairs))), 2)
+        self.assertIsNone(publication(dict(cn, summary=title + ", ")))
+        self.assertIsNone(publication(dict(cn, issue="《公報》第20期1892/05/18")))
+        self.assertNotEqual(
+            publication(cn), publication(dict(pt, summary=pt["summary"] + " Anexo."))
+        )
+        self.assertNotEqual(
+            publication(cn), publication(dict(pt, issue="B.O. n.º: 211892/05/19"))
+        )
+        pairs["pt462-9"] = {"pt": dict(pt)}
+        self.assertFalse(align(pairs))
+
+    def test_missing_ordinance_cannot_borrow_decree_anchor(self):
+        content = (
+            '<a name="47302"></a><h2>Decreto n.º 47302</h2><h2>Portaria n.º 22 323</h2>'
+        )
+        with patch("targets.source", return_value=(content, {"47302": [0]})):
+            index.cache_clear()
+            self.assertEqual(
+                inspect(BASE + "#22323", "pt", "Portaria n.º 22323")[0],
+                "invalid-fragment",
+            )
+            self.assertEqual(
+                inspect(BASE + "#47302", "pt", "Portaria n.º 22323")[:2],
+                ("invalid-fragment", ""),
+            )
+            self.assertEqual(
+                inspect(BASE + "#47302", "pt", "Decreto n.º 47302")[0], "matched"
+            )
+            index.cache_clear()
+
     def test_pair_by_printed_identity(self):
         def versions():
             data = dict(
@@ -647,6 +745,7 @@ class Sources(unittest.TestCase):
             ("第27/91號共和國總統令", "Decreto do Presidente da República n.º 27/91"),
             ("第2/92號聲明。", "Declaração n.º 2/92"),
             ("議定書 8/93", "Protocolo 8/93"),
+            ("第808/74號部令", "Portaria n.º 808/74"),
         ]:
             printed = versions()
             printed["cn1-7"]["cn"]["title"] = cn
