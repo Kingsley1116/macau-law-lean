@@ -6,6 +6,7 @@ import {
   categoryLabel,
   docUrl,
   esc,
+  fieldLimits,
   indexNo,
   money,
   nomination,
@@ -44,7 +45,7 @@ function wageDemo(l: Locale) {
   const t = translate(l)
   const a = wages(calc, samples[0])!
   const cell = (i: number, month: string, field: string) =>
-    `<td><input type="number" id="v${i}" aria-label="${month + ' · ' + field}" inputmode="numeric" min="${i % 2}" max="${i % 2 ? 744 : 999999}" step="1" required value="${samples[0][i]}"></td>`
+    `<td><input type="number" id="v${i}" aria-label="${month + ' · ' + field}" inputmode="numeric" min="${i % 2}" max="${fieldLimits[i]}" step="1" required value="${samples[0][i]}"></td>`
   const labels = [t('基本報酬（澳門元）', 'Remuneração (MOP)'), t('實際工時', 'Horas')]
   return `<section class="demo" id="wages">
     <span class="kicker">${t('換個算法', 'Dois cálculos')}</span>
@@ -61,7 +62,7 @@ function wageDemo(l: Locale) {
       </div>
       <p id="verdict">${t('合計三個月後達到門檻。', 'O cálculo dos três meses atinge o mínimo.')}</p>
     </div>
-    <small>${t('請輸入整數。只試算上述條件，在裝置上運算，不會上傳輸入的數字。', 'Introduza números inteiros. Os valores são calculados no dispositivo e não são enviados para o servidor.')}</small>
+    <small>${t('請輸入整數。試算以未經四捨五入的數值比較門檻。所有計算都在你的裝置上完成，輸入的數字不會上傳。', 'Introduza números inteiros. Compara-se o valor antes do arredondamento. Os cálculos ficam no dispositivo e os valores não são enviados para o servidor.')}</small>
   </section>`
 }
 function nominationDemo(l: Locale) {

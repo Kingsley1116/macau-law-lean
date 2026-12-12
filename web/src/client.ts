@@ -1,5 +1,5 @@
 import {
-  money,
+  displayRate,
   nomination,
   normalise,
   num,
@@ -186,16 +186,16 @@ function trial() {
     $('#averages').hidden = !result
     if (!result) {
       verdict.textContent = t(
-        '報酬請填 0 至 999,999 的整數，工時請填 1 至 744 的整數。',
-        'Introduza patacas inteiras de 0 a 999 999 e horas inteiras de 1 a 744.',
+        '請填整數。報酬由 0 至 999,999 元，工時由 1 至 744 小時，6 月最多 720 小時。',
+        'Introduza valores inteiros. De 0 a 999 999 patacas e de 1 a 744 horas, até 720 em Junho.',
       )
       return
     }
     const { weighted, simple, rate, pay, hours, equal } = result
-    $('#weighted').textContent = money(weighted * 100, l)
-    $('#simple').textContent = money(simple * 100, l)
-    $('#formula').textContent = num(pay, l) + ' ÷ ' + num(hours, l)
     const meets = pay >= hours * rate
+    $('#weighted').textContent = displayRate(weighted, meets, rate, l)
+    $('#simple').textContent = displayRate(simple, equal, rate, l)
+    $('#formula').textContent = num(pay, l) + ' ÷ ' + num(hours, l)
     const monthly = result.result === 'month'
     $('#weighted').classList.toggle('red', !monthly && !meets)
     $('#simple').classList.toggle('red', !monthly && !equal)

@@ -13,9 +13,10 @@
     "typecheck": "cf workers types && tsc --noEmit && tsc -p tsconfig.worker.json",
     "build": "npm run typecheck && npm run generate && cf build",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.ts",
+    "test": "npm run build && node --test tests/*.test.ts",
     "dry-run": "npm run build && cf deploy --prebuilt --dry-run",
-    "deploy": "npm run build && cf deploy --prebuilt"
+    "deploy": "npm run build && cf deploy --prebuilt",
+    "verify": "npm test && cf deploy --prebuilt --dry-run"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.3",

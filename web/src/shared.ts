@@ -128,16 +128,23 @@ export const versions = [
   [300, 50],
   [400, 66],
 ] as const
+// The fixed example covers May, June and July 2026. June has only 720 hours.
+export const fieldLimits = [999999, 744, 999999, 720, 999999, 744] as const
+export function displayRate(value: number, meets: boolean, minimum: number, l: Locale) {
+  const formatted = money(value * 100, l)
+  // A rate such as 10,499 / 300 must not appear to reach 35 after rounding.
+  return !meets && formatted === money(minimum * 100, l) ? '< ' + formatted : formatted
+}
 export function wages(model: Calculator, values: readonly number[]) {
   // Keep every product in the original integer model below Number.MAX_SAFE_INTEGER.
   if (
     values.length !== 6 ||
-    !values.every((v, i) => Number.isSafeInteger(v) && v >= 0 && v <= (i % 2 ? 744 : 999999))
+    !values.every((v, i) => Number.isSafeInteger(v) && v >= i % 2 && v <= fieldLimits[i])
   )
     return null
   const [a, h, b, j, c, k] = values
   const x = model.wage(202607, a, h, b, j, c, k)
-  if (!h || !j || !k || !x.rate || x.result === 'review') return null
+  if (!x.rate || x.result === 'review') return null
   return { ...x, rate: x.rate, weighted: x.pay / x.hours, simple: (a / h + b / j + c / k) / 3 }
 }
 export function nomination(index: number, groups: number) {
