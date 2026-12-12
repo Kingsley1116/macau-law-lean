@@ -283,7 +283,7 @@ function basic(path) {
   const k = /^\d+$/.test(path) ? "a" + path : path || "a1";
   const row = BASIC.find((r) => r[0] === k);
   if (!row) return missing();
-  const num = Number(k.slice(1)),
+  const num = /^a\d+$/.test(k) ? Number(k.slice(1)) : null,
     idx = BASIC.indexOf(row);
   const links = BASIC.map((r) => opt(r[0], r[pt ? 4 : 3], k)).join("");
   const navi = (j, icon) =>
@@ -374,18 +374,20 @@ async function law(k, params) {
       return (
         '<div class="notice">' + t("缺少目錄紀錄", "Sem registo") + "</div>"
       );
-    const [title, summary, issue, url, state, issueUrl, pdf] = entry;
+    const [title, summary, issue, url, state, issueUrl, pdf, listed] = entry;
     const official =
-      anchor(url, t("公報原文", "Original")) ||
+      anchor(url, url === pdf ? "PDF" : t("公報原文", "Original")) ||
       anchor(issueUrl, t("公報目錄", "Sumário"));
     return `<article class="panel stack" lang="${i ? "pt" : "zh-Hant"}">
-    <div class="group"><span class="tag">${i ? "Português" : "繁體中文"}</span>${official} ${pdf ? anchor(pdf, "PDF") : ""}</div><h2>${e(title)}</h2>
+    <div class="group"><span class="tag">${i ? "Português" : "繁體中文"}</span>${official} ${pdf && url !== pdf ? anchor(pdf, "PDF") : ""}</div><h2>${e(title)}</h2>
+    ${listed ? `<p class="note">${t("期刊連結與標題或定位不符，請對照", "Divergência entre a ligação e o destino. Confirme no")} ${anchor(issueUrl, t("當期目錄", "sumário"))} · ${anchor(listed, t("原連結", "ligação inicial"))}</p>` : ""}
     <span class="muted">${e(issue)}</span><p>${e(summary)}</p>
     <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
   });
   main.innerHTML = page(
     e(docTitle(k)),
     `<p class="note">${t("按公布版本展示，未確認現行效力。表格、附件和修訂請以公報為準。", "Versão publicada, sem certificação de vigência. Confirme quadros, anexos e alterações no Boletim Oficial.")}</p>
+    ${k.startsWith("pdf-") ? `<p class="muted">${t("兩份目錄以同一 PDF、文書編號及公布日期配對，使用本機識別碼。PDF 未按語文分拆。", "Associação local pelo mesmo PDF, número e data de publicação. O PDF não foi separado por língua.")}</p>` : ""}
     <div class="panel">${r[6] ? "<p>" + t("中葡文本同見的明示生效日期", "Data expressa coincidente nos dois textos") + " · <strong>" + e(r[6]) + "</strong></p>" : ""}${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + e(r[4][3]) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
     <div class="columns">${(pt ? panes.reverse() : panes).join("")}</div><p class="muted">${t("目錄編號", "Registo")} · ${e(k)}</p>`,
     e(lastSearch),

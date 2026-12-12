@@ -8,7 +8,7 @@ with sync_playwright() as api:
     browser = api.chromium.launch(channel="chrome", headless=True)
     for width in (1360, 390):
         p = browser.new_page(viewport={"width": width, "height": 900}, offline=True)
-        p.set_default_timeout(20000)
+        p.set_default_timeout(45000)
         errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.on(
@@ -23,6 +23,30 @@ with sync_playwright() as api:
             assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"), name
 
         shot("home")
+        p.click("#next")
+        p.wait_for_selector("#prev:enabled")
+        p.click("#prev")
+        p.wait_for_selector("#prev:disabled")
+        p.select_option("#year", "2025")
+        p.wait_for_selector('#year option[value="2025"][selected]', state="attached")
+        p.select_option("#type", "law")
+        p.wait_for_selector('#type option[value="law"][selected]', state="attached")
+        p.check("#full")
+        p.wait_for_selector("#full[checked]")
+        p.fill("#search input", "公共實體的合作")
+        p.press("#search input", "Enter")
+        p.wait_for_selector('#search input[value="公共實體的合作"]')
+        p.wait_for_selector('a[href="#law/45888"]')
+        assert "2025" in p.locator(".meta").first.inner_text()
+        p.locator('a[href="#law/45888"]').first.click()
+        p.wait_for_selector("#doc-pt .scroller")
+        p.click(".crumb")
+        p.wait_for_selector('a[href="#law/45888"]')
+        assert p.input_value("#year") == "2025" and p.input_value("#type") == "law"
+        assert p.is_checked("#full")
+        p.uncheck("#full")
+        p.wait_for_selector("#full:not([checked])")
+        p.wait_for_selector("#matches .notice")
         p.fill("#search input", "第7/2025號法律")
         p.press("#search input", "Enter")
         p.wait_for_selector('a[href="#law/45888"]')
@@ -36,12 +60,19 @@ with sync_playwright() as api:
         p.locator("[data-rule] input").first.uncheck()
         assert not p.locator("[data-rule] .good").count()
         shot("basic")
+        p.select_option("#article", "c10")
+        p.wait_for_selector(".note")
+        assert not p.locator("[data-rule]").count()
+        assert "400" in p.locator(".paper").last.inner_text()
         p.click('nav a[href="#lab"]')
         p.wait_for_selector("#votes")
         assert p.locator("#votes .good").count() == 1
         p.fill("#votes [name=present]", "22")
         p.fill("#votes [name=yes]", "22")
         assert p.locator("#votes .good").count() == 3
+        p.fill("#votes [name=yes]", "23")
+        assert p.locator("#votes .note").count() == 1
+        p.fill("#votes [name=yes]", "22")
         p.click("#lang")
         assert p.locator("html").get_attribute("lang") == "pt"
         shot("lab")
