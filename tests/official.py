@@ -214,8 +214,10 @@ def supplements():
         assert pt["source"].endswith("/avisosoficiais.asp#gce")
         left, _, _ = document(cn["source"], "cn", [])
         right, _, _ = document(pt["source"], "pt", [])
-        assert len(left) == len(right) and keyword in left[1]
-        assert right[0] == "Anúncio" and "leis eleitorais" in right[1]
+        assert norm(left[0]) == "行政長官辦公室"
+        assert right[0] == "GABINETE DO CHEFE DO EXECUTIVO"
+        assert len(left) == len(right) and keyword in left[2]
+        assert right[1] == "Anúncio" and "leis eleitorais" in right[2]
 
 
 def homonyms():
@@ -432,7 +434,70 @@ def navigation_and_definitions():
         assert any({a, b} == expected for a, b, i, j in terms(blocks))
 
 
+def locations_check():
+    from locations import (
+        EXTRACTS,
+        SCAN_SHA,
+        cross_series,
+        correction,
+        extract_scan,
+        follow,
+    )
+    from pdf_sources import original
+
+    ids = set(EXTRACTS) | {
+        "20126",
+        "20405",
+        "18354",
+        "45749",
+        "19055",
+        "19056",
+        "18631",
+    }
+    targets = {
+        (r["id"], r["lang"]): r
+        for r in rows("results/targets.tsv.gz")
+        if r["id"] in ids
+    }
+    assert len(targets) == len(ids) * 2
+    for r in rows("data/editions.tsv.gz"):
+        k, l = r["id"], r["lang"]
+        if k not in ids:
+            continue
+        audit = targets[k, l]
+        old = audit["listed_source"]
+        r["url"] = r["issue_url"]
+        if k in EXTRACTS:
+            loc = extract_scan(dict(r, listed_source=old))
+            assert loc.endswith("#page=3") and digest(file(loc)) == SCAN_SHA
+            assert r["state"] != "stored"
+        elif k == "20126":
+            assert cross_series(r, old) == r["source"] and old.endswith("#75")
+            scan = file(original(r))
+            printed = subprocess.check_output(
+                ["pdftotext", "-layout", str(scan), "-"], text=True
+            )
+            assert all(x in printed for x in ("2364", "第一組", "2001", "75/2001"))
+        elif k == "20405":
+            assert (
+                correction(r, old) == r["source"] and audit["via"] == "reviewed-notice"
+            )
+        elif k in ("18354", "45749"):
+            assert follow(audit["refresh_url"], r) == r["source"]
+            assert r["extraction"] == "html"
+        elif k in ("19055", "19056"):
+            assert inspect(old, l, r["title"], r["issue"])[1] == r["source"]
+            blocks = document(r["source"], l, [])[0]
+            assert len(blocks) == (26 if k == "19055" else 8) and norm(
+                blocks[0]
+            ) == norm(r["title"])
+        else:
+            assert published(r["source"], l) == "2000-05-08"
+            assert original(r).endswith("/despsasc-24-2000.pdf")
+
+
 if __name__ == "__main__":
+    locations_check()
     wage_check()
     verify_issues()
     navigation_and_definitions()

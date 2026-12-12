@@ -72,7 +72,50 @@ def source(url, lang):
         r"""<a\b[^>]*?\b(?:name|id)\s*=\s*["']?([^\s'">]+)""", s, re.I
     ):
         anchors.setdefault(m[1], []).append(m.start())
+    for name, positions in anchors.items():
+        if len(positions) == 2 and repeated_heading(s, name, *positions):
+            anchors[name] = positions[:1]
     return s, anchors
+
+
+def repeated_heading(s, name, first, second):
+    """Only coalesce a ficha and its immediately repeated numbered heading."""
+    if not name.isdecimal() or fiche_start(s, first) == first:
+        return False
+    if TOP.search(s, first, second):
+        return False
+    # E.g. one anchor labels the metadata and another the short title below it.
+    # Reject intervening body text, or two headings with different identifiers.
+    names = re.findall(r"<h[1-6]\b", s[first:second], re.I)
+    if len(names) != 2:
+        return False
+    title = re.search(
+        r"<h2>\s*第([^<>]+?)號[^<>]*</h2>\s*<h3>\s*$", s[first:second], re.I
+    )
+    short = re.match(r"<a\b[^>]*>\s*第([^<>]+?)號[^<>]*</a>\s*</h3>", s[second:], re.I)
+    return bool(
+        title and short and title[1] == short[1] and title[1].split("/")[0] == name
+    )
+
+
+NOTICE = re.compile(r"/avisosoficiais(?:_cn)?\.asp$", re.I)
+NAMED = re.compile(r"""<h3\b[^>]*>\s*(?=<a\b[^>]*?\b(?:name|id)\s*=)""", re.I)
+
+
+def notice_section(s, anchors, frag, boundaries):
+    """Keep a named agency or dispatch separate from the next Gazette notice."""
+    places = anchors.get(unquote(frag), [])
+    if len(places) != 1:
+        return extract_section(s, anchors, frag, boundaries)
+    pos = places[0]
+    starts = {m.end(): m.start() for m in NAMED.finditer(s)}
+    if pos not in starts:
+        return extract_section(s, anchors, frag, boundaries)
+    section, problem = extract_section(s, anchors, frag, boundaries)
+    if problem:
+        return "", problem
+    end = min((start for n, start in starts.items() if n > pos), default=len(s))
+    return s[starts[pos] : min(end, pos + len(section))], ""
 
 
 FICHE = re.compile(r"""<table\b[^>]*\bclass=['"]ficha(?:cn|pt)?['"][^>]*>""", re.I)
@@ -121,7 +164,8 @@ def document(url, lang, boundaries):
         lines = [tidy(t) for t in s.splitlines() if t.strip()]
         return lines, [], "pdf" if lines else "no-text"
     if frag:
-        s, problem = extract_section(s, anchors, frag, boundaries)
+        section = notice_section if NOTICE.search(base) else extract_section
+        s, problem = section(s, anchors, frag, boundaries)
         if problem:
             return [], [], problem
     s = (

@@ -190,6 +190,17 @@ with sync_playwright() as api:
         with Path(unquote(urlsplit(volumes[0]).path)).open("rb") as f:
             assert f.read(4) == b"%PDF"
         shot("volume")
+        p.goto(url + "#law/20126")
+        p.locator(".comparison").filter(has_text="2364").wait_for()
+        p.wait_for_selector("#doc-pt .scroller")
+        assert p.locator('article a[href*="/ii/2001/52/"][href$="#75"]').count() == 2
+        assert p.locator('article a[href*="/i/2001/52/"][href$="#75"]').count() == 2
+        p.goto(url + "#law/18463")
+        p.wait_for_selector(".volume .localPdf")
+        assert p.locator('.volume a[href$=".pdf#page=3"]').count() == 4
+        assert "cinco despachos" in p.locator("#doc-pt").inner_text()
+        assert not p.locator("article .scroller").count()
+        shot("extract")
         assert not errors, errors
         p.close()
     browser.close()

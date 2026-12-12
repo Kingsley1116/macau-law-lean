@@ -14,7 +14,7 @@ from urllib.parse import urldefrag, urljoin, urlsplit
 
 import requests
 from catalogue import LIST, entries
-from lxml import html
+from lxml import etree, html
 
 BASE = "https://bo.dsaj.gov.mo"
 BASIC = {l: f"{BASE}/bo/i/1999/leibasica{l}/default.asp" for l in ("cn", "pt")}
@@ -86,6 +86,42 @@ def error_page(data):
     )
 
 
+def refresh(url, raw):
+    """Read one explicit, immediate HTML redirect on a small Gazette page."""
+    if (
+        len(raw) > 2048
+        or not url.startswith(BASE + "/bo/")
+        or b"refresh" not in raw.lower()
+    ):
+        return ""
+    if "#" in url or b"<script" in raw.lower() or error_page(raw):
+        return ""
+    try:
+        tags = [
+            a
+            for a in html.fromstring(raw).xpath("//meta[@http-equiv]")
+            if a.get("http-equiv", "").lower() == "refresh"
+        ]
+    except (ValueError, etree.ParserError):
+        return ""
+    if len(tags) != 1:
+        return ""
+    m = re.fullmatch(
+        r"0\s*;\s*URL\s*=\s*([^\s]+)", tags[0].get("content", "").strip(), re.I
+    )
+    if not m:
+        return ""
+    dest = clean(urljoin(url, m[1]))
+    if (
+        not safe(dest)
+        or not dest.startswith(BASE + "/bo/")
+        or urlsplit(dest).query
+        or urldefrag(dest).url == url
+    ):
+        return ""
+    return dest
+
+
 def fetch(url):
     global last
     url = urldefrag(url).url
@@ -111,7 +147,9 @@ def fetch(url):
                         120, int(wait) if wait.isdigit() else 0
                     )
             r.raise_for_status()
-            if not safe(r.url) or len(r.content) < 200:
+            if not safe(r.url) or (
+                len(r.content) < 200 and not refresh(url, r.content)
+            ):
                 return False
             if url.lower().endswith(".pdf"):
                 if not r.content.startswith(b"%PDF"):

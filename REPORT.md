@@ -207,6 +207,19 @@
 
 這組比較說明，先檢查兩種文字的標題、網址和錨點，仍然可能讀到不同內容。研究索引保留快照中的編號和文字，附原刊頁碼供覆核。沒有把網頁內容對調回去，亦沒有對實際撥款作出推論。
 
+<a id="series"></a>
+
+## 十七、期號和日期都相同，為甚麼只有第 74 號？
+
+在[第 75/2001 號經濟財政司司長批示](site/index.html#law/20126)的中葡目錄紀錄中，日期是 2001 年 12 月 26 日，刊期是第 52 期第二組。兩個目錄轉址都要求定位到 `#75`。但[第二組中文頁](https://bo.dsaj.gov.mo/bo/ii/2001/52/despsef_cn.asp#75)和[第二組葡文頁](https://bo.dsaj.gov.mo/bo/ii/2001/52/despsef.asp#75)只有第 74/2001 號批示，內容涉及核數師暨會計師註冊委員會。
+
+查同一期的[第一組中文目錄](https://bo.dsaj.gov.mo/bo/i/2001/52/bo52_cn.asp)和[葡文目錄](https://bo.dsaj.gov.mo/bo/i/2001/52/bo52.asp)，第 75/2001 號的摘要才與原紀錄相符。[原刊第 2364 頁](https://images.bo.dsaj.gov.mo/bo/i/2001/52/despsef-75-2001.pdf)同時載有組別、日期、編號和中葡兩欄正文。閱讀器保留目錄的組別及原連結，正文循第一組目錄定位。核查程式重新讀取兩份目錄的完整摘要，並檢查目的地的標題、刊登日期和原刊 PDF。這項差異出現在目錄定位，沒有理由改動批示文字。
+
+還有兩種看似相同的失效連結，處理方法不同。
+
+- [第 64 號](site/index.html#law/19056)和[第 65 號廉政專員批示](site/index.html#law/19055)仍在同一網頁。原連結使用 `ccc64` 和 `ccc65`，公報則以 [`ccac1` 和 `ccac2`](https://bo.dsaj.gov.mo/bo/ii/2000/41/avisosoficiais_cn.asp#ccac1)標記兩個唯一標題。取文時在下一個具名標題前停止。
+- [第 10/GSS/99 號批示](site/index.html#law/18463)的連結指向掃描檔入口。[第 7 期第二組第 501 頁](https://images.bo.dsaj.gov.mo/bo/ii/2000/07/extractos-7-2000.pdf#page=3)將第 9、10/GSS/99 號和第 2、3、4/GSS/2000 號分兩段刊載。五份批示共用這一頁摘錄，不能把整頁當作其中任何一份的全文。離線頁碼與覆核過的檔案雜湊綁定。
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -230,3 +243,5 @@ No [Acordo de Transporte Aéreo com o Camboja](https://bo.dsaj.gov.mo/bo/i/2002/
 O [Despacho n.º 200/2014](https://images.bo.dsaj.gov.mo/bo/i/2014/28/despce-200-2014.pdf) declara 40 082 200,00 patacas nas duas línguas. Somando as nove prestações, obtêm-se 40 082 200,00 em chinês e 40 083 200,00 em português. A verba de 2016 do primeiro fornecedor explica a diferença de 1 000 patacas. Mantendo as outras oito verbas e o total declarado, o valor que satisfaz a igualdade é 432 233,30. A demonstração aritmética não estabelece os pagamentos efectivos.
 
 No [Despacho n.º 355/2009](https://images.bo.dsaj.gov.mo/bo/i/2009/38/despce-355-2009.pdf#page=2) os valores publicados diferem em 2 000 patacas, mesmo conferindo a redacção por extenso. Já nos Despachos do Secretário para a Economia e Finanças [n.º 90/2010](https://images.bo.dsaj.gov.mo/bo/ii/2010/27/despsef-90-2010.pdf) e [n.º 91/2010](https://images.bo.dsaj.gov.mo/bo/ii/2010/27/despsef-91-2010.pdf), a publicação impressa coincide nas duas línguas. As duas entidades e os respectivos montantes aparecem trocados sob os títulos na página portuguesa consultada.
+
+Os dois registos do Despacho do Secretário para a Economia e Finanças n.º 75/2001 apontam para a II Série do Boletim n.º 52, de 26 de Dezembro de 2001. A página de destino contém apenas o n.º 74. O [sumário da I Série](https://bo.dsaj.gov.mo/bo/i/2001/52/bo52.asp) e a [página 2364](https://images.bo.dsaj.gov.mo/bo/i/2001/52/despsef-75-2001.pdf) identificam o n.º 75 nas duas línguas. Conservámos a referência inicial no catálogo. Noutro caso, a [página 501 de 16 de Fevereiro de 2000](https://images.bo.dsaj.gov.mo/bo/ii/2000/07/extractos-7-2000.pdf#page=3) contém extractos de cinco despachos. O índice regista esta localização sem a contar como texto integral de cada despacho.

@@ -22,6 +22,17 @@ from readback import basic_blocks, text_chunk
 from rules import lean, rules
 from status import classify
 from volumes import volume
+from locations import (
+    SCAN,
+    SCAN_PAGE,
+    PRINT_PAGE,
+    SCAN_SHA,
+    EXTRACTS,
+    extract_scan,
+    correction,
+    cross_series,
+    follow,
+)
 
 ROOT = Path(".")
 RESULTS = Path("results")
@@ -387,7 +398,10 @@ def check(use_lean=True, update=False, local=False):
             assert r["state"] != "stored"
             volume_urls[key, lang] = volume_url
         if local:
-            assert volume(r) == volume_url
+            listed = index[key][1 if lang == "cn" else 2][7]
+            assert (
+                extract_scan(dict(r, listed_source=listed)) or volume(r)
+            ) == volume_url
         if r["state"] == "stored":
             assert r["source"] and int(r["bytes"]) > 0
             require(file(r["source"]), r["sha256"], int(r["bytes"]))
@@ -450,6 +464,27 @@ def check(use_lean=True, update=False, local=False):
         assert (r["check"] != "none") == (expected[k][0] == "stored")
         edition = index[k[0]][1 if k[1] == "cn" else 2]
         assert r["contents_url"] == edition[9]
+        if r["refresh_url"]:
+            assert r["via"] == "refresh"
+            require(file(r["refresh_url"]), r["refresh_sha256"])
+            totals["html_redirects"] += 1
+        if r["via"] in ("refresh", "reviewed-series", "reviewed-notice"):
+            assert edition[3] and edition[4] == "stored"
+            row = dict(
+                id=k[0],
+                lang=k[1],
+                title=edition[0],
+                summary=edition[1],
+                issue=edition[2],
+                url=edition[5],
+            )
+            if local:
+                if r["via"] == "refresh":
+                    assert follow(r["refresh_url"], row) == edition[3]
+                elif r["via"] == "reviewed-series":
+                    assert cross_series(row, r["listed_source"]) == edition[3]
+                else:
+                    assert correction(row, r["listed_source"]) == edition[3]
         if r["via"] == "paired-code":
             other = index[k[0]][2 if k[1] == "cn" else 1]
             assert other and other[9] and not edition[9]
@@ -500,19 +535,31 @@ def check(use_lean=True, update=False, local=False):
         totals["pdf_records"] += 1
     assert len(pdfs) == stats["pdfs"]
     assert totals["pdf_records"] == sum(bool(e and e[6]) for x in cat for e in x[1:3])
-    volumes = set()
+    volumes, extracts = set(), set()
     for r in rows(RESULTS / "volumes.tsv.gz"):
         key = r["id"], r["lang"]
         assert key not in editions and volume_urls.pop(key) == r["url"]
-        totals["volume_links"] += 1
+        if r["scope"] == "extract":
+            assert r["id"] in EXTRACTS and r["sha256"] == SCAN_SHA
+            assert r["url"] == SCAN + f"#page={SCAN_PAGE}" and r["printed_page"] == str(
+                PRINT_PAGE
+            )
+        else:
+            assert r["scope"] == "issue" and not r["printed_page"]
+            totals["volume_links"] += 1
         if r["sha256"] == "-":
             assert r["bytes"] == "0"
             continue
         assert key not in linked_pdfs
         require(file(r["url"]), r["sha256"], int(r["bytes"]))
         linked_pdfs[key] = file(r["url"])
-        volumes.add(r["url"])
-        totals["volume_records"] += 1
+        if r["scope"] == "extract":
+            extracts.add(r["url"])
+            totals["extract_records"] += 1
+        else:
+            volumes.add(r["url"])
+            totals["volume_records"] += 1
+    assert len(extracts) == stats["extracts"]
     assert not volume_urls and len(volumes) == stats["volumes"]
     for r in rows(RESULTS / "indexes.tsv.gz"):
         require(r["path"], r["sha256"], int(r["bytes"]))

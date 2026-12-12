@@ -21,6 +21,7 @@ from dates import explicit as dates
 from catalogue import LIST, ROOT, entries, page, page_overlap
 from harvest import file
 from legacy import align
+from locations import extract_scan, PRINT_PAGE
 import passages
 import instalments
 from parse import document, structure, annex_start
@@ -334,9 +335,20 @@ def run(partial):
     stats["pdf_records"] = len(pdfs)
     volumes = {}
     volume_files = {}
-    with writer(RESULTS / "volumes.tsv.gz", "id lang url bytes sha256") as output:
+    extract_files = {}
+    with writer(
+        RESULTS / "volumes.tsv.gz", "id lang url bytes sha256 scope printed_page"
+    ) as output:
         for doc, pair in sorted(pairs.items()):
             for lang, r in sorted(pair.items()):
+                if scan := extract_scan(r):
+                    volumes[doc, lang] = scan
+                    add_pdf(scan, extract_files)
+                    stats["extract_records"] += 1
+                    output(
+                        [doc, lang, scan, *extract_files[scan], "extract", PRINT_PAGE]
+                    )
+                    continue
                 url = volume(r)
                 if not url:
                     continue
@@ -344,9 +356,10 @@ def run(partial):
                 if file(url).is_file():
                     add_pdf(url, volume_files)
                     stats["volume_records"] += 1
-                output([doc, lang, url, *volume_files.get(url, (0, "-"))])
+                output([doc, lang, url, *volume_files.get(url, (0, "-")), "issue", ""])
     stats["volumes"] = len(volume_files)
-    stats["volume_links"] = len(volumes)
+    stats["extracts"] = len(extract_files)
+    stats["volume_links"] = len(volumes) - stats["extract_records"]
     docs = set()
     seen = {}
     cat = []
@@ -385,7 +398,7 @@ def run(partial):
         targets_log = stack.enter_context(
             writer(
                 RESULTS / "targets.tsv.gz",
-                "id lang via check issue_problem listed_source listed_sha256 observed source_date contents_url contents_sha256 unavailable_url",
+                "id lang via check issue_problem listed_source listed_sha256 observed source_date contents_url contents_sha256 unavailable_url refresh_url refresh_sha256",
             )
         )
         amounts = stack.enter_context(writer(RESULTS / "instalments.tsv.gz", None))
@@ -492,6 +505,9 @@ def run(partial):
                         stats["target_" + audit] += 1
                         if old:
                             stats["target_conflicts"] += 1
+                        redirect = r.get("refresh_url", "")
+                        if redirect:
+                            stats["html_redirects"] += 1
                         if r.get("via") == "paired-code":
                             stats["paired_code_bodies"] += 1
                         targets_log(
@@ -510,6 +526,8 @@ def run(partial):
                                 if index_page
                                 else "-",
                                 r.get("unavailable_url", ""),
+                                redirect,
+                                sha(file(redirect).read_bytes()) if redirect else "-",
                             ]
                         )
                     nodes = structure(blocks)

@@ -15,6 +15,7 @@ from catalogue import LIST, entries
 from harvest import fetch, file, norm
 from legacy import pdf_url
 from parse import source
+from locations import extract_scan
 
 ISSUE = re.compile(r"/bo/(ii?)/(\d{2}|\d{4})/(\d+)/bo(\d+)(?:_cn)?\.asp", re.I)
 VOLUME = re.compile(r"bo-(ii?)-(\d+)(?:-(sup\d*))?-(\d{2}|\d{4})\.pdf", re.I)
@@ -113,6 +114,8 @@ def collect(parts):
                 continue
             assert r["id"] == o["id"]
             r["issue_fragment"] = urldefrag(o["url"]).fragment
+            if extract_scan(r):
+                continue
             url = volume(r)
             if url and url not in found:
                 found.add(url)

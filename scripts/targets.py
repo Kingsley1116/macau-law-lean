@@ -7,12 +7,16 @@ from functools import lru_cache
 from urllib.parse import unquote, urldefrag
 
 from harvest import norm
-from parse import TOP, source, tidy
+from parse import NOTICE, TOP, source, tidy
 
 
-def headings(s):
-    for m in re.finditer(r"<h[12]\b[^>]*>(.*?)</h[12]>", s, re.I | re.S):
-        label = tidy(html.unescape(re.sub(r"<[^>]*>", " ", m[1])))
+def headings(s, notices=False):
+    for m in re.finditer(r"<h([123])\b[^>]*>(.*?)</h\1>", s, re.I | re.S):
+        if m[1] == "3" and not (
+            notices and re.match(r"\s*<a\b[^>]*\bname\s*=", m[2], re.I)
+        ):
+            continue
+        label = tidy(html.unescape(re.sub(r"<[^>]*>", " ", m[2])))
         if label:
             yield m.start(), m.end(), label, norm(label)
 
@@ -21,7 +25,7 @@ def headings(s):
 def index(base, lang):
     s, anchors = source(base, lang)
     positions = sorted((i, a) for a, places in anchors.items() for i in places)
-    return anchors, positions, list(headings(s))
+    return anchors, positions, list(headings(s, bool(NOTICE.search(base))))
 
 
 @lru_cache(maxsize=64)

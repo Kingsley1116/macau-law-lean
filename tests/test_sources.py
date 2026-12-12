@@ -128,6 +128,75 @@ class Sources(unittest.TestCase):
         self.assertTrue(error_page(b"<title>503 Service unavailable</title>"))
         self.assertFalse(error_page(b"<title>Boletim Oficial</title><p>403, Error</p>"))
 
+    def test_immediate_redirect_only(self):
+        from harvest import refresh
+
+        template = '<html><meta http-equiv="Refresh" content="0; URL={}"></html>'
+        self.assertEqual(
+            refresh(BASE, template.format("item.asp#75").encode()),
+            BASE.replace("despce.asp", "item.asp#75"),
+        )
+        for bad in (
+            "https://example.com/bo/a",
+            BASE,
+            "/outside/bo/a",
+            "?item=1",
+            "#here",
+        ):
+            self.assertEqual(refresh(BASE, template.format(bad).encode()), "")
+        for bad in (
+            template + template,
+            template.replace("0;", "2;"),
+            template + "<script></script>",
+        ):
+            self.assertEqual(
+                refresh(BASE, bad.format("item.asp", "two.asp").encode()), ""
+            )
+
+    def test_repeat_must_be_metadata_and_adjacent_title(self):
+        from parse import repeated_heading
+
+        text = (
+            "<table class='ficha'><table class='fichatopcn'><a name='24'>公報</a></table>"
+            "</table><h2>第24/SASC/2000號社會文化司司長批示</h2> <h3><a name='24'>第24/SASC/2000號批示</a></h3>"
+        )
+
+        def repeated(s):
+            return repeated_heading(s, "24", s.index("<a "), s.rindex("<a "))
+
+        self.assertTrue(repeated(text))
+        self.assertFalse(repeated(text.replace("<h3>", "<p>body</p><h3>")))
+        self.assertFalse(
+            repeated(text.replace("第24/SASC/2000號批示", "第24/SASC/2001號批示"))
+        )
+        self.assertFalse(repeated(text.replace("fichatopcn", "body")))
+
+    def test_named_official_notices_stay_separate(self):
+        from parse import document
+
+        base = BASE.replace("despce.asp", "avisosoficiais.asp")
+        title = "Despacho n.º 65/2000"
+        s = (
+            '<h3><a name="ccac1">Despacho n.º 64/2000</a></h3><p>First</p>'
+            '<h3><a name="ccac2">' + title + "</a></h3><p>Second</p>"
+            '<hr><h3><a name="ca">Other department</a></h3><p>Third</p>'
+        )
+        a = {
+            key: [s.index('<a name="' + key + '"')] for key in ("ccac1", "ccac2", "ca")
+        }
+        for fn in (index, published):
+            fn.cache_clear()
+            self.addCleanup(fn.cache_clear)
+        with (
+            patch("targets.source", return_value=(s, a)),
+            patch("parse.source", return_value=(s, a)),
+        ):
+            self.assertEqual(
+                inspect(base + "#ccc65", "pt", title)[:2], ("heading", base + "#ccac2")
+            )
+            self.assertEqual(inspect(BASE + "#ccc65", "pt", title)[1], "")
+            self.assertEqual(document(base + "#ccac2", "pt", [])[0], [title, "Second"])
+
     def test_anchors(self):
         title = "Despacho do Chefe do Executivo n.º 327/2011"
         s = '<a name="326"></a><h2>Despacho do Chefe do Executivo n.º 326/2011</h2>'

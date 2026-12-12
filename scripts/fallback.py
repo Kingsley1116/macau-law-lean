@@ -217,6 +217,22 @@ def pdf_only(r):
     return False
 
 
+def accept_selector(r, url):
+    """Keep the original URL when a selector points at the wrong section."""
+    if not url or not fetch(url):
+        return False
+    reason, dest, label = inspect(url, r["lang"], r["title"], r["issue"])
+    if dest and ("issue_problem" not in r or reason in ("matched", "heading")):
+        if dest != url and not r.get("listed_source"):
+            r.update(listed_source=url, issue_problem=reason, observed=label)
+        r.update(source=dest, state="stored", via="redirect")
+        return True
+    if not dest and not r.get("listed_source"):
+        r.update(listed_source=url, issue_problem=reason, observed=label)
+        return True
+    return False
+
+
 def repair(watch=False):
     harvest.INTERVAL = 0.45
     todo = Path(".cache/resolved")
@@ -262,16 +278,7 @@ def repair(watch=False):
                     try:
                         url = redirect(session, r["lang"], r["id"])
                         print(p.name, r["id"], url, flush=True)
-                        if url and fetch(url):
-                            reason, dest, _ = inspect(
-                                url, r["lang"], r["title"], r["issue"]
-                            )
-                            if dest and (
-                                "issue_problem" not in r
-                                or reason in ("matched", "heading")
-                            ):
-                                r.update(source=dest, state="stored", via="redirect")
-                                changed = True
+                        changed |= accept_selector(r, url)
                         break
                     except requests.RequestException as e:
                         print(e, flush=True)

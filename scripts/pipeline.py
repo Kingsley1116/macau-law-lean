@@ -53,7 +53,8 @@ def run():
         (cache / "list/complete").touch()
         start("redirects")
         finish("pages", "redirects")
-        subprocess.run([sys.executable, "scripts/codes.py"], check=True)
+        for name in ("locations.py", "codes.py"):
+            subprocess.run([sys.executable, "scripts/" + name], check=True)
         (cache / "resolve.done").touch()
         finish("pdf", "status")
         # A redirect can add a page after a PDF worker has enumerated its inputs.

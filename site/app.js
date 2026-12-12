@@ -429,6 +429,11 @@ function priceTable(key, rows) {
 }
 
 function casePanel(k) {
+  if (k === "20126" && byID.get(k)?.[1]?.[3]?.includes("/i/2001/52/"))
+    return `<section class="panel stack comparison">
+    <h2>${t("同一期公報，組別有異", "Mesmo número, série diferente")}</h2>
+    <p>${t("中葡目錄列為第二組，連結的頁面只收錄第 74/2001 號批示。第一組目錄的第 75/2001 號批示與摘要、日期及原刊第 2364 頁吻合。下方保留了目錄的組別。", "Ambos os registos remetem para a II Série, onde a página contém apenas o Despacho n.º 74/2001. O sumário da I Série confirma o número 75/2001, o assunto e a data da publicação na página 2364. Conserva-se abaixo a série indicada no catálogo.")}</p>
+    <div class="group">${anchor("https://bo.dsaj.gov.mo/bo/i/2001/52/bo52_cn.asp", "第一組目錄")} ${anchor("https://bo.dsaj.gov.mo/bo/i/2001/52/bo52.asp", "Sumário da I Série")} ${anchor("https://images.bo.dsaj.gov.mo/bo/i/2001/52/despsef-75-2001.pdf", t("原刊第 2364 頁", "Original, p. 2364"))}</div></section>`;
   if (k === "28543")
     return `<section class="panel stack comparison">
     <h2>${t("兩種文字印出的金額相差 2,000 澳門元", "Uma diferença de 2 000 patacas na publicação")}</h2>
@@ -504,6 +509,7 @@ async function law(k, params) {
       ? anchor(entry[9], t("法典目錄", "Índice do código"))
       : "";
     const volume = entry[10];
+    const extract = volume?.includes("#page=");
     const official =
       anchor(
         state === "stored" ? url : "",
@@ -514,8 +520,8 @@ async function law(k, params) {
     ${listed ? `<p class="note">${t("目錄連結的標題、日期或定位需核對，請對照", "Divergência entre a ligação e o destino. Confirme no")} ${anchor(issueUrl, t("當期目錄", "sumário"))} · ${anchor(listed, t("原連結", "ligação inicial"))}</p>` : ""}
     <span class="muted">${e(displayIssue(issue))}</span><p>${e(summary)}</p>
     ${sourceRows ? `<small>${sourceRows}</small>` : ""}
-    ${volume ? `<p class="volume">${anchor(volume, t("整期公報或副刊 PDF", "PDF da edição ou suplemento"))}</p>` : ""}
-    <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : volume ? t("只定位到刊期，尚未核對文書所在頁。", "Só foi identificada a edição. A página do diploma não foi verificada.") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
+    ${volume ? `<p class="volume">${anchor(volume, extract ? t("批示摘錄，第 501 頁", "Extractos de despachos, p. 501") : t("整期公報或副刊 PDF", "PDF da edição ou suplemento"))}</p>` : ""}
+    <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : extract ? t("此頁合併刊載五份批示的摘錄，未收錄批示全文。", "A página reúne extractos de cinco despachos, sem o texto integral.") : volume ? t("只定位到刊期，尚未核對文書所在頁。", "Só foi identificada a edição. A página do diploma não foi verificada.") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
   });
   main.innerHTML = page(
     e(docTitle(k)),
@@ -553,12 +559,15 @@ async function law(k, params) {
       const link = document.createElement("a");
       link.className = "localPdf";
       link.href = "local/pdf/" + token.slice(0, 2) + "/" + token + ".pdf";
+      if (entry[10]?.includes("#page=")) link.hash = entry[10].split("#")[1];
       link.target = "_blank";
       link.rel = "noopener";
       link.textContent =
-        (entry[10]
-          ? t("本機整期 PDF", "Edição local em PDF")
-          : t("本機 PDF", "PDF local")) + " ↗";
+        (entry[10]?.includes("#page=")
+          ? t("本機摘錄 PDF", "Extractos locais em PDF")
+          : entry[10]
+            ? t("本機整期 PDF", "Edição local em PDF")
+            : t("本機 PDF", "PDF local")) + " ↗";
       pane.parentElement
         .querySelector(entry[10] ? ".volume" : ".group")
         .append(" ", link);
