@@ -99,7 +99,15 @@ def repeated_heading(s, name, first, second):
     )
 
 
+# This proclamation publishes 28 further named texts on the same page.
+NATIONAL = re.compile(r"/bo/i/1999/01/aviso05(?:_cn)?\.asp$", re.I)
 NOTICE = re.compile(r"/avisosoficiais(?:_cn)?\.asp$", re.I)
+
+
+def named_sections(base):
+    return bool(NOTICE.search(base) or NATIONAL.search(base))
+
+
 NAMED = re.compile(r"""<h3\b[^>]*>\s*(?=<a\b[^>]*?\b(?:name|id)\s*=)""", re.I)
 
 
@@ -174,7 +182,7 @@ def document(url, lang, boundaries):
         if EXTRACT_PAGE.search(base):
             s, problem = notice_section(s, anchors, frag, boundaries, EXTRACT_MARKER)
         else:
-            section = notice_section if NOTICE.search(base) else extract_section
+            section = notice_section if named_sections(base) else extract_section
             s, problem = section(s, anchors, frag, boundaries)
         if problem:
             return [], [], problem

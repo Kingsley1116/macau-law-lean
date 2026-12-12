@@ -7,7 +7,7 @@ from functools import lru_cache
 from urllib.parse import unquote, urldefrag
 
 from harvest import norm
-from parse import NOTICE, TOP, source, tidy
+from parse import NATIONAL, TOP, named_sections, source, tidy
 
 
 def headings(s, notices=False):
@@ -25,7 +25,7 @@ def headings(s, notices=False):
 def index(base, lang):
     s, anchors = source(base, lang)
     positions = sorted((i, a) for a, places in anchors.items() for i in places)
-    return anchors, positions, list(headings(s, bool(NOTICE.search(base))))
+    return anchors, positions, list(headings(s, named_sections(base)))
 
 
 @lru_cache(maxsize=64)
@@ -77,6 +77,10 @@ def heading_target(url, lang, title):
     if base.lower().endswith(".pdf"):
         return "pdf", url, ""
     anchors, positions, labels = index(base, lang)
+    # The Portuguese index shortens the region's name in four annex titles.
+    # On this page #5 is the Aviso's ficha, whereas annex 5 is headed #A5.
+    if frag and lang == "pt" and NATIONAL.search(base):
+        title = re.sub(r"\bRAEM\b", "Região Administrativa Especial de Macau", title)
     key = norm(title)
     frag = unquote(frag)
     start = anchors.get(frag, []) if frag else [0]

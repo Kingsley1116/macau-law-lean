@@ -197,6 +197,37 @@ class Sources(unittest.TestCase):
             self.assertEqual(inspect(BASE + "#ccc65", "pt", title)[1], "")
             self.assertEqual(document(base + "#ccac2", "pt", [])[0], [title, "Second"])
 
+    def test_national_annex_five_is_separate_from_aviso_five(self):
+        from parse import document
+
+        base = "https://bo.dsaj.gov.mo/bo/i/1999/01/aviso05.asp"
+        title = "Comissão da Lei Básica da RAEM"
+        full = title.replace("RAEM", "Região Administrativa Especial de Macau")
+        s = (
+            '<a name="5">B.O.</a><h2>Aviso n.º 5/1999</h2><p>Notice</p>'
+            '<h3><a name="4">Quatro</a></h3><p>Fourth</p>'
+            '<h3><a name="A5">' + full + "</a></h3><p>Fifth</p>"
+            '<h3><a name="6">Seis</a></h3><p>Sixth</p>'
+        )
+        a = {k: [s.index('<a name="' + k + '"')] for k in ("5", "4", "A5", "6")}
+        for fn in (index, published):
+            fn.cache_clear()
+            self.addCleanup(fn.cache_clear)
+        with (
+            patch("targets.source", return_value=(s, a)),
+            patch("parse.source", return_value=(s, a)),
+        ):
+            row = dict(lang="pt", state="stored", title=title, source=base + "#5")
+            self.assertTrue(check_row(row))
+            self.assertEqual(row["listed_source"], base + "#5")
+            self.assertEqual(row["observed"], "Aviso n.º 5/1999")
+            self.assertEqual(row["source"], base + "#A5")
+            self.assertFalse(check_row(row))
+            self.assertEqual(inspect(row["source"], "pt", title)[0], "matched")
+            self.assertEqual(document(base + "#4", "pt", [])[0], ["Quatro", "Fourth"])
+            self.assertEqual(document(row["source"], "pt", [])[0], [full, "Fifth"])
+            self.assertEqual(inspect(BASE + "#5", "pt", title)[1], BASE + "#5")
+
     def test_issue_pdf_must_be_same_issue_with_verified_date(self):
         from pdf_sources import alternative
 
