@@ -3,7 +3,16 @@
 import re
 from collections import Counter, defaultdict
 
-from parse import INLINE_PT, annex_start, fold, number, numerals, quotations, zhdigits
+from parse import (
+    INLINE_CN,
+    INLINE_PT,
+    annex_start,
+    fold,
+    number,
+    numerals,
+    quotations,
+    zhdigits,
+)
 
 # Keep explicit article numbers together so a shared scope binds all of them.
 # In a printed range only the endpoints are mentioned. Never invent inner terms.
@@ -146,6 +155,13 @@ def refs(s, lang):
             yield group, target
 
 
+def inline_quote(t, pos, lang):
+    delimiters = [("«", "»")] if lang == "pt" else [("“", "”"), ("「", "」")]
+    return any(
+        t.count(left, 0, pos) > t.count(right, 0, pos) for left, right in delimiters
+    )
+
+
 def metrics(blocks, lang, nodes, links, basic=False, edges=None):
     quoted = set(quotations(blocks))
     targets = defaultdict(list)
@@ -174,7 +190,10 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
             continue
         t = fold(block) if lang == "pt" else block
         for m, target in refs(t, lang):
-            if m[0] == t or (not m.start() and lang == "pt" and INLINE_PT.match(block)):
+            if m[0] == t or (
+                not m.start()
+                and (INLINE_PT.match(block) if lang == "pt" else INLINE_CN.match(block))
+            ):
                 continue
             scope = "mention"
             if basic:
@@ -196,7 +215,7 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
                 scope = "self"
             if i >= limit:
                 scope = "annex"
-            if i in quoted:
+            if i in quoted or (scope == "self" and inline_quote(t, m.start(), lang)):
                 scope = "quoted"
             addresses.append((i, target, scope))
             if scope == "self":

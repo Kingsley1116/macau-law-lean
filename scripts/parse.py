@@ -191,6 +191,7 @@ PT = re.compile(
     r"^(livro|capitulo|seccao|secao|artigo)\s+(\d+|[ivxlcdm]+)(?:[-–]([a-z]+))?(?:\.?[º°o])?(?:[-–]([a-z]+))?$",
     re.I,
 )
+INLINE_CN = re.compile(rf"^第({numerals})條\s+(?=\S)")
 INLINE_PT = re.compile(r"^Artigo\s+(\d+)\.[º°]\s+(?=[A-ZÀ-ÖØ-Þ])")
 PARAGRAPH = re.compile(rf"^(?:([{zhdigits}]+)、|(\d+)\.\s)")
 ITEM = re.compile(rf"^(?:[（(]([{zhdigits}\d]+)[）)]|([a-z]|\d+)\)\s)")
@@ -200,6 +201,8 @@ ANNEX = re.compile(
 
 
 def heading(t):
+    if m := INLINE_CN.match(t):
+        return "A", str(number(m[1]))
     if m := INLINE_PT.match(t):
         return "A", str(int(m[1]))
     if len(t) > 50:

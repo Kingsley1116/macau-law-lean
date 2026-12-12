@@ -76,6 +76,22 @@ class Data(unittest.TestCase):
             [v for _, v in refs("artigo 36-B.º da presente lei", "pt")], ["36-B"]
         )
 
+    def test_inline_articles_and_quoted_scope(self):
+        blocks = [
+            "第一條 標題",
+            "第二條 在本法第一條所述情況",
+            "文中引述“本法第三條的規定”",
+        ]
+        nodes = structure(blocks)
+        self.assertEqual(nodes, [("A", "1", 0, 1), ("A", "2", 0, 2)])
+        targets, mentions, _, issues = metrics(blocks, "cn", nodes, [])
+        self.assertEqual(targets["self"], ["1"])
+        self.assertEqual(mentions, [(2, "1", "self"), (3, "3", "quoted")])
+        self.assertFalse(issues)
+        self.assertFalse(heading("第三條的規定"))
+        text = ["«Artigo 1.º da presente lei» e artigo 2.º da presente lei."]
+        self.assertEqual(metrics(text, "pt", [], [])[0]["self"], ["2"])
+
     def test_hierarchy(self):
         a = structure(
             [
