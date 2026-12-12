@@ -229,5 +229,8 @@ set_option maxRecDepth 4096 in
 set_option maxHeartbeats 8000000 in
 theorem everyRuleHasWitness : book.all Rule.valid = true := by decide +kernel
 
-#guard (book.toList.map (·.article)).eraseDups == (List.range 145).map (· + 1)
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 18000000 in
+theorem allArticlesCovered :
+    (book.toList.map (·.article)).eraseDups = (List.range 145).map (· + 1) := by decide +kernel
 end MacauLaw

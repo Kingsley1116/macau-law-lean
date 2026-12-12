@@ -136,6 +136,7 @@ class Sources(unittest.TestCase):
         self.assertEqual(check(valid).stdout.strip(), "1 1 2")
         for malformed in [
             valid + valid,
+            valid.rstrip() + "\tA:2:0:3\tP:2:1:4\n",
             valid.replace("P:1:1:2", "P:1:0:2"),
             valid.replace("P:1:1:2", "P:1:2:2"),
             valid.replace("P:1:1:2", "P:1:1:1"),

@@ -9,7 +9,8 @@ def requireSome {α : Type} (x : Option α) (msg : String) : IO α :=
   | none => failure msg
 
 def checkTree (tokens : List String) : IO Nat := do
-  let mut levels : Array Level := #[]
+  let mut active : List (Nat × Level) := []
+  let mut count := 0
   let mut line := 0
   for token in tokens do
     let [kind, label, parent, pos] := token.splitOn ":" | failure s!"bad token {token}"
@@ -17,14 +18,17 @@ def checkTree (tokens : List String) : IO Nat := do
     let p ← requireSome parent.toNat? token
     let n ← requireSome pos.toNat? token
     if label.isEmpty || n ≤ line then failure s!"bad label or line {token}"
-    if p == 0 then
-      if k == .paragraph || k == .item then failure s!"orphan {token}"
-    else
-      let prior ← requireSome levels[p-1]? token
-      if !prior.permits k then failure s!"bad parent {token}"
-    levels := levels.push k
+    -- Close siblings and lower levels. A parent must still be in scope.
+    active := active.dropWhile fun (_, prior) => prior.rank >= k.rank
+    match active with
+    | [] =>
+      if p != 0 || k == .paragraph || k == .item then failure s!"orphan {token}"
+    | (idx,prior) :: _ =>
+      if p != idx || !prior.permits k then failure s!"bad parent {token}"
+    count := count + 1
+    active := (count,k) :: active
     line := n
-  return levels.size
+  return count
 
 def values (s : String) := if s == "-" then [] else s.splitOn ","
 
