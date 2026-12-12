@@ -20,6 +20,11 @@ def pdf_url(base, href):
     return url if safe(url) and url.lower().endswith(".pdf") else ""
 
 
+PRINTED_TITLE = re.compile(
+    r"第[0-9][0-9a-zA-Z./-]*號[\u3400-\u9fff]+|.+? n\.[º°o] [0-9][0-9a-zA-Z./-]*"
+)
+
+
 def pdf_index(base, s):
     targets = defaultdict(set)
     tree = html.fromstring(s)
@@ -40,14 +45,26 @@ def pdf_index(base, s):
             if first:
                 prefix = short_title(first[0].text_content())
                 # The last digit can fall outside the bold tag (6/SAAEJ/95).
-                if name.startswith(prefix + " ") and re.fullmatch(
-                    r"第[0-9][0-9a-zA-Z./-]*號[\u3400-\u9fff]+|.+? n\.[º°o] [0-9][0-9a-zA-Z./-]*",
-                    prefix,
-                ):
+                if name.startswith(prefix + " ") and PRINTED_TITLE.fullmatch(prefix):
                     name = prefix
             if name and re.search(r"\d", name) and len(name) < 160:
                 targets[norm(name)].add(url)
             break
+        else:
+            # An unmatched closing paragraph tag can leave the complete
+            # title and PDF icon alone just before the abstract (Sup. 8/1989).
+            label = a.getparent()
+            following = label.getnext()
+            text = " ".join(label.text_content().split())
+            if (
+                label.tag in ("b", "strong")
+                and text.endswith((":", "："))
+                and following is not None
+                and following.tag == "ul"
+                and len(following)
+                and PRINTED_TITLE.fullmatch(text[:-1].strip())
+            ):
+                targets[norm(text)].add(url)
     return dict(targets)
 
 

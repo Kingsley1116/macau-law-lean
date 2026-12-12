@@ -361,6 +361,18 @@ class Sources(unittest.TestCase):
         row = f'<li><a href="{PDF}"><img></a><b>Despacho n.º 6/SAAEJ/9</b>5, que subdelega...</li>'
         self.assertEqual(pdf_index(BASE, row), {norm("Despacho n.º 6/SAAEJ/95"): {PDF}})
 
+    def test_freestanding_title_needs_adjacent_abstract(self):
+        title = "Portaria n.º 221/89/M"
+        label = f'<b><a href="{PDF}"><img></a>{title}:</b>'
+        abstract = "<ul><li>Aprova o orçamento.</li></ul>"
+        self.assertEqual(pdf_index(BASE, label + abstract), {norm(title): {PDF}})
+        for wrong in (
+            label,
+            label + "<hr>" + abstract,
+            label.replace(":</b>", "</b>") + abstract,
+        ):
+            self.assertNotIn(norm(title), pdf_index(BASE, wrong))
+
     def test_historical_issue(self):
         self.assertEqual(
             short_title("第30/SACTC/99號批示, 摘要。"), "第30/SACTC/99號批示"
