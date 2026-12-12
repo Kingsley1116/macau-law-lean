@@ -28,6 +28,7 @@ python -c 'import requests, lxml.html' 2>/dev/null || python -m pip install -r r
 if [[ ! -x .cache/lean/bin/lake ]]; then scripts/bootstrap-lean.sh; fi
 lake build
 if [[ -n "$from" ]]; then
+  if [[ "$from" -ef .cache ]]; then echo 'Use the current directory without --from.' >&2; exit 2; fi
   for d in list resolved files pdf status; do
     test -d "$from/$d" || { echo "missing $from/$d"; exit 2; }
   done
@@ -40,15 +41,12 @@ if [[ "$refresh" == yes || -n "$from" ]]; then
     if [[ -n "$from" ]]; then cp -R "$from/$d" .cache/; fi
   done
 fi
-if [[ -z "$from" ]]; then
-  python scripts/catalogue.py
-  python scripts/harvest.py
-  python scripts/fallback.py
-  python scripts/pdf_sources.py
-  python scripts/status.py
-fi
 if [[ -e results/roundtrip.tsv ]]; then mv results/roundtrip.tsv .cache/previous-roundtrip.tsv; fi
-if [[ "$mode" == roundtrip ]]; then python scripts/roundtrip.py $again; fi
+if [[ -z "$from" ]]; then
+  python scripts/pipeline.py --"$mode" $again
+elif [[ "$mode" == roundtrip ]]; then
+  python scripts/roundtrip.py $again
+fi
 python scripts/publish.py
 python scripts/evidence.py --update
 scripts/check.sh
