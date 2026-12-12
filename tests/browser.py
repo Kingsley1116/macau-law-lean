@@ -76,9 +76,27 @@ with sync_playwright() as api:
         p.click("#lang")
         assert p.locator("html").get_attribute("lang") == "pt"
         shot("lab")
+        p.locator("#wage").scroll_into_view_if_needed()
+        assert p.locator('#wage-result [data-result="three"]').count() == 1
+        assert "Conclusão oposta" in p.locator("#wage-result").inner_text()
+        p.click("#example-b")
+        assert p.locator('#wage-result [data-result="below"]').count() == 1
+        assert "Conclusão oposta" in p.locator("#wage-result").inner_text()
+        p.select_option("#wage select", "202602")
+        assert p.locator('#wage-result [data-result="review"]').count() == 1
+        p.fill('#wage [name="hours2"]', "0")
+        assert p.locator("#wage-result .note").count() == 1
+        p.click("#example-a")
+        p.locator("#wage-result").scroll_into_view_if_needed()
+        shot("wage")
         p.click('nav a[href="#research"]')
         p.wait_for_selector("#leads a")
         shot("research")
+        p.locator('a[href="#lab/wage"]').click()
+        p.wait_for_selector('#wage-result [data-result="three"]')
+        assert p.evaluate(
+            'document.querySelector("#wage").getBoundingClientRect().top < innerHeight'
+        )
         assert not errors, errors
         p.close()
     browser.close()

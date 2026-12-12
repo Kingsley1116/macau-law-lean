@@ -1,0 +1,112 @@
+"""Recheck the reported examples against the local publications and compiled Lean."""
+
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from dates import explicit
+from evidence import digest, rows
+from harvest import file, links, norm
+from parse import document, number, numerals
+from targets import inspect
+
+WAGES = {"41812": "2020-11-01", "44594": "2024-01-01", "46278": "2026-01-01"}
+
+
+def wage_check():
+    output = subprocess.check_output([".lake/build/bin/moexport"], text=True)
+    schedules = {
+        fields[1]: list(map(int, fields[2:]))
+        for line in output.splitlines()
+        if (fields := line.split())[0] == "schedule"
+    }
+    dates = {
+        (r["id"], r["lang"]): r["date"]
+        for r in rows("results/dates.tsv.gz")
+        if r["scope"] == "host" and r["id"] in WAGES
+    }
+    pdf = {
+        (r["id"], r["lang"]): r for r in rows("results/pdf.tsv.gz") if r["id"] in WAGES
+    }
+    for k, date in WAGES.items():
+        cn = pdf[k, "cn"]
+        assert cn["sha256"] == pdf[k, "pt"]["sha256"]
+        p = file(cn["url"])
+        assert digest(p) == cn["sha256"]
+        text = subprocess.check_output(["pdftotext", "-layout", str(p), "-"], text=True)
+        left = [
+            number(x)
+            for x in re.findall(rf"每(?:月|週|日|小時)澳門元({numerals})元", text)
+        ]
+        right = [
+            int(x.replace(" ", ""))
+            for x in re.findall(
+                r"\d\)\s+De ([\d ]+) patacas por (?:mês|semana|dia|hora)", text
+            )
+        ]
+        expected = schedules[date.replace("-", "")[:6]]
+        assert left[:4] == right[:4] == expected, (left, right, expected)
+        assert left[4] == expected[3]
+        assert re.search(rf"5\)\s+De {expected[3]} patacas em média por hora", text)
+        for lang, pattern in [
+            ("cn", r"本法律自\S+日起生效。"),
+            ("pt", r"A presente lei entra em vigor no dia [^\n.]+\."),
+        ]:
+            clauses = re.findall(pattern, text)
+            assert explicit(clauses, lang) == [(1, date)], (k, lang, clauses)
+            assert dates[k, lang] == date
+        print(k, date, *expected, cn["url"])
+
+
+def verify_issues():
+    editions = {
+        (r["id"], r["lang"]): r
+        for r in rows("data/editions.tsv.gz")
+        if r["id"] in {"31274", "45888", "47225", "45419"}
+    }
+    if not json.loads(Path("results/release.json").read_text())["partial"]:
+        r = editions["31274", "pt"]
+        old = next(
+            x
+            for x in rows("results/targets.tsv.gz")
+            if x["id"] == "31274" and x["lang"] == "pt"
+        )
+        assert old["listed_source"].endswith("#326")
+        assert r["source"].endswith("#327")
+        assert old["listed_source"] in links(r["issue_url"], "pt")[norm(r["title"])]
+        assert inspect(old["listed_source"], "pt", r["title"]) == (
+            "heading",
+            r["source"],
+            old["observed"],
+        )
+    for lang in ["cn", "pt"]:
+
+        def read(k):
+            r = editions[k, lang]
+            assert digest(file(r["source"])) == r["sha256"]
+            return document(r["source"], lang, [])
+
+        blocks, _, _ = read("47225")
+        assert [v for _, v in explicit(blocks, lang)] == ["2027-06-01"]
+        blocks, _, _ = read("45419")
+        assert {"1978-06-01", "1993-01-01"} <= {v for _, v in explicit(blocks, lang)}
+        blocks, refs, _ = read("45888")
+        target = "#a50" if lang == "cn" else "#a64"
+        assert any(
+            url.endswith(target)
+            and (
+                "第五十條" in blocks[i - 1] and "第六十四條" in blocks[i - 1]
+                if lang == "cn"
+                else "50.º" in blocks[i - 1] and "64.º" in blocks[i - 1]
+            )
+            for i, label, url in refs
+        ), lang
+
+
+if __name__ == "__main__":
+    wage_check()
+    verify_issues()
+    print("Local studies match the original Gazette sources.")

@@ -568,3 +568,27 @@ code {
     font-size: 21px;
   }
 }
+.wage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+#wage {
+  scroll-margin-top: 20px;
+}
+#wage-result p {
+  margin: 0.35em 0;
+}
+@media (max-width: 730px) {
+  .wage-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .wage-grid fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+}

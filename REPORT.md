@@ -73,8 +73,45 @@
 
 [目錄紀錄 45419](site/index.html#law/45419) · [測試案例](tests/test_pipeline.py)
 
+## 八、三個月平均時薪，為何兩種算法可以得出相反結論？
+
+[第 5/2020 號法律原刊](https://images.bo.dsaj.gov.mo/bo/i/2020/17/lei-5-2020.pdf)第 3903 至 3904 頁列出第四條的金額。公報網站的[網頁版](https://bo.dsaj.gov.mo/bo/i/2020/17/lei05_cn.asp)已納入修訂。若要研究 2021 年的數字，單看網頁上的年份會把修訂後的金額帶回過去。
+
+| 生效日 | 原刊 | 每月 | 每週 | 每日 | 每小時 |
+|---|---|---:|---:|---:|---:|
+| 2020-11-01 | [第 5/2020 號法律第四、十二條](https://images.bo.dsaj.gov.mo/bo/i/2020/17/lei-5-2020.pdf) | 6,656 | 1,536 | 256 | 32 |
+| 2024-01-01 | [第 19/2023 號法律第一、二條](https://images.bo.dsaj.gov.mo/bo/i/2023/51/lei-19-2023.pdf) | 7,072 | 1,632 | 272 | 34 |
+| 2026-01-01 | [第 14/2025 號法律第一、二條](https://images.bo.dsaj.gov.mo/bo/i/2025/52/lei-14-2025.pdf) | 7,280 | 1,680 | 280 | 35 |
+
+單位為澳門元。表中日額按正常工作時間八小時上限列示。各列數字存在算術關係，不能據以任意更改計薪方式。亦可對照[勞工事務局簡介](https://www.dsal.gov.mo/zh_tw/standard/FAQ.html)。
+
+以下只試第四條第一款（五）項及第四款（一）項。假設勞動關係在第二條適用範圍內，按實際生產結果單獨計酬，報酬已按第三條界定。以 2026 年 7 月為當月。兩例當月均為每小時 32 元，低於 35 元。測試的問題是加入前兩個月後能否滿足條文所列條件。
+
+| 例 | 5 月報酬及工時 | 6 月報酬及工時 | 7 月報酬及工時 | 總報酬 ÷ 總工時 | 三個時薪等權平均 |
+|---|---|---|---|---|---|
+| 甲 | 5,760 元／160 小時 | 5,760 元／160 小時 | 2,560 元／80 小時 | 14,080 ÷ 400 = **35.2** | 34⅔ |
+| 乙 | 2,960 元／80 小時 | 2,960 元／80 小時 | 5,120 元／160 小時 | 11,040 ÷ 320 = **34.5** | 35⅓ |
+
+原刊第 3904 頁的算法是合計基本報酬，再除以該三個月實際提供工作的時數。甲達標、乙未達標。等權平均把不同工時視為同樣重要，兩例結論都會反轉。Lean 用整數交叉相乘核對，免受顯示小數影響。報酬及時數只接受整數。若當月未達標、需合計的三個月橫跨調薪日，模型留待覆核。未處理組合計薪、補償額及其他個案條件。
+
+[改動數字](site/index.html#lab/wage) · [Lean 模型及兩個反例](MacauLaw/MinimumWage.lean) · [核對中葡原刊與程式](tests/official.py)
+
+## 九、明明選了第 327 號，為何讀到第 326 號？
+
+在[2011 年第 43 期第二組葡文目錄](https://bo.dsaj.gov.mo/bo/ii/2011/43/bo43.asp)的快照中，第 327/2011 號行政長官批示連到 [#326](https://bo.dsaj.gov.mo/bo/ii/2011/43/despce.asp#326)。頁內該處的標題為第 326 號，緊接在後的 [#327](https://bo.dsaj.gov.mo/bo/ii/2011/43/despce.asp#327) 標題才是第 327 號。[中文目錄](https://bo.dsaj.gov.mo/bo/ii/2011/43/bo43_cn.asp)直接指向[第 327 號](https://bo.dsaj.gov.mo/bo/ii/2011/43/despce_cn.asp#327)。
+
+本機索引保留原連結及原目標標題，按同頁唯一匹配的完整標題調整閱讀位置。這是可重查的網頁定位差異。程式只改自己的索引，不改任何原文。即使兩個連結指向相同檔案、原始 SHA-256 完全相同，讀到的文書仍可不同。
+
+[目錄紀錄 31274](site/index.html#law/31274) · [定位核對表](results/targets.tsv.gz) · [定位規則](scripts/targets.py)
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
 
 No artigo 32.º do diploma republicado pela Lei n.º 7/2025, o texto chinês liga ao artigo 50.º da Lei Básica e o português ao artigo 64.º. Ambos mencionam os dois artigos. Na Lei n.º 5/2026, as referências no texto transcrito pelo artigo 46.º exigem identificar a lei alterada. A Lei n.º 17/2026 ilustra a diferença entre publicação, etiqueta de vigência e data expressa de entrada em vigor. O artigo 81.º da Lei Básica mostra por que a contagem de faltas, por si só, não determina a perda do mandato.
+
+A Lei n.º 26/2024 permite testar a separação entre o diploma e as leis reproduzidas em anexo. Uma divergência de datas desapareceu ao identificar correctamente a origem das cláusulas.
+
+O artigo 4.º da [Lei n.º 5/2020](https://images.bo.dsaj.gov.mo/bo/i/2020/17/lei-5-2020.pdf), com as alterações das [Leis n.º 19/2023](https://images.bo.dsaj.gov.mo/bo/i/2023/51/lei-19-2023.pdf) e [n.º 14/2025](https://images.bo.dsaj.gov.mo/bo/i/2025/52/lei-14-2025.pdf), dá outro exemplo. Para o método exclusivo pelo resultado produzido, quando o mês não atinge o limiar, somam-se as remunerações de base desse mês e dos dois anteriores e divide-se pelo total das horas efectivamente trabalhadas. Em Julho de 2026, 14 080 patacas por 400 horas dão 35,2 e 11 040 por 320 horas dão 34,5. A média simples dos três valores horários inverte as duas conclusões nestes exemplos. O [simulador](site/index.html#lab/wage) assinala para revisão os períodos de cálculo que atravessam uma mudança de valor.
+
+No [sumário do Boletim n.º 43 de 2011](https://bo.dsaj.gov.mo/bo/ii/2011/43/bo43.asp), a ligação do Despacho n.º 327/2011 leva ao n.º 326. O índice local conserva o destino observado e permite abrir o [título correspondente](https://bo.dsaj.gov.mo/bo/ii/2011/43/despce.asp#327). A constatação respeita à navegação entre textos.

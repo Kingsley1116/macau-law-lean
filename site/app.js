@@ -386,7 +386,7 @@ async function law(k, params) {
   });
   main.innerHTML = page(
     e(docTitle(k)),
-    `<p class="note">${t("按公布版本展示，未確認現行效力。表格、附件和修訂請以公報為準。", "Versão publicada, sem certificação de vigência. Confirme quadros, anexos e alterações no Boletim Oficial.")}</p>
+    `<p class="note">${t("公報網站文字可能已整合後續修訂。核對原刊請查看 PDF。現行效力須另行確認。", "O texto em linha pode incorporar alterações posteriores. Consulte o PDF para conferir a publicação original e verifique a vigência.")}</p>
     ${k.startsWith("pdf-") ? `<p class="muted">${t("兩份目錄以同一 PDF、文書編號及公布日期配對，使用本機識別碼。PDF 未按語文分拆。", "Associação local pelo mesmo PDF, número e data de publicação. O PDF não foi separado por língua.")}</p>` : ""}
     <div class="panel">${r[6] ? "<p>" + t("中葡文本同見的明示生效日期", "Data expressa coincidente nos dois textos") + " · <strong>" + e(r[6]) + "</strong></p>" : ""}${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + e(r[4][3]) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
     <div class="columns">${(pt ? panes.reverse() : panes).join("")}</div><p class="muted">${t("目錄編號", "Registo")} · ${e(k)}</p>`,
@@ -509,6 +509,106 @@ function lab() {
       ),
   );
 }
+function wageLab(jump) {
+  const months = [];
+  for (let year = 2020; year <= 2026; year++)
+    for (let m = 1; m <= 12; m++) {
+      const ym = year * 100 + m;
+      if (Model.schedule(ym))
+        months.push(opt(ym, year + "-" + String(m).padStart(2, "0"), 202607));
+    }
+  const month = (name, text, pay, hours) => `<fieldset><legend>${text}</legend>
+    <label>${t("基本報酬（澳門元）", "Remuneração de base (MOP)")}<input name="pay${name}" type="number" required min="0" max="1000000" step="1" value="${pay}"></label>
+    <label>${t("實際工時", "Horas trabalhadas")}<input name="hours${name}" type="number" required min="1" max="744" step="1" value="${hours}"></label></fieldset>`;
+  main.querySelector(".frame").insertAdjacentHTML(
+    "beforeend",
+    `
+    <section id="wage" class="panel stack">
+    <div class="group"><h2>${t("計件工資的三個月測試", "Três meses de trabalho à peça")}</h2>
+    <a href="#law/41812">${t("第 5/2020 號法律第四條", "Artigo 4.º da Lei n.º 5/2020")} ↗</a></div>
+    <p>${t("當月未達每小時標準時，試將當月和前兩個月的基本報酬相加，再除以三個月的總工時。若直接平均三個時薪，會得到相同結果嗎？", "Se o valor por hora no mês em causa ficar abaixo do limiar, some as remunerações de base desse mês e dos dois anteriores e divida pelo total de horas. O que acontece se der o mesmo peso aos três valores horários?")}</p>
+    <form id="wage-form">
+    <div class="group"><label>${t("當月", "Mês em causa")} <select name="ym">${months.join("")}</select></label>
+    <div class="flex"><button type="button" id="example-a">${t("例一 · 當月工時較少", "Exemplo A · Menos horas")}</button><button type="button" id="example-b">${t("例二 · 當月工時較多", "Exemplo B · Mais horas")}</button></div></div>
+    <div class="wage-grid">
+    ${month(0, t("上上月", "Dois meses antes"), 5760, 160)}
+    ${month(1, t("上月", "Mês anterior"), 5760, 160)}
+    ${month(2, t("當月", "Mês em causa"), 2560, 80)}
+    </div>
+    <div id="wage-result" aria-live="polite"></div></form>
+    <p class="muted">${t("假設屬第二條範圍，只按實際生產結果計酬。請輸入按第三條計算的整數澳門元及整數工時。未處理組合計薪、調薪過渡或其他補償。僅用所列版本測試，並非個案裁定。", "Pressupõe o âmbito do artigo 2.º e remuneração exclusivamente pelo resultado produzido. Use patacas inteiras nos termos do artigo 3.º e horas inteiras. Sem regimes mistos, transição entre valores ou outras compensações. Trata-se de uma simulação.")}</p>
+    <div class="flex">${t("核對修訂", "Alterações")} <a href="#law/44594">${t("第 19/2023 號法律", "Lei n.º 19/2023")} ↗</a><a href="#law/46278">${t("第 14/2025 號法律", "Lei n.º 14/2025")} ↗</a></div></section>`,
+  );
+  const form = $("#wage-form");
+  const out = $("#wage-result");
+  form.onsubmit = (ev) => ev.preventDefault();
+  function calculate() {
+    if (!form.checkValidity()) {
+      out.innerHTML = `<p class="note">${t("請輸入整數報酬及正整數工時。", "Introduza remunerações inteiras e horas inteiras positivas.")}</p>`;
+      return;
+    }
+    const f = form.elements;
+    const values = [0, 1, 2].flatMap((i) => [
+      +f["pay" + i].value,
+      +f["hours" + i].value,
+    ]);
+    const { result, pay, hours, rate, equal } = Model.wage(
+      +f.ym.value,
+      ...values,
+    );
+    const statements = {
+      month: t(
+        "當月已達標，毋須引用三個月規則。",
+        "O mês satisfaz o limiar sem recorrer aos três meses.",
+      ),
+      three: t(
+        "當月較低，合計三個月後達標。",
+        "O mês fica abaixo, mas o conjunto dos três meses satisfaz o limiar.",
+      ),
+      below: t(
+        "當月及三個月合計均未達標。",
+        "Nem o mês nem o conjunto dos três meses satisfazem o limiar.",
+      ),
+      review: t(
+        "三個月涉及不同標準或超出範圍，須另行覆核。",
+        "Os três meses abrangem versões diferentes ou excedem o período estudado. É necessária revisão.",
+      ),
+    };
+    const money = (v) =>
+      v.toLocaleString(pt ? "pt-PT" : "zh-Hant-MO", {
+        maximumFractionDigits: 3,
+      });
+    const mean =
+      (values[0] / values[1] + values[2] / values[3] + values[4] / values[5]) /
+      3;
+    const qualified = result === "month" || result === "three";
+    const compare = result === "below" || result === "three";
+    out.innerHTML = `<div class="outcome ${qualified ? "good" : ""}" data-result="${result}">
+      <strong>${statements[result]}</strong>
+      <p>${t("當月時薪門檻", "Limiar por hora")} · ${rate} MOP &nbsp; ${t("當月實際平均", "Média do mês")} · ${money(values[4] / values[5])} MOP</p>
+      ${
+        compare
+          ? `<p>${t("按總工時", "Total de horas")} · ${money(pay)} ÷ ${money(hours)} ≈ <b>${money(pay / hours)} MOP</b></p>
+        <p>${t("若每月比重相同", "Com pesos iguais")} · ${money(mean)} MOP · ${equal === qualified ? t("結論相同", "Conclusão idêntica") : t("結論相反", "Conclusão oposta")}</p>
+        <small>${t("顯示最多三位小數。門檻以整數交叉相乘核對。", "Mostram-se até três casas decimais. O teste usa produtos de inteiros.")}</small>`
+          : ""
+      }</div>`;
+  }
+  function setExample(a, b, c, d) {
+    form.elements.ym.value = "202607";
+    for (const i of [0, 1, 2]) {
+      form.elements["pay" + i].value = i < 2 ? a : c;
+      form.elements["hours" + i].value = i < 2 ? b : d;
+    }
+    calculate();
+  }
+  $("#example-a").onclick = () => setExample(5760, 160, 2560, 80);
+  $("#example-b").onclick = () => setExample(2960, 80, 5120, 160);
+  form.oninput = calculate;
+  calculate();
+  if (jump) $("#wage").scrollIntoView();
+}
+
 const labels = {
   link: ["文字與連結", "Texto e ligação"],
   "basic-absent": ["基本法條號", "Artigo da Lei Básica"],
@@ -526,6 +626,25 @@ const labels = {
 };
 function research() {
   const studies = [
+    [
+      "lab/wage",
+      t(
+        "工時不同，平均方法會改變結果嗎？",
+        "Que diferença faz o peso de cada mês?",
+      ),
+      t(
+        "按實際生產結果計薪時，三個月的總報酬除以總工時，與直接平均三個月的時薪可得相反結論。",
+        "Na remuneração à peça, a média ponderada pelas horas e a média simples podem dar conclusões opostas.",
+      ),
+    ],
+    [
+      "law/31274",
+      t("第 327 號連到第 326 號", "O número 327 aponta para o 326"),
+      t(
+        "2011 年第 43 期葡文公報目錄的連結指向上一份批示。點入對照目錄、原連結與頁內標題。",
+        "O sumário em português do Boletim n.º 43 de 2011 aponta para o despacho anterior. Compare o sumário com o título na página.",
+      ),
+    ],
     [
       "law/47225",
       t("公布當日就生效？", "Em vigor logo na publicação?"),
@@ -586,7 +705,7 @@ function research() {
   main.innerHTML = page(
     t("研究發現", "Estudos"),
     `
-  <div class="cards">${studies.map(([href, title, p], i) => `<a class="panel" href="#${href}"><small>0${i + 1}</small><h3>${title} ↗</h3><p>${p}</p></a>`).join("")}</div>
+  <div class="cards">${studies.map(([href, title, p], i) => `<a class="panel" href="#${href}"><small>${String(i + 1).padStart(2, "0")}</small><h3>${title} ↗</h3><p>${p}</p></a>`).join("")}</div>
   <h2>${t("核查範圍", "Âmbito da análise")}</h2>
   <div class="panel stack"><p>${t(`中、葡目錄分別有 ${fmt(info.lists.cn)} 及 ${fmt(info.lists.pt)} 筆，另收錄基本法。已取得 ${fmt(stats.stored)} 筆版本的原始文件，當中 ${fmt(stats.with_blocks)} 筆抽取到文字。共識別 ${fmt(stats.mentions)} 次條號提述和 ${fmt(stats.explicit)} 個指定類型連結。`, `Listas com ${fmt(info.lists.cn)} e ${fmt(info.lists.pt)} registos, mais a Lei Básica. ${fmt(stats.stored)} versões com ficheiro e ${fmt(stats.with_blocks)} com blocos de texto. ${fmt(stats.mentions)} remissões textuais e ${fmt(stats.explicit)} ligações seleccionadas.`)}</p>
   <p>${info.roundtrip ? t(`Lean 已逐一還原並核對 ${fmt(info.roundtrip.files)} 份檔案，包含目錄及公報索引頁。`, `O Lean reconstituiu ${fmt(info.roundtrip.files)} ficheiros, incluindo índices e sumários.`) : t("全文還原核查尚未完成。", "Verificação integral pendente.")}</p></div>
@@ -629,6 +748,7 @@ function route() {
     ($("h1")?.textContent || "澳門法例") + " · Macau Law in Lean";
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
+  if (view === "lab") wageLab(id === "wage");
 }
 async function start() {
   catalogue = await unpack(CATALOGUE);
