@@ -28,6 +28,14 @@ with sync_playwright() as api:
         p.wait_for_selector("#prev:enabled")
         p.click("#prev")
         p.wait_for_selector("#prev:disabled")
+        p.select_option("#format", "extract")
+        p.wait_for_selector('a[href="#law/18463"]')
+        assert p.locator("#matches a").count() == 5
+        assert "批示摘錄" in p.locator(".meta").first.inner_text()
+        p.select_option("#format", "parallel")
+        p.wait_for_selector(
+            '#format option[value="parallel"][selected]', state="attached"
+        )
         p.select_option("#year", "2025")
         p.wait_for_selector('#year option[value="2025"][selected]', state="attached")
         p.select_option("#type", "law")
@@ -45,6 +53,7 @@ with sync_playwright() as api:
         p.wait_for_selector('a[href="#law/45888"]')
         assert p.input_value("#year") == "2025" and p.input_value("#type") == "law"
         assert p.is_checked("#full")
+        assert p.input_value("#format") == "parallel"
         p.uncheck("#full")
         p.wait_for_selector("#full:not([checked])")
         p.wait_for_selector("#matches .notice")
@@ -201,6 +210,11 @@ with sync_playwright() as api:
         assert "cinco despachos" in p.locator("#doc-pt").inner_text()
         assert not p.locator("article .scroller").count()
         shot("extract")
+        p.goto(url + "#home?format=volume&q=cn280-28")
+        p.wait_for_selector('a[href="#law/print-84a2fa5c91b74e1f"]')
+        assert "Edição ou suplemento" in p.locator(".meta").first.inner_text()
+        p.check("#full")
+        p.locator("#count").filter(has_text="não têm texto integral").wait_for()
         assert not errors, errors
         p.close()
     browser.close()

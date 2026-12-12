@@ -269,6 +269,15 @@ small {
   flex-wrap: wrap;
   gap: 10px;
 }
+.searches select {
+  max-width: 12.25em;
+}
+.searches label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  font-size: 15px;
+}
 .group select,
 .flex button,
 .group button {
@@ -543,6 +552,18 @@ code {
   .arrow {
     margin-left: auto;
     line-height: 1.2;
+  }
+  .searches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .searches label {
+    grid-column: 1 / -1;
+  }
+  .searches select {
+    max-width: 100%;
+    width: 100%;
   }
   .bar {
     margin: 16px 0;

@@ -164,6 +164,25 @@ const groupsByState = {
   other: ["其他標記", "Outros"],
   unknown: ["未核實", "Sem verificação"],
 };
+const formats = {
+  all: ["全部來源", "Todas as fontes"],
+  parallel: ["中葡網頁", "Páginas em chinês e português"],
+  web: ["單語網頁", "Página numa língua"],
+  pdf: ["文書 PDF", "Diploma em PDF"],
+  extract: ["批示摘錄", "Extractos"],
+  volume: ["整期或副刊", "Edição ou suplemento"],
+  listing: ["僅有目錄", "Só catálogo"],
+};
+function sourceFormat(row) {
+  const editions = row.slice(1, 3).filter(Boolean);
+  const available = editions.filter((entry) => entry[4] === "stored");
+  const web = available.filter((entry) => !/\.pdf$/i.test(entry[3]));
+  if (web.length === 2) return "parallel";
+  if (web.length === 1) return "web";
+  if (available.length) return "pdf";
+  if (editions.some((entry) => entry[10]?.includes("#page="))) return "extract";
+  return editions.some((entry) => entry[10]) ? "volume" : "listing";
+}
 function home(params) {
   const state = params.get("state") || "all",
     year = params.get("year") || "all";
@@ -174,6 +193,7 @@ function home(params) {
     .reverse();
   const q = params.get("q") || "",
     type = params.get("type") || "all",
+    format = params.get("format") || "all",
     full = params.get("text") === "1";
   const cur = Math.max(1, parseInt(params.get("p")) || 1);
   lastSearch = "home?" + params;
@@ -183,8 +203,13 @@ function home(params) {
     <div class="frame section">
     ${info.partial ? `<p class="note">${t("收集中 · 此頁只顯示已處理的部分目錄。", "Recolha em curso · Este catálogo ainda é parcial.")}</p>` : ""}
     <div class="flex features"><a href="#law/20250">${t("協定的第二條有第二款嗎？", "O artigo 2.º tem um n.º 2?")} ↗</a><a href="#law/34815">${t("九筆分期，為何相差一千元？", "Nove parcelas e mil patacas de diferença")} ↗</a></div>
-    <div class="group"><h2>${t("法例目錄", "Catálogo de diplomas")}</h2><div class="flex">
+    <div class="group"><h2>${t("法例目錄", "Catálogo de diplomas")}</h2><div class="flex searches">
     <label><input type="checkbox" id="full" ${full ? "checked" : ""}>${t("搜尋本機全文", "Texto integral local")}</label>
+    <select id="format" aria-label="${t("原文來源", "Fonte do texto")}">${Object.entries(
+      formats,
+    )
+      .map(([k, v]) => opt(k, v[+pt], format))
+      .join("")}</select>
     <select id="year" aria-label="${t("公報年份", "Ano")}">${opt("all", t("全部年份", "Todos os anos"), year)}${years.map((y) => opt(y, y, year)).join("")}</select>
     <select id="state" aria-label="${t("搜法易狀況", "LegisMac")}">${Object.entries(
       groupsByState,
@@ -201,9 +226,8 @@ function home(params) {
     const a = new URLSearchParams();
     const value = $("#search input").value.trim();
     if (value) a.set("q", value);
-    for (const x of ["year", "state"])
+    for (const x of ["year", "state", "format", "type"])
       if ($("#" + x).value !== "all") a.set(x, $("#" + x).value);
-    if ($("#type").value !== "all") a.set("type", $("#type").value);
     if ($("#full").checked) a.set("text", 1);
     if (p !== 1) a.set("p", p);
     return "home?" + a;
@@ -213,16 +237,15 @@ function home(params) {
     location.hash = query();
   };
   $("#search").onsubmit = submit;
-  $("#type").onchange = submit;
-  $("#year").onchange = submit;
-  $("#state").onchange = submit;
-  $("#full").onchange = submit;
+  for (const name of ["type", "format", "year", "state", "full"])
+    $("#" + name).onchange = submit;
   const needle = Model.fold(q),
     seq = revision;
   const filtered = catalogue.filter(
     (r) =>
       (r[0] !== "BL" || !!needle) &&
       (type === "all" || r.kind === type) &&
+      (format === "all" || r.format === format) &&
       (state === "all" || r[5] === state) &&
       (year === "all" || r.year === year),
   );
@@ -239,12 +262,14 @@ function home(params) {
           .slice(20 * n - 20, 20 * n)
           .map((r) => {
             const [title, summary, issue] = heading(r);
+            const languages = r[1] && r[2] ? "中 / PT" : r[1] ? "中" : "PT";
+            const sourceLabel = formats[r.format][+pt];
             const label = kinds.find((a) => a[0] === r.kind)[pt ? 2 : 1];
             const desc = summary.startsWith(title)
               ? summary.slice(title.length).replace(/^[\s,，:：-]+/, "")
               : summary;
             return `<a class="row" href="#law/${e(r[0])}"><span class="tag">${label}</span><span><strong>${e(title)}</strong>
-      <span class="desc">${e(desc)}</span><span class="meta">${e(displayIssue(issue))} · ${r[1] && r[2] ? "中 / PT" : r[1] ? "中" : "PT"}</span></span><span class="arrow">→</span></a>`;
+      <span class="desc">${e(desc)}</span><span class="meta">${e(displayIssue(issue))} · ${r.format === "parallel" ? sourceLabel : languages + " · " + sourceLabel}</span></span><span class="arrow">→</span></a>`;
           })
           .join(
             "",
@@ -255,6 +280,13 @@ function home(params) {
       $("#next").onclick = () => (location.hash = query(n + 1));
     }
   };
+  if (full && needle && ["volume", "listing", "extract"].includes(format)) {
+    $("#count").textContent = t(
+      "這類紀錄未抽取文書全文。取消全文搜尋可查標題及摘要。",
+      "Estes registos não têm texto integral extraído. Desactive a pesquisa integral para pesquisar títulos e resumos.",
+    );
+    return;
+  }
   if (!full || !needle)
     return render(
       filtered.filter(
@@ -272,6 +304,7 @@ async function searchFull(rows, needle, seq, render) {
     $("#type").value,
     $("#year").value,
     $("#state").value,
+    $("#format").value,
   ]);
   if (previous?.key === key) return render(previous.rows);
   const results = [];
@@ -1127,6 +1160,7 @@ async function start() {
   };
   for (const r of catalogue) {
     r.kind = kind(r);
+    r.format = sourceFormat(r);
     r.year =
       heading(r)[2].match(/(?:18|19|20)\d{2}(?=\/\d{2}\/\d{2})/)?.[0] ||
       r[4]?.[2]?.slice(0, 4) ||
