@@ -210,6 +210,8 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
         m = TARGET.search(url)
         if m and "leibasica" in url.lower():
             values = [v for _, v in refs(label, lang)]
+            if lang == "pt" and not values:
+                values = [x[1] for x in PT_GROUP.finditer(label)]
             targets["basic"].append(m[1])
             explicit.append((i, "BL", m[1]))
             if int(m[1]) not in range(1, 146):

@@ -115,7 +115,9 @@ def check(use_lean=True, update=False, local=False):
         f"a{i}" for i in range(1, 146)
     ]
     assert all(c and p for _, _, _, _, _, c, p, *_ in basic)
-    catalogue = Path("site/catalogue.js").read_text().split('"', 2)[1]
+    reader = Path("site/catalogue.js").read_text()
+    catalogue = reader.split('"', 2)[1]
+    leads = json.loads(reader.split("window.REVIEW=", 1)[1].strip().removesuffix(";"))
     cat = json.loads(gzip.decompress(base64.b64decode(catalogue)))
     assert len(cat) == stats["catalogue_records"] + 1
     index = {x[0]: x for x in cat}
@@ -278,6 +280,37 @@ def check(use_lean=True, update=False, local=False):
     indicators = Counter(r["kind"] for r in rows(RESULTS / "review.tsv.gz"))
     indicators.update("paired_" + r["kind"] for r in rows(RESULTS / "paired.tsv.gz"))
     assert indicators == release["indicators"]
+    summaries = Counter(
+        (r["id"], r["lang"], int(r["block"]), r["kind"], r["observation"])
+        for r in rows(RESULTS / "review.tsv.gz")
+    )
+    for r in rows(RESULTS / "paired.tsv.gz"):
+        value = (
+            r["cn_only"].replace(",", ", ") + " / " + r["pt_only"].replace(",", ", ")
+        )
+        summaries[(r["id"], "both", 0, "paired_" + r["kind"], value)] += 1
+    assert Counter(map(tuple, leads)) == summaries
+    hashes = release["text_chunks"]
+    assert len(hashes) == (len(cat) + 199) // 200
+    assert all(r[3] == i // 200 for i, r in enumerate(cat))
+    if local:
+        for i, hash0 in enumerate(hashes):
+            part = Path("site/local") / f"{i}.js"
+            payload = (
+                part.read_text()
+                .removeprefix(f'window.receive({i},"')
+                .removesuffix('");\n')
+            )
+            assert hashlib.sha256(payload.encode()).hexdigest() == hash0, part
+            content = json.loads(gzip.decompress(base64.b64decode(payload)))
+            assert all(index[k][3] == i for k in content)
+            for k, record in content.items():
+                for lang, (lines, citations, articles) in record.items():
+                    assert index[k][1 if lang == "cn" else 2][4] == "stored"
+                    assert all(
+                        0 < pos <= len(lines) for pos, *_ in citations + articles
+                    )
+
     for r in rows(RESULTS / "citations.tsv.gz"):
         totals["explicit" if r["scope"] in ("D", "BL") else "mentions"] += 1
     for k, n in totals.items():

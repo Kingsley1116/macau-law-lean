@@ -36,7 +36,13 @@ const mode = (k) =>
     status: t("法律地位或條件", "Estatuto ou condição"),
   })[k];
 async function unpack(s) {
-  const data = Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  let data;
+  if (Uint8Array.fromBase64) data = Uint8Array.fromBase64(s);
+  else {
+    const bytes = atob(s);
+    data = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) data[i] = bytes.charCodeAt(i);
+  }
   const stream = new Blob([data])
     .stream()
     .pipeThrough(new DecompressionStream("gzip"));
@@ -44,14 +50,31 @@ async function unpack(s) {
 }
 const pending = new Map(),
   cache = new Map();
-window.receive = (i, data) => pending.get(i)?.(unpack(data));
+async function verifyChunk(i, data) {
+  if (info.text_chunks && globalThis.crypto?.subtle) {
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(data),
+    );
+    const hash = Array.from(new Uint8Array(digest), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+    if (hash !== info.text_chunks[i]) throw new Error("snapshot");
+  }
+  return unpack(data);
+}
+window.receive = (i, data) => pending.get(i)?.(verifyChunk(i, data));
 function chunk(i) {
   if (cache.has(i)) return cache.get(i);
   const p = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "local/" + i + ".js";
     pending.set(i, resolve);
-    script.onerror = () => reject(Error("local"));
+    script.onerror = () => {
+      pending.delete(i);
+      script.remove();
+      reject(Error("local"));
+    };
     script.onload = () => {
       pending.delete(i);
       script.remove();
@@ -153,6 +176,7 @@ function home(params) {
     <h1>${t("澳門法例形式化研究", "Direito de Macau em Lean")}</h1>
     <p>${t("對讀中葡法例，追查條文引用，用 Lean 4 驗證法律規則。", "Compare textos em chinês e português, siga remissões e teste regras jurídicas com Lean 4.")}</p></div></div>${tiles()}
     <div class="frame section">
+    ${info.partial ? `<p class="note">${t("收集中 · 此頁只顯示已處理的部分目錄。", "Recolha em curso · Este catálogo ainda é parcial.")}</p>` : ""}
     <div class="group"><h2>${t("法例目錄", "Catálogo de diplomas")}</h2><div class="flex">
     <label><input type="checkbox" id="full" ${full ? "checked" : ""}>${t("搜尋本機全文", "Texto integral local")}</label>
     <select id="year" aria-label="${t("公報年份", "Ano")}">${opt("all", t("全部年份", "Todos os anos"), year)}${years.map((y) => opt(y, y, year)).join("")}</select>
@@ -390,6 +414,7 @@ async function law(k, params) {
     `<p class="note">${t("公報網站文字可能已整合後續修訂。核對原刊請查看 PDF。現行效力須另行確認。", "O texto em linha pode incorporar alterações posteriores. Consulte o PDF para conferir a publicação original e verifique a vigência.")}</p>
     ${k.startsWith("pdf-") ? `<p class="muted">${t("兩份目錄以同一 PDF、文書編號及公布日期配對，使用本機識別碼。PDF 未按語文分拆。", "Associação local pelo mesmo PDF, número e data de publicação. O PDF não foi separado por língua.")}</p>` : ""}
     <div class="panel">${r[6] ? "<p>" + t("中葡文本同見的明示生效日期", "Data expressa coincidente nos dois textos") + " · <strong>" + e(r[6]) + "</strong></p>" : ""}${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + e(r[4][3]) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
+    ${observations(k)}
     <div class="columns">${(pt ? panes.reverse() : panes).join("")}</div><p class="muted">${t("目錄編號", "Registo")} · ${e(k)}</p>`,
     e(lastSearch),
   );
@@ -437,7 +462,10 @@ async function law(k, params) {
     };
     const select = pane.querySelector("select");
     if (select) select.onchange = () => go(+select.value);
-    if (params.get("lang") === lang) go(+params.get("pos"));
+    if (params.get("lang") === lang && +params.get("pos") > 0) {
+      go(+params.get("pos"));
+      scroll.scrollIntoView({ block: "nearest" });
+    }
   }
 }
 function lab() {
@@ -459,7 +487,7 @@ function lab() {
     <form id="person">${field("age", t("周歲", "Idade"), 40)}${field("years", t("連續通常居澳年數", "Anos consecutivos de residência habitual em Macau"), 19)}
     <label>${t("國籍", "Nacionalidade")} <select name="citizen">${opt("cn", t("中國", "Chinesa"))}${opt("pt", t("葡萄牙", "Portuguesa"))}</select></label>
     ${yes("born", t("在澳門出生", "Nascimento em Macau"))}${yes("domicile", t("以澳門為永久居住地", "Domicílio permanente em Macau"))}
-    <div aria-live="polite"></div></form><p class="muted">${t("限定中國或葡萄牙公民，假設不循父母身分取得資格。只測試所列條件，未處理選任程序。", "Só para cidadãos chineses ou portugueses, sem aquisição por filiação. Não se avalia o procedimento de nomeação.")}</p></div></div>`,
+    <div aria-live="polite"></div></form><p class="muted">${t("限定中國或葡萄牙公民，假設不循父母身分取得資格。只測試所列條件，未處理選任程序或其他居留權法規。", "Só para cidadãos chineses ou portugueses, sem aquisição por filiação. Não abrange o procedimento de nomeação nem outros diplomas sobre residência.")}</p></div></div>`,
   );
   function bind(id, labels, fn) {
     const f = $("#" + id);
@@ -494,7 +522,7 @@ function lab() {
   bind(
     "person",
     [
-      [24, t("永久性居民", "Residência permanente")],
+      [24, t("第 24 條所選條件", "Condições do artigo 24.º")],
       [63, t("主要官員條件", "Principais cargos")],
       [46, t("行政長官條件", "Chefe do Executivo")],
     ],
@@ -611,6 +639,8 @@ function wageLab(jump) {
 }
 
 const labels = {
+  gap: ["條號跳號", "Salto de numeração"],
+  duplicate: ["同號條文", "Numeração repetida"],
   link: ["文字與連結", "Texto e ligação"],
   "basic-absent": ["基本法條號", "Artigo da Lei Básica"],
   paired_date: ["生效日期", "Início de vigência"],
@@ -625,8 +655,57 @@ const labels = {
   paired_rate: ["百分比", "Percentagens"],
   paired_money: ["金額", "Montantes"],
 };
-function research() {
+function noteLinks(key, lang, pos, kind, obs) {
+  const marker = kind === "link" && /^(\d+)→(\d+)$/.exec(obs);
+  if (marker)
+    return `<div class="flex"><a href="#basic/${marker[1]}">${t("文字所指", "Texto")} · ${marker[1]} ↗</a>
+   <a href="#basic/${marker[2]}">${t("連結目標", "Ligação")} · ${marker[2]} ↗</a></div>`;
+  const dst = kind === "historical" && /→ (\d+)$/.exec(obs);
+  if (dst && byID.has(dst[1]))
+    return `<a href="#law/${dst[1]}">${e(docTitle(dst[1]))} ↗</a>`;
+  return "";
+}
+function observations(key) {
+  const rows = REVIEW.filter((x) => x[0] === key);
+  if (!rows.length) return "";
+  const high = rows.some((x) => x[3] === "link");
+  return `<details class="panel findings" ${high ? "open" : ""}><summary>${t("待覆核線索", "Indícios para revisão")} · ${fmt(rows.length)}</summary>
+    <p class="muted">${t("機器抽取結果，請核對來源。雙語差異依次為中文及葡文各自獨有的值。", "Confira a fonte. As diferenças bilingues mostram os valores exclusivos em chinês e em português, respectivamente.")}</p>
+    ${rows
+      .map(
+        ([k, lang, pos, kind, obs]) => `<div class="finding">
+      <strong>${e(labels[kind]?.[+pt] || kind)}</strong>
+      ${pos ? `<a class="tag" href="#law/${e(key)}?lang=${lang}&amp;pos=${pos}">${lang === "cn" ? "中" : "PT"} · ${pos} ↘</a>` : ""}
+      <span>${e(obs)}</span>${noteLinks(k, lang, pos, kind, obs)}</div>`,
+      )
+      .join("")}</details>`;
+}
+function research(params) {
   const studies = [
+    [
+      "law/28258",
+      t("寫着 64，連結卻指向 65", "O texto diz 64, a ligação aponta para 65"),
+      t(
+        "2009 年第 26 期的四份批示有同一處連結差異。兩個條號都存在，單查目標存在與否無法辨識。",
+        "Em quatro despachos de 2009, os dois destinos existem. Só o confronto com o texto revela a diferença.",
+      ),
+    ],
+    [
+      "law/32628",
+      t("上市公司與交易所的定義", "Duas definições que se cruzam"),
+      t(
+        "兩個定義互相提到對方，其中一處是為了防範冒充。圖中的環路有甚麼意義？",
+        "As duas definições remetem uma para a outra. Uma das menções serve para evitar falsas identificações.",
+      ),
+    ],
+    [
+      "law/45419",
+      t("日期相差十五年？", "Datas com quinze anos de diferença?"),
+      t(
+        "第 26/2024 號法律的附件收錄多份舊法。要比對日期，先辨認每一條屬於哪份法規。",
+        "A Lei n.º 26/2024 reproduz diplomas anteriores. Antes de comparar datas, identifique o diploma de cada artigo.",
+      ),
+    ],
     [
       "lab/wage",
       t(
@@ -710,24 +789,43 @@ function research() {
   <h2>${t("核查範圍", "Âmbito da análise")}</h2>
   <div class="panel stack"><p>${t(`中、葡目錄分別有 ${fmt(info.lists.cn)} 及 ${fmt(info.lists.pt)} 筆，另收錄基本法。已取得 ${fmt(stats.stored)} 筆版本的原始文件，當中 ${fmt(stats.with_blocks)} 筆抽取到文字。共識別 ${fmt(stats.mentions)} 次條號提述和 ${fmt(stats.explicit)} 個指定類型連結。`, `Listas com ${fmt(info.lists.cn)} e ${fmt(info.lists.pt)} registos, mais a Lei Básica. ${fmt(stats.stored)} versões com ficheiro e ${fmt(stats.with_blocks)} com blocos de texto. ${fmt(stats.mentions)} remissões textuais e ${fmt(stats.explicit)} ligações seleccionadas.`)}</p>
   <p>${info.roundtrip ? t(`Lean 已逐一還原並核對 ${fmt(info.roundtrip.files)} 份檔案，包含目錄及公報索引頁。`, `O Lean reconstituiu ${fmt(info.roundtrip.files)} ficheiros, incluindo índices e sumários.`) : t("全文還原核查尚未完成。", "Verificação integral pendente.")}</p></div>
-  <div class="group"><h2>${t("待覆核樣本", "Amostras para revisão")}</h2><select id="filter" aria-label="${t("類別", "Categoria")}">${Object.keys(
+  <div class="group"><h2>${t("待覆核線索", "Indícios para revisão")}</h2><select id="filter" aria-label="${t("類別", "Categoria")}">${Object.keys(
     labels,
   )
     .filter((k) => info.indicators[k])
-    .map((k) => opt(k, labels[k][+pt] + " · " + fmt(info.indicators[k])))
+    .map((k) =>
+      opt(
+        k,
+        labels[k][+pt] + " · " + fmt(info.indicators[k]),
+        params.get("kind"),
+      ),
+    )
     .join("")}</select></div>
   <p class="note">${t("這些是機器比對線索，可能來自翻譯、排版、修訂引文或抽取限制。雙語欄按中文 / 葡文列出各自獨有的值。", "Indícios automáticos sujeitos a diferenças de redacção, alterações e limites de extracção. Valores exclusivos na ordem chinês / português.")}</p>
-  <div class="list" id="leads"></div>`,
+  <div class="list" id="leads"></div><div class="pager" id="reviewPager"></div>`,
   );
-  $("#filter").onchange = () => {
-    $("#leads").innerHTML = REVIEW.filter((x) => x[3] === $("#filter").value)
-      .map(
-        ([key, lang, pos, kind, obs]) =>
-          `<a class="row" href="#law/${e(key)}?lang=${lang}&amp;pos=${pos}"><span class="tag">${e(key)}</span><span><strong>${e(docTitle(key))}</strong><span class="desc">${e(obs)}</span></span><span class="arrow">→</span></a>`,
-      )
-      .join("");
-  };
-  $("#filter").onchange();
+  const filter = $("#filter");
+  filter.onchange = () => (location.hash = "research?kind=" + filter.value);
+  const data = REVIEW.filter((x) => x[3] === filter.value);
+  const pages = Math.max(1, Math.ceil(data.length / 20));
+  const num = Math.min(pages, Math.max(1, parseInt(params.get("p")) || 1));
+  $("#leads").innerHTML = data
+    .slice((num - 1) * 20, num * 20)
+    .map(
+      ([key, lang, pos, kind, obs]) =>
+        `<a class="row" href="#law/${e(key)}?lang=${lang}&amp;pos=${pos}"><span class="tag">${e(key)}</span><span><strong>${e(docTitle(key))}</strong><span class="desc">${lang === "both" ? "中 / PT" : lang === "cn" ? "中" : "PT"} · ${e(obs)}</span></span><span class="arrow">→</span></a>`,
+    )
+    .join("");
+  const button = (n, label) =>
+    n > 0 && n <= pages
+      ? `<a class="action" href="#research?kind=${filter.value}&amp;p=${n}">${label}</a>`
+      : "";
+  $("#reviewPager").innerHTML =
+    button(num - 1, t("← 上一頁", "← Anterior")) +
+    num +
+    " / " +
+    pages +
+    button(num + 1, t("下一頁 →", "Seguinte →"));
 }
 function missing() {
   main.innerHTML = page(t("找不到紀錄", "Registo não encontrado"), "");
@@ -743,13 +841,15 @@ function route() {
   if (view === "basic") basic(id);
   else if (view === "lab") lab();
   else if (view === "law") law(id, params);
-  else if (view === "research") research();
+  else if (view === "research") research(params);
   else home(params);
   document.title =
     ($("h1")?.textContent || "澳門法例") + " · Macau Law in Lean";
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
   if (view === "lab") wageLab(id === "wage");
+  if (view === "research" && params.has("kind"))
+    $("#filter").scrollIntoView({ block: "start" });
 }
 async function start() {
   catalogue = await unpack(CATALOGUE);

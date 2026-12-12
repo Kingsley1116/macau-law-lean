@@ -212,6 +212,7 @@ def run(partial):
     seen = {}
     cat = []
     leads = []
+    chunksums = []
     data = extract()
     basicText(data)
     pairs["BL"] = {
@@ -403,19 +404,7 @@ def run(partial):
                     for kind, pos, obs in issues:
                         finding([key, lang, pos, kind, obs])
                         flags[kind] += 1
-                        if (
-                            kind
-                            in (
-                                "link",
-                                "basic-absent",
-                                "inactive",
-                                "cycle",
-                                "absent",
-                                "historical",
-                            )
-                            and flags[kind] <= 40
-                        ):
-                            leads.append([key, lang, pos, kind, obs])
+                        leads.append([key, lang, pos, kind, obs])
                     if blocks:
                         if parsed != "pdf":
                             detail[lang] = targets
@@ -464,16 +453,15 @@ def run(partial):
                     for kind, cn, pt in compare(detail["cn"], detail["pt"]):
                         paired([key, kind, ",".join(cn), ",".join(pt)])
                         flags["paired_" + kind] += 1
-                        if flags["paired_" + kind] <= 25:
-                            leads.append(
-                                [
-                                    key,
-                                    "both",
-                                    0,
-                                    "paired_" + kind,
-                                    ", ".join(cn[:6]) + " / " + ", ".join(pt[:6]),
-                                ]
-                            )
+                        leads.append(
+                            [
+                                key,
+                                "both",
+                                0,
+                                "paired_" + kind,
+                                ", ".join(cn) + " / " + ", ".join(pt),
+                            ]
+                        )
                 if bundle:
                     texts[key] = bundle
 
@@ -503,8 +491,10 @@ def run(partial):
                         agreed,
                     ]
                 )
+            payload = gz(texts)
+            chunksums.append(sha(payload.encode()))
             (LOCAL / f"{batch}.js").write_text(
-                f'window.receive({batch},"{gz(texts)}");\n'
+                f'window.receive({batch},"{payload}");\n'
             )
             if batch % 10 == 0:
                 print("parsed", len(cat), flush=True)
@@ -517,6 +507,7 @@ def run(partial):
     )
     release = dict(
         partial=partial,
+        text_chunks=chunksums,
         lists=counts,
         stats=dict(stats),
         indicators=dict(flags),

@@ -92,6 +92,19 @@ with sync_playwright() as api:
         p.click('nav a[href="#research"]')
         p.wait_for_selector("#leads a")
         shot("research")
+        p.select_option("#filter", "historical")
+        p.wait_for_selector(
+            '#filter option[value="historical"][selected]', state="attached"
+        )
+        assert p.locator("#leads a").count() == 20
+        p.locator("#reviewPager a").last.click()
+        p.locator("#reviewPager").filter(has_text="2 / ").wait_for()
+        p.locator('a[href="#law/28258"]').first.click()
+        p.wait_for_selector(".findings[open]")
+        assert p.locator('.findings a[href="#basic/64"]').count()
+        assert p.locator('.findings a[href="#basic/65"]').count()
+        shot("links")
+        p.click('nav a[href="#research"]')
         p.locator('a[href="#lab/wage"]').click()
         p.wait_for_selector('#wage-result [data-result="three"]')
         assert p.evaluate(
