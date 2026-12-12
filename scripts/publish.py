@@ -1,0 +1,171 @@
+"""Join language records, produce evidence and a static, network-free reader."""
+import base64,csv,gzip,hashlib,json,sys,re,subprocess,io
+from collections import Counter,defaultdict
+from contextlib import contextmanager,ExitStack
+from urllib.parse import urldefrag
+from pathlib import Path
+from basic import BASIC,extract
+from catalogue import page,LIST,entries
+from harvest import file
+from parse import document,structure
+from analysis import metrics,compare
+from rules import rules
+
+RESULTS=Path('results')
+SITE=Path('site')
+LOCAL=SITE/'local'
+def sha(data):return hashlib.sha256(data).hexdigest()
+def pack(data):
+    return json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('\u2028','\\u2028').replace('\u2029','\\u2029')
+def gz(data):
+    return base64.b64encode(gzip.compress(pack(data).encode(),compresslevel=6,mtime=0)).decode()
+@contextmanager
+def writer(name,headers):
+    with open(name,'wb') as raw,gzip.GzipFile(fileobj=raw,mode='wb',mtime=0,compresslevel=6) as g,io.TextIOWrapper(g,encoding='utf8',newline='') as f:
+        out=csv.writer(f,delimiter='\t',lineterminator='\n')
+        if headers:out.writerow(headers.split())
+        yield out.writerow
+
+def collect(partial):
+    pairs=defaultdict(dict)
+    boundaries=defaultdict(set)
+    counts={}
+    for lang in ['cn','pt']:
+        total,_,last,_=page(LIST/(lang+'1'))
+        count=0
+        for i in range(1,last+1):
+            path=Path('.cache/resolved')/f'{lang}{i}'
+            if partial and not path.exists():continue
+            source=LIST/path.name
+            size,n,num,_=page(source)
+            assert (size,n,num)==(total,i,last),source
+            rows=json.loads(path.read_text())
+            for orig,r in zip(entries(source),rows,strict=True):
+                assert r['id']==orig['id'] and r['summary']==orig['summary'],path
+                record=r['id']
+                if lang in pairs[record]:raise ValueError(('duplicate id',record,lang))
+                if not record.isdigit() and not r['source']:r['state']='unlinked'
+                pairs[record][lang]=r
+                if r['source']:
+                    u,frag=urldefrag(r['source'])
+                    if frag: boundaries[u].add(frag)
+                count+=1
+        if not partial:assert count==total
+        counts[lang]=count
+    return pairs,boundaries,counts
+
+def basicText(data):
+    out=[]
+    for k,cn in data['cn'].items():
+        pt=data['pt'][k]
+        out.append([k,cn['chapter'],cn['section'],cn['heading'],pt['heading'],cn['text'],pt['text'],cn['links'],pt['links']])
+    (SITE/'basic.js').write_text('window.BASIC='+pack(out)+';\nwindow.RULES='+pack(rules())+';\n')
+def basicBlocks(d):
+    b=[]
+    for k,v in d.items():
+        if not k.startswith('a') or not k[1:].isdigit():continue
+        b.append(v['heading'])
+        b.extend(v['text'].splitlines())
+    return b
+
+def run(partial):
+    LOCAL.mkdir(exist_ok=True,parents=True)
+    RESULTS.mkdir(exist_ok=True)
+    pairs,boundaries,counts=collect(partial)
+    stats=Counter()
+    flags=Counter()
+    docs=set()
+    seen={}
+    cat=[]
+    leads=[]
+    data=extract()
+    basicText(data)
+    pairs['BL']={lang:dict(source=url,state='stored',issue='1999',url=url,title='基本法' if lang=='cn' else 'Lei Básica',summary='基本法' if lang=='cn' else 'Lei Básica') for lang,url in BASIC.items()}
+    # Chunk files are optional for a checkout. Direct file:// works without fetch.
+    def chunks():
+        chunk={}
+        for key in sorted(pairs,key=lambda x:(0,int(x)) if x.isdigit() else (1,x)):
+            if len(chunk)>=200:
+                yield chunk
+                chunk={}
+            chunk[key]=pairs[key]
+        if chunk:yield chunk
+    with ExitStack() as stack:
+        edition=stack.enter_context(writer('data/editions.tsv.gz','id lang state bytes sha256 source issue_url issue title summary extraction'))
+        tree=stack.enter_context(writer(RESULTS/'trees.tsv.gz',None))
+        refs=stack.enter_context(writer(RESULTS/'citations.tsv.gz','id lang block scope target'))
+        finding=stack.enter_context(writer(RESULTS/'review.tsv.gz','id lang block kind observation'))
+        paired=stack.enter_context(writer(RESULTS/'paired.tsv.gz','id kind cn_only pt_only'))
+        for batch,records in enumerate(chunks()):
+            texts={}
+            for key,row in records.items():
+                detail={}
+                bundle={}
+                for lang,r in sorted(row.items()):
+                    state=r['state']
+                    blocks=[]
+                    links=[]
+                    digest='-'
+                    size=0
+                    parsed='none'
+                    if state=='stored':
+                        url=r['source']
+                        base=urldefrag(url).url
+                        path=file(url)
+                        if base not in seen:
+                            raw=path.read_bytes()
+                            seen[base]=len(raw),sha(raw)
+                        size,digest=seen[base]
+                        docs.add(digest)
+                        if key=='BL':blocks=basicBlocks(data[lang]);parsed='basic'
+                        else: blocks,links,parsed=document(url,lang,boundaries[base])
+                    stats[state]+=1
+                    stats['parse_'+parsed]+=1
+                    if blocks:stats['with_blocks']+=1
+                    edition([key,lang,state,size,digest,r['source'],r['url'],r['issue'],r['title'],r['summary'],parsed])
+                    nodes=structure(blocks)
+                    if key=='BL':
+                        assert [a[1] for a in nodes if a[0]=='A']==list(map(str,range(1,146))),lang
+                    tree([key,lang,state,size,digest,*[':'.join(map(str,node)) for node in nodes]])
+                    stats['nodes']+=len(nodes)
+                    stats['articles']+=sum(node[0]=='A' for node in nodes)
+                    targets,mentions,explicit,issues=metrics(blocks,lang,nodes,links,key=='BL')
+                    stats['mentions']+=len(mentions)
+                    stats['explicit']+=len(explicit)
+                    for pos,target,scope in mentions:refs([key,lang,pos,scope,target])
+                    for pos,scope,target in explicit:refs([key,lang,pos,scope,target])
+                    for kind,pos,obs in issues:
+                        finding([key,lang,pos,kind,obs])
+                        flags[kind]+=1
+                        if kind in ('link','basic-absent','inactive','cycle','absent') and flags[kind]<=40:
+                            leads.append([key,lang,pos,kind,obs])
+                    if blocks:
+                        detail[lang]=targets
+                        bundle[lang]=[blocks,[[pos,scope,target] for pos,scope,target in explicit],[[i,label] for k,label,p,i in nodes if k=='A']]
+                if len(row)==2:stats['paired']+=1
+                if len(detail)==2:
+                    stats['bilingual_text']+=1
+                    for kind,cn,pt in compare(detail['cn'],detail['pt']):
+                        paired([key,kind,','.join(cn),','.join(pt)])
+                        flags['paired_'+kind]+=1
+                        if flags['paired_'+kind]<=25:
+                            leads.append([key,'both',0,'paired_'+kind,', '.join(cn[:6])+' / '+', '.join(pt[:6])])
+                if bundle:texts[key]=bundle
+                def entry(lang):
+                    if lang not in row:return None
+                    r=row[lang]
+                    return [r['title'],r['summary'],r['issue'],r['source'],r['state'],r['url']]
+                cat.append([key,entry('cn'),entry('pt'),batch])
+            (LOCAL/f'{batch}.js').write_text(f'window.receive({batch},"{gz(texts)}");\n')
+            if batch%10==0: print('parsed',len(cat),flush=True)
+    stats['unique_documents']=len(docs)
+    stats['unique_bytes']=sum(dict((d,n) for n,d in seen.values()).values())
+    stats['catalogue_records']=len(cat)-1
+    stats['rules']=len(rules())
+    stats['basic_articles']=sum(k[1:].isdigit() for k in data['cn'] if k.startswith('a'))
+    release=dict(partial=partial,lists=counts,stats=dict(stats),indicators=dict(flags),lean='4.36.0')
+    (RESULTS/'release.json').write_text(json.dumps(release,indent=2,sort_keys=True)+'\n')
+    (SITE/'catalogue.js').write_text('window.CATALOGUE="'+gz(cat)+'";\nwindow.REVIEW='+pack(leads)+';\n')
+    print(release,flush=True)
+
+if __name__=='__main__':run('--partial' in sys.argv)
