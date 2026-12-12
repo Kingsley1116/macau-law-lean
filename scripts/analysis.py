@@ -3,11 +3,13 @@
 import re
 from collections import Counter, defaultdict
 
-from parse import annex_start, fold, number, numerals, quotations, zhdigits
+from parse import INLINE_PT, annex_start, fold, number, numerals, quotations, zhdigits
 
-CN_REF = re.compile(rf"第({numerals})條(?:之([{zhdigits}]+)|[-－]([A-Za-z]+))?")
+CN_REF = re.compile(
+    rf"第({numerals})(?:[-－]([A-Za-z]+))?條(?:之([{zhdigits}]+)|[-－]([A-Za-z]+))?"
+)
 PT_GROUP = re.compile(r"(\d+)\.?[º°o]", re.I)
-PT_REF = re.compile(r"\bartigo\s+(\d+)\.?[º°o](?:[-–]([a-z]+))?", re.I)
+PT_REF = re.compile(r"\bartigo\s+(\d+)(?:[-–]([a-z]+))?\.?[º°o](?:[-–]([a-z]+))?", re.I)
 TARGET = re.compile(r"#a(\d+)$", re.I)
 TERM = re.compile(
     r"^[（(]?[^“「«]{0,12}[“「«]([^”」»]{2,60})[”」»]\s*(?:[，,：:]|是指|指)"
@@ -93,11 +95,17 @@ def refs(s, lang):
             yield group, str(number(group[1]))
     for m in (CN_REF if lang == "cn" else PT_REF).finditer(s):
         if lang == "cn":
+            letter = m[2] or m[4]
             target = str(number(m[1])) + (
-                "-" + str(number(m[2])) if m[2] else "-" + m[3].upper() if m[3] else ""
+                "-" + str(number(m[3]))
+                if m[3]
+                else "-" + letter.upper()
+                if letter
+                else ""
             )
         else:
-            target = m[1] + ("-" + m[2].upper() if m[2] else "")
+            letter = m[2] or m[3]
+            target = m[1] + ("-" + letter.upper() if letter else "")
         yield m, target
 
 
@@ -129,7 +137,7 @@ def metrics(blocks, lang, nodes, links, basic=False):
             continue
         t = fold(block) if lang == "pt" else block
         for m, target in refs(t, lang):
-            if m[0] == t:
+            if m[0] == t or (not m.start() and lang == "pt" and INLINE_PT.match(block)):
                 continue
             scope = "mention"
             if basic:

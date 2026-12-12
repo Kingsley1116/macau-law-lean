@@ -11,7 +11,10 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from harvest import file
+from legacy import common_pdf
 from rules import lean, rules
+from status import classify
 
 ROOT = Path(".")
 RESULTS = Path("results")
@@ -27,7 +30,7 @@ def rows(name, headers=True):
         yield from (csv.DictReader if headers else csv.reader)(f, delimiter="\t")
 
 
-def check(use_lean=True, update=False):
+def check(use_lean=True, update=False, local=False):
     release = json.loads((RESULTS / "release.json").read_text())
     stats = release["stats"]
     assert not release["partial"] or "--partial" in sys.argv, "partial snapshot"
@@ -49,10 +52,43 @@ def check(use_lean=True, update=False):
     index = {x[0]: x for x in cat}
     assert len(index) == len(cat)
     expected = {}
+    required = {}
+
+    def require(path, sha, size=None):
+        path = str(path)
+        assert re.fullmatch("[0-9a-f]{64}", sha), path
+        if path in required:
+            old_sha, old_size = required[path]
+            assert old_sha == sha and (None in (size, old_size) or old_size == size), (
+                path
+            )
+            if size is None:
+                return
+        required[path] = sha, size
+
     counts = Counter()
+    totals = Counter()
+    text_langs = Counter()
+    joined = {}
+    listing_ids = set()
     docs = {}
     for r in rows("data/editions.tsv.gz"):
         key, lang = r["id"], r["lang"]
+        assert lang in ("cn", "pt")
+        source_id = r["listing_id"]
+        assert (lang, source_id) not in listing_ids
+        listing_ids.add((lang, source_id))
+        if key.startswith("pdf-"):
+            assert re.fullmatch(lang + r"\d+-\d+", source_id)
+            joined.setdefault(key, {})[lang] = r
+        else:
+            assert key == source_id
+        totals[r["state"]] += 1
+        totals["parse_" + r["extraction"]] += 1
+        if r["extraction"] in ("basic", "html", "pdf", "encoding"):
+            totals["with_blocks"] += 1
+            if r["extraction"] != "pdf":
+                text_langs[key] += 1
         if key != "BL":
             counts[lang] += 1
         assert index[key][1 if lang == "cn" else 2][:6] == [
@@ -61,21 +97,38 @@ def check(use_lean=True, update=False):
         assert (key, lang) not in expected
         expected[key, lang] = [r["state"], r["bytes"], r["sha256"]]
         if r["state"] == "stored":
-            assert re.fullmatch("[0-9a-f]{64}", r["sha256"])
+            assert r["source"] and int(r["bytes"]) > 0
+            require(file(r["source"]), r["sha256"], int(r["bytes"]))
             docs[r["sha256"]] = int(r["bytes"])
+        else:
+            assert (
+                r["bytes"] == "0" and r["sha256"] == "-" and r["extraction"] == "none"
+            )
+    totals["paired"] = sum(1 for x in cat if x[1] is not None and x[2] is not None)
+    for key, row in joined.items():
+        assert key == common_pdf(row["cn"], row["pt"])
+    totals["paired_pdf"] = len(joined)
+    totals["paired_official"] = sum(
+        1 for x in cat if x[0].isdigit() and x[1] is not None and x[2] is not None
+    )
+    assert totals["paired"] == totals["paired_pdf"] + totals["paired_official"] + 1
+    totals["bilingual_text"] = sum(v == 2 for v in text_langs.values())
+    assert sum(int(e is not None) for x in cat for e in x[1:3]) == len(expected)
     assert counts == release["lists"]
     assert (
         len(docs) == stats["unique_documents"]
         and sum(docs.values()) == stats["unique_bytes"]
     )
     status = Counter()
-    status_sha = set()
+    status_ids = set()
     for r in rows(RESULTS / "status.tsv.gz"):
         key = r["id"]
-        assert key in index
+        assert key in index and key != "BL" and key not in status_ids
+        status_ids.add(key)
+        assert r["group"] == classify(r["label"]) == index[key][5]
         status["status_" + r["group"]] += 1
         if r["source"]:
-            status_sha.add(r["sha256"])
+            require(file(r["source"]), r["sha256"])
             assert index[key][4] == [
                 r[x] for x in ("source", "title", "publication", "label")
             ]
@@ -83,6 +136,36 @@ def check(use_lean=True, update=False):
             assert not index[key][4]
     assert status.total() == stats["catalogue_records"]
     assert all(stats[x] == n for x, n in status.items())
+    official = set(expected) - {("BL", "cn"), ("BL", "pt")}
+    for r in rows(RESULTS / "targets.tsv.gz"):
+        k = r["id"], r["lang"]
+        official.remove(k)
+        totals["target_" + r["check"]] += 1
+        assert (r["check"] != "none") == (expected[k][0] == "stored")
+        assert r["listed_source"] == index[k[0]][1 if k[1] == "cn" else 2][7]
+        if r["listed_source"]:
+            require(file(r["listed_source"]), r["listed_sha256"])
+            assert r["issue_problem"]
+            totals["target_conflicts"] += 1
+    assert not official
+    pdfs, editions = set(), set()
+    for r in rows(RESULTS / "pdf.tsv.gz"):
+        key = r["id"], r["lang"]
+        assert key in expected and key not in editions
+        editions.add(key)
+        if r["sha256"] == "-":
+            assert r["bytes"] == "0"
+            continue
+        assert index[key[0]][1 if key[1] == "cn" else 2][6] == r["url"]
+        require(file(r["url"]), r["sha256"], int(r["bytes"]))
+        pdfs.add(r["url"])
+        totals["pdf_records"] += 1
+    assert len(pdfs) == stats["pdfs"]
+    assert totals["pdf_records"] == sum(bool(e and e[6]) for x in cat for e in x[1:3])
+    for r in rows(RESULTS / "indexes.tsv.gz"):
+        require(r["path"], r["sha256"], int(r["bytes"]))
+        if r["role"] == "issue":
+            assert str(file(r["url"])) == r["path"]
     dates = {}
     for rec in rows(RESULTS / "dates.tsv.gz"):
         if rec["scope"] != "host":
@@ -104,6 +187,7 @@ def check(use_lean=True, update=False):
         tree_counts[0] += 1
         tree_counts[1] += int(state == "stored")
         tree_counts[2] += len(nodes)
+        totals["articles"] += sum(x.startswith("A:") for x in nodes)
     assert not expected and tree_counts == [
         sum(counts.values()) + 2,
         stats["stored"],
@@ -124,10 +208,10 @@ def check(use_lean=True, update=False):
     indicators = Counter(r["kind"] for r in rows(RESULTS / "review.tsv.gz"))
     indicators.update("paired_" + r["kind"] for r in rows(RESULTS / "paired.tsv.gz"))
     assert indicators == release["indicators"]
-    assert (
-        sum(1 for _ in rows(RESULTS / "citations.tsv.gz"))
-        == stats["mentions"] + stats["explicit"]
-    )
+    for r in rows(RESULTS / "citations.tsv.gz"):
+        totals["explicit" if r["scope"] in ("D", "BL") else "mentions"] += 1
+    for k, n in totals.items():
+        assert stats.get(k, 0) == n, (k, stats.get(k), n)
     artifacts = [
         "data/editions.tsv.gz",
         "data/rules.psv",
@@ -135,6 +219,8 @@ def check(use_lean=True, update=False):
         "site/catalogue.js",
         *map(str, sorted(RESULTS.glob("*.tsv.gz"))),
     ]
+    if local:
+        assert (RESULTS / "roundtrip.tsv").exists() and not release["partial"]
     if not release["partial"] and (RESULTS / "roundtrip.tsv").exists():
         hashed = {}
         names = set()
@@ -142,16 +228,36 @@ def check(use_lean=True, update=False):
             for r in csv.DictReader(f, delimiter="\t"):
                 assert r["path"] not in names
                 names.add(r["path"])
-                assert re.fullmatch("[a-f0-9]{64}", r["module_sha256"])
-                hashed[r["sha256"]] = int(r["bytes"])
-        assert docs.items() <= hashed.items()
-        assert status_sha <= hashed.keys()
-        for r in rows(RESULTS / "indexes.tsv.gz"):
-            assert r["path"] in names and hashed[r["sha256"]] == int(r["bytes"])
-        for pdf in rows(RESULTS / "pdf.tsv.gz"):
-            if pdf["sha256"] != "-":
-                assert hashed[pdf["sha256"]] == int(pdf["bytes"])
-        facts = dict(files=len(names), unique=len(hashed), bytes=sum(hashed.values()))
+                path, sha, size, module = (
+                    r["path"],
+                    r["sha256"],
+                    int(r["bytes"]),
+                    r["module_sha256"],
+                )
+                assert re.fullmatch(
+                    r"\.cache/(list/(cn|pt)[0-9]+|files/[0-9a-f]{2}/[0-9a-f]{64})", path
+                )
+                assert re.fullmatch("[a-f0-9]{64}", sha) and size > 0
+                assert re.fullmatch("[a-f0-9]{64}", module)
+                if path in required:
+                    wanted, length = required.pop(path)
+                    assert sha == wanted and length in (None, size), path
+                assert hashed.get(sha, (size, module)) == (size, module)
+                if local:
+                    assert (
+                        Path(path).stat().st_size == size and digest(Path(path)) == sha
+                    ), path
+                    if sha not in hashed:
+                        assert (
+                            digest(Path(".cache/texts") / (sha + ".lean")) == module
+                        ), sha
+                hashed[sha] = (size, module)
+        assert not required, list(required)[:3]
+        facts = dict(
+            files=len(names),
+            unique=len(hashed),
+            bytes=sum(v[0] for v in hashed.values()),
+        )
         if update:
             release["roundtrip"] = facts
         else:
@@ -183,4 +289,4 @@ def check(use_lean=True, update=False):
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run without -O")
-    check("--offline" not in sys.argv, "--update" in sys.argv)
+    check("--offline" not in sys.argv, "--update" in sys.argv, "--local" in sys.argv)

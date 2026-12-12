@@ -17,9 +17,11 @@ from basic import BASIC, extract
 from dates import explicit as dates
 from catalogue import LIST, ROOT, entries, page
 from harvest import file
+from legacy import align
 from parse import document, structure, annex_start
 from rules import rules
 from status import classify, diploma_code, status_table
+from targets import inspect
 
 RESULTS = Path("results")
 SITE = Path("site")
@@ -150,6 +152,7 @@ def run(partial):
     LOCAL.mkdir(exist_ok=True, parents=True)
     RESULTS.mkdir(exist_ok=True)
     pairs, boundaries, counts = collect(partial)
+    aliases = align(pairs)
     stats = Counter()
     flags = Counter()
     with writer(RESULTS / "indexes.tsv.gz", "role url path bytes sha256") as output:
@@ -191,6 +194,7 @@ def run(partial):
         for part in sorted(Path(".cache/pdf").glob("[cp]*[0-9]")):
             lang = part.name[:2]
             for doc, (url, ok) in sorted(json.loads(part.read_text()).items()):
+                doc = aliases.get(doc, doc)
                 if doc not in pairs or lang not in pairs[doc]:
                     continue
                 if ok:
@@ -234,13 +238,19 @@ def run(partial):
             yield chunk
 
     with ExitStack() as stack:
+        targets_log = stack.enter_context(
+            writer(
+                RESULTS / "targets.tsv.gz",
+                "id lang via check issue_problem listed_source listed_sha256 observed",
+            )
+        )
         commencement = stack.enter_context(
             writer(RESULTS / "dates.tsv.gz", "id lang block date scope")
         )
         edition = stack.enter_context(
             writer(
                 "data/editions.tsv.gz",
-                "id lang state bytes sha256 source issue_url issue title summary extraction",
+                "id lang state bytes sha256 source issue_url issue title summary extraction listing_id",
             )
         )
         tree = stack.enter_context(writer(RESULTS / "trees.tsv.gz", None))
@@ -282,6 +292,30 @@ def run(partial):
                             blocks, links, parsed = document(
                                 url, lang, boundaries[base]
                             )
+                    if key != "BL":
+                        audit = "none"
+                        if state == "stored":
+                            audit, choice, _ = inspect(r["source"], lang, r["title"])
+                            if not partial and choice != r["source"]:
+                                raise ValueError(
+                                    ("Review source heading", key, lang, audit)
+                                )
+                        old = r.get("listed_source", "")
+                        stats["target_" + audit] += 1
+                        if old:
+                            stats["target_conflicts"] += 1
+                        targets_log(
+                            [
+                                key,
+                                lang,
+                                r.get("via", "issue" if r["source"] else "none"),
+                                audit,
+                                r.get("issue_problem", ""),
+                                old,
+                                sha(file(old).read_bytes()) if old else "-",
+                                r.get("observed", ""),
+                            ]
+                        )
                     nodes = structure(blocks)
                     if parsed == "html":
                         ds = dates(blocks, lang)
@@ -310,6 +344,7 @@ def run(partial):
                             r["title"],
                             r["summary"],
                             parsed,
+                            r.get("id", key),
                         ]
                     )
                     if key == "BL":
@@ -359,7 +394,8 @@ def run(partial):
                         ):
                             leads.append([key, lang, pos, kind, obs])
                     if blocks:
-                        detail[lang] = targets
+                        if parsed != "pdf":
+                            detail[lang] = targets
                         bundle[lang] = [
                             blocks,
                             [[pos, scope, target] for pos, scope, target in explicit],
@@ -384,6 +420,8 @@ def run(partial):
                         )
                 if len(row) == 2:
                     stats["paired"] += 1
+                    if key != "BL":
+                        stats["paired_official" if key.isdigit() else "paired_pdf"] += 1
                 if len(detail) == 2:
                     stats["bilingual_text"] += 1
                     for kind, cn, pt in compare(detail["cn"], detail["pt"]):
@@ -414,6 +452,7 @@ def run(partial):
                         r["state"],
                         r["url"],
                         pdfs.get((key, lang), ""),
+                        r.get("listed_source", ""),
                     ]
 
                 cat.append(

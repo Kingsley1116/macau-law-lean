@@ -59,11 +59,19 @@ class Data(unittest.TestCase):
             ("附件二", "Anexo II"),
             ("第一節", "SECÇÃO I"),
             ("第三條-A", "Artigo 3.º-A"),
+            ("第二十八-A條", "Artigo 28-A.º"),
         ]:
             self.assertIsNotNone(heading(a))
             self.assertEqual(heading(a), heading(b))
         self.assertIsNone(heading("本法律第三條"))
         self.assertIsNone(heading("artigo 1.º da lei"))
+        self.assertEqual(
+            heading("Artigo 10.º Quando o Hino Nacional é executado"), ("A", "10")
+        )
+        self.assertEqual([v for _, v in refs("本法律第三十六-B條", "cn")], ["36-B"])
+        self.assertEqual(
+            [v for _, v in refs("artigo 36-B.º da presente lei", "pt")], ["36-B"]
+        )
 
     def test_hierarchy(self):
         a = structure(
@@ -121,6 +129,29 @@ class Data(unittest.TestCase):
         self.assertEqual(
             sorted(v for _, v in refs("第九十八條和九十九條", "cn")), ["98", "99"]
         )
+
+    def test_embedded_provisions(self):
+        for lang, opening, referral, end in [
+            ("cn", "“第二十八-A條", "依據本法律第一百五十一條。", "條文。”"),
+            (
+                "pt",
+                "«Artigo 9-A.º",
+                "Nos termos do artigo 8.º da presente lei.",
+                "Fim.»",
+            ),
+            (
+                "pt",
+                "Com a seguinte redacção: «Texto",
+                "Artigo 8.º da presente lei.",
+                "Fim.»",
+            ),
+        ]:
+            blocks = [opening, referral, end, "Artigo 3.º", "1. Texto"]
+            self.assertEqual(list(quotations(blocks)), [1, 2, 3])
+            self.assertEqual([k for k, *_ in structure(blocks)], ["A", "P"])
+            result = metrics(blocks, lang, structure(blocks), [])
+            self.assertEqual(result[1][0][2], "quoted")
+            self.assertFalse(result[3])
 
     def test_time_amount_and_rate(self):
         a = metrics(["十日內，澳門元五萬元，百分之十五"], "cn", [], [])[0]

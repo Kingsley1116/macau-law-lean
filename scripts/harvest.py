@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import re
 import sys
 import threading
@@ -71,7 +72,18 @@ def safe(url):
 local = threading.local()
 lock = threading.Lock()
 last = 0
-INTERVAL = 0.23
+INTERVAL = 0.51
+
+
+def error_page(data):
+    return bool(
+        re.search(
+            rb"<title[^>]*>\s*(?:Firewall Captcha Authentication|Access Denied|"
+            rb"Service Unavailable|Error\b|40[134]\b|50[0234]\b)",
+            data[:8192],
+            re.I,
+        )
+    )
 
 
 def fetch(url):
@@ -93,8 +105,11 @@ def fetch(url):
             if r.status_code in (403, 404, 410):
                 return False
             if r.status_code == 429:
+                wait = r.headers.get("Retry-After", "")
                 with lock:
-                    last = time.monotonic() + 60
+                    last = time.monotonic() + max(
+                        120, int(wait) if wait.isdigit() else 0
+                    )
             r.raise_for_status()
             if not safe(r.url) or len(r.content) < 200:
                 return False
@@ -103,13 +118,21 @@ def fetch(url):
                     return False
             elif not re.search(rb"<html|<!doctype", r.content[:3000], re.I):
                 return False
+            elif error_page(r.content):
+                print("Server interstitial, skipped:", url, flush=True)
+                with lock:
+                    last = time.monotonic() + 300
+                return False
             path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_suffix(f".{threading.get_ident()}.part")
+            tmp = path.with_suffix(f".{os.getpid()}.{threading.get_ident()}.part")
             tmp.write_bytes(r.content)
             tmp.replace(path)
             return True
         except requests.RequestException as e:
             print(url, e, flush=True)
+            if isinstance(e, requests.ConnectionError):
+                with lock:
+                    last = max(last, time.monotonic() + 30 * 2**attempt)
             time.sleep(2**attempt)
     return False
 
@@ -158,7 +181,7 @@ def resolve(path, pool):
 def run(watch):
     out = Path(".cache/resolved")
     out.mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(2) as pool:
         for url in BASIC.values():
             assert fetch(url), url
         while True:

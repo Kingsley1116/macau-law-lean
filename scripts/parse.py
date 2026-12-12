@@ -81,7 +81,8 @@ def document(url, lang, boundaries):
     if not s:
         return [], [], "no-text"
     if s.lstrip().startswith("%PDF") or base.lower().endswith(".pdf"):
-        return [tidy(t) for t in s.splitlines() if t.strip()], [], "pdf"
+        lines = [tidy(t) for t in s.splitlines() if t.strip()]
+        return lines, [], "pdf" if lines else "no-text"
     if frag:
         start = anchors.get(unquote(frag), [])
         if len(start) != 1:
@@ -149,12 +150,13 @@ def document(url, lang, boundaries):
 
 
 HEADING = re.compile(
-    rf"^第({numerals})(編|章|節|條)(?:之([一二三四五六七八九十]+)|[-－]([a-z]+))?$"
+    rf"^第({numerals})(?:[-－]([a-z]+))?(編|章|節|條)(?:之([{zhdigits}]+)|[-－]([a-z]+))?$"
 )
 PT = re.compile(
-    r"^(livro|capitulo|seccao|secao|artigo)\s+(\d+|[ivxlcdm]+)(?:\.?[º°o])?(?:[-–]([a-z]+))?$",
+    r"^(livro|capitulo|seccao|secao|artigo)\s+(\d+|[ivxlcdm]+)(?:[-–]([a-z]+))?(?:\.?[º°o])?(?:[-–]([a-z]+))?$",
     re.I,
 )
+INLINE_PT = re.compile(r"^Artigo\s+(\d+)\.[º°]\s+(?=[A-ZÀ-ÖØ-Þ])")
 PARAGRAPH = re.compile(rf"^(?:([{zhdigits}]+)、|(\d+)\.\s)")
 ITEM = re.compile(rf"^(?:[（(]([{zhdigits}\d]+)[）)]|([a-z]|\d+)\)\s)")
 ANNEX = re.compile(
@@ -163,18 +165,24 @@ ANNEX = re.compile(
 
 
 def heading(t):
+    if m := INLINE_PT.match(t):
+        return "A", str(int(m[1]))
     if len(t) > 50:
         return None
     t = fold(t.strip(" \u3000").strip("*").strip())
     if t in ("artigo unico", "獨一條", "單一條"):
         return "A", "1"
     if m := HEADING.fullmatch(t):
-        suffix = "-" + str(number(m[3])) if m[3] else "-" + m[4].upper() if m[4] else ""
-        return dict(編="B", 章="C", 節="S", 條="A")[m[2]], str(number(m[1])) + suffix
+        letter = m[2] or m[5]
+        suffix = (
+            "-" + str(number(m[4])) if m[4] else "-" + letter.upper() if letter else ""
+        )
+        return dict(編="B", 章="C", 節="S", 條="A")[m[3]], str(number(m[1])) + suffix
     if m := PT.fullmatch(t):
         k = dict(livro="B", capitulo="C", seccao="S", secao="S", artigo="A")[m[1]]
+        letter = m[3] or m[4]
         return k, str(int(m[2]) if m[2].isdigit() else roman(m[2])) + (
-            "-" + m[3].upper() if m[3] else ""
+            "-" + letter.upper() if letter else ""
         )
     if m := ANNEX.fullmatch(t):
         return "X", str(
@@ -192,6 +200,8 @@ def quotations(blocks):
     for i, t in enumerate(blocks, 1):
         if quote is None and t.startswith(("“", "«", "「")) and heading(t[1:]):
             quote = {"“": "”", "«": "»", "「": "」"}[t[0]]
+        if quote is None and re.search(r"seguinte redac[cç][aã]o\s*:\s*«", t, re.I):
+            quote = "»"
         if quote:
             yield i
             if t.rstrip(" 。.;；").endswith(quote):

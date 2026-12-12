@@ -1,0 +1,77 @@
+"""Check the heading at the Gazette link, retaining the original URL on repair."""
+
+import html
+import re
+from functools import lru_cache
+from urllib.parse import unquote, urldefrag
+
+from harvest import norm
+from parse import source, tidy
+
+
+def headings(s):
+    for m in re.finditer(r"<h[12]\b[^>]*>(.*?)</h[12]>", s, re.I | re.S):
+        label = tidy(html.unescape(re.sub(r"<[^>]*>", " ", m[1])))
+        if label:
+            yield m.start(), m.end(), label, norm(label)
+
+
+@lru_cache(maxsize=32)
+def index(base, lang):
+    s, anchors = source(base, lang)
+    positions = sorted((i, a) for a, places in anchors.items() for i in places)
+    return anchors, positions, list(headings(s))
+
+
+def inspect(url, lang, title):
+    """Return decision, usable URL (empty on conflict), and observed heading."""
+    base, frag = urldefrag(url)
+    if base.lower().endswith(".pdf"):
+        return "pdf", url, ""
+    anchors, positions, labels = index(base, lang)
+    key = norm(title)
+    frag = unquote(frag)
+    start = anchors.get(frag, []) if frag else [0]
+    selected = []
+    if len(start) == 1:
+        end = next((i for i, a in positions if i > start[0]), None) if frag else None
+        selected = [
+            h for h in labels if h[1] > start[0] and (end is None or h[0] < end)
+        ]
+        if any(k == key for _, _, _, k in selected):
+            return "matched", url, title
+    exact = [h for h in labels if h[3] == key]
+    if frag and len(exact) == 1:
+        # Only switch to a unique named section on the very same page.
+        marker = next((a for i, a in reversed(positions) if i < exact[0][1]), None)
+        if marker and len(anchors[marker]) == 1 and re.fullmatch(r"[\w.-]+", marker):
+            return "heading", base + "#" + marker, selected[0][2] if selected else ""
+    if len(start) != 1:
+        return "invalid-fragment", "", ""
+    # An explicit conflict is stronger than failure to recognise a heading.
+    # Do not silently reuse the text of the preceding instrument.
+    mask = lambda s: re.sub(r"[0-9]+", "#", s)
+    for _, _, label, k in selected:
+        if key and key != k and mask(key) == mask(k) and re.search(r"[0-9]", k):
+            return "wrong-number", "", label
+    if (
+        lang == "pt"
+        and "_cn.asp" in base.lower()
+        and any(re.search(r"[\u3400-\u9fff]", k) for _, _, _, k in selected)
+    ):
+        return "wrong-language", "", selected[-1][2]
+    return "unconfirmed", url, ""
+
+
+def check_row(r):
+    if r["state"] != "stored":
+        return False
+    reason, dest, label = inspect(r["source"], r["lang"], r["title"])
+    if dest == r["source"]:
+        return False
+    if "listed_source" not in r:
+        r.update(listed_source=r["source"], observed=label, issue_problem=reason)
+    r.update(source=dest, state="stored" if dest else "unresolved")
+    if dest:
+        r.update(via="heading")
+    return True

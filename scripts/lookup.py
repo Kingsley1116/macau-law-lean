@@ -24,10 +24,14 @@ def lookup(q):
             if (
                 q.isdigit()
                 or q.upper() == "BL"
-                or q.startswith(("cn", "pt"))
+                or q.startswith(("cn", "pt", "pdf-"))
                 and "-" in q
             ):
-                if row["id"] == q or row["id"] == q.upper():
+                if (
+                    row["id"] == q
+                    or row["id"] == q.upper()
+                    or row.get("listing_id") == q
+                ):
                     yield row
             elif key in fold(row["summary"]):
                 yield row

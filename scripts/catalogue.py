@@ -15,6 +15,13 @@ def text(s):
     return " ".join(html.unescape(re.sub("<[^>]+>", " ", s)).split())
 
 
+def short_title(s):
+    """Historical lists often print a plain title and a comma before the abstract."""
+    return re.split(r"[,，:：;；]|\s+[—–-]\s+", " ".join(s.split()), maxsplit=1)[
+        0
+    ].strip()
+
+
 def page(path):
     s = path.read_text()
     m = re.search(r"(?:找到|Total: ) *(\d+).*?(\d+)<Text>/</Text>(\d+)", s)
@@ -75,7 +82,7 @@ def entries(path):
         yield dict(
             lang=lang,
             id=link[1] if link else path.name + "-" + str(i + 1),
-            title=text(title[1] if title else desc),
+            title=text(title[1]) if title else short_title(text(desc)) or text(desc),
             summary=text(desc),
             issue=text(issue),
             url=html.unescape(issue_url[1]) if issue_url else "",

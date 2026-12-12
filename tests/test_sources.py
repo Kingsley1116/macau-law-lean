@@ -1,0 +1,108 @@
+"""Regression tests for wrong sections and one-to-one historical PDF associations."""
+
+import os
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from catalogue import short_title
+from harvest import error_page, norm
+from legacy import align, common_pdf, pdf_index
+from targets import inspect, index
+
+BASE = "https://bo.dsaj.gov.mo/bo/ii/2011/43/despce.asp"
+PDF = "https://images.bo.dsaj.gov.mo/bo/ii/99/50/sactc-30-99.pdf"
+
+
+class Sources(unittest.TestCase):
+    def test_interstitial(self):
+        self.assertTrue(
+            error_page(b"<html><title>Firewall Captcha Authentication</title>")
+        )
+        self.assertTrue(error_page(b"<title>503 Service unavailable</title>"))
+        self.assertFalse(error_page(b"<title>Boletim Oficial</title><p>403, Error</p>"))
+
+    def test_anchors(self):
+        title = "Despacho do Chefe do Executivo n.º 327/2011"
+        s = '<a name="326"></a><h2>Despacho do Chefe do Executivo n.º 326/2011</h2>'
+        s += '<a name="327"></a><h2>' + title + "</h2>"
+        with patch(
+            "targets.source", return_value=(s, {"326": [0], "327": [s.rfind("<a")]})
+        ):
+            index.cache_clear()
+            self.addCleanup(index.cache_clear)
+            self.assertEqual(
+                inspect(BASE + "#326", "pt", title)[:2], ("heading", BASE + "#327")
+            )
+            self.assertEqual(inspect(BASE + "#327", "pt", title)[0], "matched")
+            other = title.replace("327", "330")
+            self.assertEqual(
+                inspect(BASE + "#326", "pt", other)[:2], ("wrong-number", "")
+            )
+            self.assertEqual(
+                inspect(BASE + "#331", "pt", other)[:2], ("invalid-fragment", "")
+            )
+
+    def test_ambiguous_marker(self):
+        s = '<a name="1"></a><h2>第1號法律</h2><a name="1"></a><h2>第1號法律</h2>'
+        with patch("targets.source", return_value=(s, {"1": [0, s.rfind("<a")]})):
+            index.cache_clear()
+            self.addCleanup(index.cache_clear)
+            self.assertEqual(
+                inspect(BASE + "#1", "cn", "第1號法律")[:2], ("invalid-fragment", "")
+            )
+
+    def test_historical_issue(self):
+        self.assertEqual(
+            short_title("第30/SACTC/99號批示, 摘要。"), "第30/SACTC/99號批示"
+        )
+        for title in ["第30/SACTC/99號批示", "Despacho n.º 30/SACTC/99"]:
+            html = f'<li><a href="{PDF}"><img></a><b>{title}</b>, ...</li>'
+            html += '<li><a href="https://example.org/other.pdf">outside</a></li>'
+            html += f'<p><a href="{PDF}">Boletim Oficial</a></p>'
+            self.assertEqual(pdf_index(BASE, html), {norm(title): {PDF}})
+
+    def test_no_pair_by_position(self):
+        item = dict(state="stored", source=PDF, issue="1999/12/17")
+        cn = dict(item, title="第30/SACTC/99號批示")
+        pt = dict(item, title="Despacho n.º 30/SACTC/99")
+        for field, wrong in [
+            ("title", "Despacho n.º 31/SACTC/99"),
+            ("source", PDF + ".old"),
+            ("issue", "1999/12/16"),
+            ("state", "unavailable"),
+        ]:
+            self.assertFalse(common_pdf(cn, {**pt, field: wrong}))
+        rows = {"cn279-39": {"cn": cn}, "pt279-39": {"pt": pt}}
+        ambiguous = {**rows, "cn279-40": {"cn": cn}}
+        self.assertFalse(align(ambiguous))
+        self.assertEqual(len(ambiguous), 3)
+        aliases = align(rows)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(aliases["cn279-39"], aliases["pt279-39"])
+        self.assertTrue(aliases["cn279-39"].startswith("pdf-"))
+
+    @unittest.skipUnless(os.environ.get("TEST_LEAN"), "requires built Lean")
+    def test_reject_invalid_provisions(self):
+        header = "42\tcn\tstored\t21\t" + "c" * 64
+        valid = header + "\tA:1:0:1\tP:1:1:2\n"
+
+        def check(lines):
+            return subprocess.run(
+                [".lake/build/bin/mocheck"], text=True, input=lines, capture_output=True
+            )
+
+        self.assertEqual(check(valid).stdout.strip(), "1 1 2")
+        for malformed in [
+            valid + valid,
+            valid.replace("P:1:1:2", "P:1:0:2"),
+            valid.replace("P:1:1:2", "P:1:2:2"),
+            valid.replace("P:1:1:2", "P:1:1:1"),
+            valid.replace("P:1:1:2", "C:1:1:2"),
+            valid.replace("stored", "unlinked"),
+            valid.replace("c" * 64, "d" * 63),
+        ]:
+            self.assertNotEqual(check(malformed).returncode, 0, malformed)
