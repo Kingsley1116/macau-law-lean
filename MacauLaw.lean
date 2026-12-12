@@ -1,5 +1,5 @@
 import MacauLaw.RuleBook
-import MacauLaw.SourceText
+import MacauLaw.Encoding
 import MacauLaw.Paired
 import MacauLaw.Provisions
 import MacauLaw.References

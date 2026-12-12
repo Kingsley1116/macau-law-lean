@@ -14,8 +14,8 @@ A pesquisa integral de outros diplomas e os respectivos textos locais dependem d
 
 ## Como interpretar os resultados
 
-- **Integridade**. O Lean reconstitui os bytes guardados. Comparam-se o comprimento, o conteúdo e o SHA-256. A comparação não autentica assinaturas digitais.
-- **Estrutura**. O índice associa edições pelo identificador oficial. Verificam-se as hierarquias e procuram-se possíveis divergências de remissões, montantes, prazos e percentagens. Os indícios exigem revisão humana.
+- **Integridade**. O Lean reconstitui os bytes guardados. A [prova do esquema de codificação](MacauLaw/Encoding.lean) abrange qualquer sequência de blocos. Comparam-se o comprimento, o conteúdo e o SHA-256. A comparação não autentica assinaturas digitais.
+- **Estrutura**. O índice usa o identificador oficial quando existe e distingue as associações locais de diplomas históricos. O Lean verifica o destino das remissões internas explícitas e das ligações para a Lei Básica. Verificam-se as hierarquias e procuram-se possíveis divergências de remissões, montantes, prazos e percentagens. Os indícios exigem revisão humana.
 - **Modelos**. Há 220 regras seleccionadas para os 145 artigos da Lei Básica. As demonstrações valem nos pressupostos indicados. Os anexos e as alterações são tratados separadamente.
 
 ## Reproduzir
