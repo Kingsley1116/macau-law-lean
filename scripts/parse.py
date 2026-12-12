@@ -152,6 +152,8 @@ def document(url, lang, boundaries):
                 "請使用 Adobe",
                 "Para visualizar",
                 "Para a leitura",
+                "Versão PDF optimizada",
+                "[ ^ ]",
                 "[葡文版本]",
                 "[中文版",
                 "[Versão chinesa]",
@@ -185,10 +187,10 @@ def document(url, lang, boundaries):
 
 
 HEADING = re.compile(
-    rf"^第({numerals})(?:[-－]([a-z]+))?(編|章|節|條)(?:之([{zhdigits}]+)|[-－]([a-z]+))?$"
+    rf"^第({numerals})(?:[-－]([a-z]+))?(卷|編|章|分節|節|條)(?:之([{zhdigits}]+)|[-－]([a-z]+))?$"
 )
 PT = re.compile(
-    r"^(livro|capitulo|seccao|secao|artigo)\s+(\d+|[ivxlcdm]+)(?:[-–]([a-z]+))?(?:\.?[º°o])?(?:[-–]([a-z]+))?$",
+    r"^(livro|titulo|capitulo|seccao|secao|subseccao|subsecao|artigo)\s+(\d+|[ivxlcdm]+)(?:[-–]([a-z]+))?(?:\.?[º°o])?(?:[-–]([a-z]+))?$",
     re.I,
 )
 INLINE_CN = re.compile(rf"^第({numerals})條\s+(?=\S)")
@@ -215,9 +217,20 @@ def heading(t):
         suffix = (
             "-" + str(number(m[4])) if m[4] else "-" + letter.upper() if letter else ""
         )
-        return dict(編="B", 章="C", 節="S", 條="A")[m[3]], str(number(m[1])) + suffix
+        return dict(卷="B", 編="T", 章="C", 節="S", 分節="U", 條="A")[m[3]], str(
+            number(m[1])
+        ) + suffix
     if m := PT.fullmatch(t):
-        k = dict(livro="B", capitulo="C", seccao="S", secao="S", artigo="A")[m[1]]
+        k = dict(
+            livro="B",
+            titulo="T",
+            capitulo="C",
+            seccao="S",
+            secao="S",
+            subseccao="U",
+            subsecao="U",
+            artigo="A",
+        )[m[1]]
         letter = m[3] or m[4]
         return k, str(int(m[2]) if m[2].isdigit() else roman(m[2])) + (
             "-" + letter.upper() if letter else ""
@@ -254,7 +267,7 @@ def structure(blocks):
     parents = {}
     nodes = []
     quoted = set(quotations(blocks))
-    order = "XBCSAPI"
+    order = "XBTCSUAPI"
     for pos, t in enumerate(blocks, 1):
         if pos in quoted:
             continue

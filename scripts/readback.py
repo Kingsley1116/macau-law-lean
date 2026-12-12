@@ -138,7 +138,7 @@ def selected_text(rows, article):
                 doc = contents[i // 200].get(key, {}).get(lang)
                 blocks = doc[0] if doc else []
             if article:
-                points = [n.split(":") for n in nodes if n[0] in "XBCSA"]
+                points = [n.split(":") for n in nodes if n[0] in "XBTCSUA"]
                 starts = [int(n[-1]) for n in points] + [len(blocks) + 1]
                 positions = (
                     pos

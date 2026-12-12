@@ -250,6 +250,21 @@ class Sources(unittest.TestCase):
         repeated["42"] = dict(repeated["pt1-5"])
         self.assertFalse(align(repeated))
 
+    def test_contents_page(self):
+        from codes import linked_body
+
+        url = "https://bo.dsaj.gov.mo/bo/i/2024/53/codfiscalcn/default.asp"
+        good = '<a href="codfiscal0001.asp#t1a1">第一編</a><a href="codfiscal0001.asp#t2">第二編</a>'
+        wrong = '<a href="../codfiscalpt/codfiscal0001.asp">Português</a><a href="lei24.asp">核准</a>'
+        self.assertEqual(
+            linked_body(url, "cn", good + wrong),
+            url.replace("default", "codfiscal0001"),
+        )
+        self.assertFalse(linked_body(url, "pt", good))
+        self.assertFalse(linked_body(url, "cn", wrong))
+        self.assertFalse(linked_body(url, "cn", good + good.replace("0001", "0125")))
+        self.assertFalse(linked_body(url.replace("default", "lei24"), "cn", good))
+
     def test_article_destinations(self):
         from addresses import addresses, article_index
 

@@ -189,6 +189,20 @@ def amendment_scope():
         assert all(headings.count(n) == 1 for n in ["2", "3", "7", "12", "18"])
 
 
+def fiscal_code():
+    from parse import structure
+
+    edition = {r["lang"]: r for r in rows("data/editions.tsv.gz") if r["id"] == "47241"}
+    trees = []
+    for lang, r in edition.items():
+        assert r["source"].endswith("/codfiscal0001.asp")
+        blocks, _, _ = document(r["source"], lang, [])
+        tree = structure(blocks)
+        assert [v for k, v, *_ in tree if k == "A"] == list(map(str, range(1, 313)))
+        trees.append(tree)
+    assert len(trees) == 2 and trees[0] == trees[1]
+
+
 def navigation_and_definitions():
     from analysis import terms
     from pdf_sources import original
@@ -239,4 +253,5 @@ if __name__ == "__main__":
     navigation_and_definitions()
     rectification_check()
     amendment_scope()
+    fiscal_code()
     print("Local studies match the original Gazette sources.")

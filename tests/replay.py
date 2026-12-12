@@ -101,6 +101,19 @@ def run():
         )
         assert json.loads((wd / "results/release.json").read_text()) == release
         resolved.write_bytes(original)
+        pdf_index = wd / ".cache/pdf/cn1"
+        original = pdf_index.read_bytes()
+        pdf_index.write_text(
+            '{"9999": ["https://images.bo.dsaj.gov.mo/bo/wrong.pdf", false]}'
+        )
+        stale = subprocess.run(recheck + ["--offline"], cwd=wd, capture_output=True)
+        assert stale.returncode != 0 and b"outdated original PDF" in stale.stderr
+        pdf_index.unlink()
+        missing = subprocess.run(recheck + ["--offline"], cwd=wd, capture_output=True)
+        assert (
+            missing.returncode != 0 and b"missing metadata partition" in missing.stderr
+        )
+        pdf_index.write_bytes(original)
         verify = [sys.executable, "scripts/evidence.py", "--offline", "--local"]
         subprocess.run(verify, cwd=wd, check=True)
         lookup = [

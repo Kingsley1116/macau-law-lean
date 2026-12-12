@@ -426,11 +426,14 @@ async function law(k, params) {
         ),
       )
       .join(" · ");
+    const contents = entry[9]
+      ? anchor(entry[9], t("法典目錄", "Índice do código"))
+      : "";
     const official =
       anchor(url, url === pdf ? "PDF" : t("公報原文", "Original")) ||
       anchor(issueUrl, t("公報目錄", "Sumário"));
     return `<article class="panel stack" lang="${i ? "pt" : "zh-Hant"}">
-    <div class="group"><span class="tag">${i ? "Português" : "繁體中文"}</span>${official} ${pdf && url !== pdf ? anchor(pdf, "PDF") : ""}</div><h2>${e(title)}</h2>
+    <div class="group"><span class="tag">${i ? "Português" : "繁體中文"}</span>${official} ${contents} ${pdf && url !== pdf ? anchor(pdf, "PDF") : ""}</div><h2>${e(title)}</h2>
     ${listed ? `<p class="note">${t("目錄連結的標題、日期或定位需核對，請對照", "Divergência entre a ligação e o destino. Confirme no")} ${anchor(issueUrl, t("當期目錄", "sumário"))} · ${anchor(listed, t("原連結", "ligação inicial"))}</p>` : ""}
     <span class="muted">${e(displayIssue(issue))}</span><p>${e(summary)}</p>
     ${sourceRows ? `<small>${sourceRows}</small>` : ""}
@@ -443,6 +446,7 @@ async function law(k, params) {
     ${k.startsWith("pdf-") ? `<p class="muted">${t("兩份目錄以同一 PDF、文書編號及公布日期配對，使用本機識別碼。PDF 未按語文分拆。", "Associação local pelo mesmo PDF, número e data de publicação. O PDF não foi separado por língua.")}</p>` : ""}
     <div class="panel">${r[6] ? "<p>" + t("中葡文本同見的明示生效日期", "Data expressa coincidente nos dois textos") + " · <strong>" + e(r[6]) + "</strong></p>" : ""}${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + e(r[4][3]) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
     ${observations(k)}
+    <div id="parallel" hidden></div>
     <div class="columns">${(pt ? panes.reverse() : panes).join("")}</div><p class="muted">${t("目錄編號", "Registo")} · ${e(k)}</p>`,
     e(lastSearch),
   );
@@ -451,6 +455,7 @@ async function law(k, params) {
     data = (await chunk(r[3]))[k];
   } catch {}
   if (seq !== revision) return;
+  const controls = [];
   for (const lang of ["cn", "pt"]) {
     const pane = $("#doc-" + lang);
     if (!pane || r[lang === "cn" ? 1 : 2][4] !== "stored") continue;
@@ -522,9 +527,35 @@ async function law(k, params) {
       } else scroll.scrollTop = 0;
     };
     const select = pane.querySelector("select");
-    if (select) select.onchange = () => go(+select.value);
+    controls.push({ lang, nodes, select, go, scroll });
+  }
+  const together = $("#parallel");
+  let sync;
+  if (
+    controls.length === 2 &&
+    r[1][3] !== r[2][3] &&
+    ![r[1][3], r[2][3]].some((url) => /\.pdf$/i.test(url)) &&
+    Model.parallel(controls[0].nodes, controls[1].nodes)
+  ) {
+    const count = fmt(controls[0].nodes.length);
+    together.hidden = false;
+    together.innerHTML = `<label><input type="checkbox" checked> ${t(`兩欄同步跳至同號條文（${count} 條）`, `Ir para o mesmo número nas duas colunas (${count} artigos)`)}</label>`;
+    sync = together.querySelector("input");
+  }
+  for (const ctrl of controls) {
+    const { lang, nodes, select, go, scroll } = ctrl;
+    const jump = (pos) => {
+      go(pos);
+      const n = nodes.findIndex(([block]) => block === pos);
+      if (select) select.selectedIndex = n + 1;
+      if (!sync?.checked || (n < 0 && pos)) return;
+      const peer = controls.find((x) => x !== ctrl);
+      peer.select.selectedIndex = n + 1;
+      peer.go(n < 0 ? 0 : peer.nodes[n][0]);
+    };
+    if (select) select.onchange = () => jump(+select.value);
     if (params.get("lang") === lang && +params.get("pos") > 0) {
-      go(+params.get("pos"));
+      jump(+params.get("pos"));
       scroll.scrollIntoView({ block: "nearest" });
     }
   }

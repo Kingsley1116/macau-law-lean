@@ -9,6 +9,46 @@ assert.equal(new Set(RULES.map((r) => r[0])).size, 145);
 assert.deepEqual(INTERNAL[97], [98, 99]);
 assert.deepEqual(INTERNAL[55], [47, 49]);
 assert.equal(model.fold(" Administração PÚBLICA "), "administracaopublica");
+assert.equal(
+  model.parallel(
+    [
+      [4, "1"],
+      [6, "2-A"],
+    ],
+    [
+      [2, "1"],
+      [10, "2-A"],
+    ],
+  ),
+  true,
+);
+assert.equal(
+  model.parallel(
+    [
+      [4, "1"],
+      [6, "1"],
+    ],
+    [
+      [2, "1"],
+      [10, "1"],
+    ],
+  ),
+  false,
+);
+assert.equal(
+  model.parallel(
+    [
+      [4, "1"],
+      [6, "2"],
+    ],
+    [
+      [4, "2"],
+      [6, "1"],
+    ],
+  ),
+  false,
+);
+assert.equal(model.parallel([], []), false);
 assert.deepEqual(model.votes(32, 16, 16), [true, false, false]);
 assert.deepEqual(model.person(40, 19, true, false, false), [true, true, false]);
 assert.equal(

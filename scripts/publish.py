@@ -16,13 +16,15 @@ from urllib.parse import urldefrag
 from addresses import addresses, article_index
 from analysis import KINDS, compare, definition_edges, metrics
 from basic import BASIC, extract
+from codes import code_page
 from dates import explicit as dates
 from catalogue import LIST, ROOT, entries, page, page_overlap
 from harvest import file
 from legacy import align
 from parse import document, structure, annex_start
 from rules import rules
-from status import classify, diploma_code, status_table
+from status import classify, diploma_code, status_table, linked as linked_status
+from pdf_sources import original
 from targets import inspect, published
 
 RESULTS = Path("results")
@@ -73,11 +75,45 @@ def connect_pdf(url):
     return p.name
 
 
+def metadata(path, records, partial):
+    """Find PDFs from these exact input rows, even during a redirect repair."""
+    pdfs = Path(".cache/pdf") / path.name
+    statuses = Path(".cache/status") / path.name
+    if not partial:
+        for item in (pdfs, statuses):
+            if not item.is_file():
+                raise ValueError(("missing metadata partition", item))
+        saved = json.loads(pdfs.read_text())
+        labels = json.loads(statuses.read_text())
+    expected = {}
+    for r in records:
+        key = r["id"]
+        url = original(r)
+        if url:
+            expected[key] = (url, file(url).is_file())
+        if not partial and key in labels:
+            link = linked_status(r)
+            if labels.pop(key)[0].replace("/pt-mo/", "/zh-mo/") != link:
+                raise ValueError(("outdated LegisMac link", path, key))
+    if not partial:
+        if labels:
+            raise ValueError(("extra LegisMac entries", path))
+        if {k: value[0] for k, value in saved.items()} != {
+            k: value[0] for k, value in expected.items()
+        }:
+            raise ValueError(("outdated original PDF links", path))
+        for key, (_, ok) in saved.items():
+            if ok and not expected[key][1]:
+                raise ValueError(("missing previously stored PDF", path, key))
+    return expected
+
+
 def collect(partial):
     pairs = defaultdict(dict)
     boundaries = defaultdict(set)
     counts = {}
     locations = []
+    pdf_partitions = {}
     for lang in ["cn", "pt"]:
         total, _, last, _ = page(LIST / (lang + "1"))
         count = 0
@@ -90,6 +126,7 @@ def collect(partial):
             size, n, num, _ = page(source)
             assert (size, n, num) == (total, i, last), source
             rows = json.loads(path.read_text())
+            pdf_partitions[path] = metadata(path, rows, partial)
             for line, (orig, r) in enumerate(
                 zip(entries(source), rows, strict=True), 1
             ):
@@ -120,6 +157,9 @@ def collect(partial):
                 locations.append((lang, i, line, record, record, "listed"))
                 if not record.isdigit() and not r["source"]:
                     r["state"] = "unlinked"
+                if whole := code_page(r):
+                    r["contents_url"] = r["source"]
+                    r["source"] = whole
                 r["locations"] = [[i, line]]
                 pairs[record][lang] = r
                 if r["source"]:
@@ -129,7 +169,7 @@ def collect(partial):
         if not partial:
             assert count == total
         counts[lang] = count
-    return pairs, boundaries, counts, locations
+    return pairs, boundaries, counts, locations, pdf_partitions
 
 
 def basicText(data):
@@ -190,7 +230,7 @@ def basicBlocks(d):
 def run(partial):
     LOCAL.mkdir(exist_ok=True, parents=True)
     RESULTS.mkdir(exist_ok=True)
-    pairs, boundaries, counts, locations = collect(partial)
+    pairs, boundaries, counts, locations, pdf_partitions = collect(partial)
     aliases = align(pairs)
     stats = Counter()
     flags = Counter()
@@ -243,9 +283,9 @@ def run(partial):
     pdf_files = {}
     local_pdfs = {}
     with writer(RESULTS / "pdf.tsv.gz", "id lang url bytes sha256") as output:
-        for part in sorted(Path(".cache/pdf").glob("[cp]*[0-9]")):
+        for part, items in sorted(pdf_partitions.items()):
             lang = part.name[:2]
-            for doc, (url, ok) in sorted(json.loads(part.read_text()).items()):
+            for doc, (url, ok) in sorted(items.items()):
                 if (part.name, doc) in overlaps:
                     continue
                 doc = aliases.get(doc, doc)
@@ -301,7 +341,7 @@ def run(partial):
         targets_log = stack.enter_context(
             writer(
                 RESULTS / "targets.tsv.gz",
-                "id lang via check issue_problem listed_source listed_sha256 observed source_date",
+                "id lang via check issue_problem listed_source listed_sha256 observed source_date contents_url contents_sha256",
             )
         )
         observations = stack.enter_context(writer(RESULTS / "comparisons.tsv.gz", None))
@@ -391,6 +431,9 @@ def run(partial):
                         stamp = (
                             published(r["source"], lang) if state == "stored" else ""
                         )
+                        index_page = r.get("contents_url", "")
+                        if index_page:
+                            stats["code_contents"] += 1
                         if stamp:
                             stats["target_dated"] += 1
                         stats["target_" + audit] += 1
@@ -407,6 +450,10 @@ def run(partial):
                                 sha(file(old).read_bytes()) if old else "-",
                                 r.get("observed", ""),
                                 stamp,
+                                index_page,
+                                sha(file(index_page).read_bytes())
+                                if index_page
+                                else "-",
                             ]
                         )
                     nodes = structure(blocks)
@@ -598,6 +645,7 @@ def run(partial):
                         pdfs.get((key, lang), ""),
                         r.get("listed_source", ""),
                         r.get("locations", []),
+                        r.get("contents_url", ""),
                     ]
 
                 cat.append(

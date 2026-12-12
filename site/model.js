@@ -43,6 +43,16 @@ const Model = {
   applies(terms, values) {
     return terms.every((term, i) => term[2] === values[i]);
   },
+  parallel(left, right) {
+    // Each item is [text position, printed article number]. Repeated numbers
+    // can come from separate annexes or instruments on the same page.
+    return (
+      left.length > 0 &&
+      left.length === right.length &&
+      new Set(left.map(([, id]) => id)).size === left.length &&
+      left.every(([, id], i) => id === right[i][1])
+    );
+  },
   fold(s) {
     return s
       .normalize("NFD")

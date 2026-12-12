@@ -13,6 +13,7 @@ from pathlib import Path
 
 from addresses import article_index
 from catalogue import LIST, entries, page_overlap
+from codes import code_page
 from harvest import file
 from legacy import common_pdf, publication, publication_id
 from readback import basic_blocks, text_chunk
@@ -337,6 +338,22 @@ def check(use_lean=True, update=False, local=False):
         totals["target_" + r["check"]] += 1
         assert (r["check"] != "none") == (expected[k][0] == "stored")
         edition = index[k[0]][1 if k[1] == "cn" else 2]
+        assert r["contents_url"] == edition[9]
+        if r["contents_url"]:
+            require(file(r["contents_url"]), r["contents_sha256"])
+            totals["code_contents"] += 1
+            if local:
+                assert (
+                    code_page(
+                        dict(
+                            lang=k[1],
+                            title=edition[0],
+                            source=r["contents_url"],
+                            state="stored",
+                        )
+                    )
+                    == edition[3]
+                )
         if r["source_date"]:
             totals["target_dated"] += 1
             if not release["partial"] and re.search(r"\d{4}/\d{2}/\d{2}", edition[2]):

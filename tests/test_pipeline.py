@@ -57,7 +57,10 @@ class Data(unittest.TestCase):
         self.assertEqual(number("十五萬"), 150000)
         self.assertEqual(number("二零二六"), 2026)
         for a, b in [
+            ("第一卷", "LIVRO I"),
+            ("第三編", "TÍTULO III"),
             ("第九章", "CAPÍTULO IX"),
+            ("第二分節", "SUBSECÇÃO II"),
             ("第一百四十五條", "Artigo 145.º"),
             ("附件二", "Anexo II"),
             ("第一節", "SECÇÃO I"),
@@ -111,6 +114,30 @@ class Data(unittest.TestCase):
             structure(["Artigo 1.º", "1. Teste", "a) Sim", "b) Não"])[-1],
             ("I", "b", 2, 4),
         )
+
+    def test_code_hierarchy(self):
+        zh = [
+            "第一卷",
+            "第二編",
+            "第三章",
+            "第一節",
+            "第二分節",
+            "第四條",
+            "第五條",
+            "第二節",
+        ]
+        pt = [
+            "LIVRO I",
+            "TÍTULO II",
+            "CAPÍTULO III",
+            "SECÇÃO I",
+            "SUBSECÇÃO II",
+            "Artigo 4.º",
+            "Artigo 5.º",
+            "SECÇÃO II",
+        ]
+        self.assertEqual(structure(zh), structure(pt))
+        self.assertEqual([n[2] for n in structure(zh)], [0, 1, 2, 3, 4, 5, 5, 3])
 
     def test_quotes(self):
         blocks = [

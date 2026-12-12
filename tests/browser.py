@@ -126,6 +126,15 @@ with sync_playwright() as api:
             )
             target.click()
             pane.locator(".highlight").filter(has_text=article).wait_for()
+        p.goto(Path("site/index.html").resolve().as_uri() + "#law/47241")
+        p.wait_for_selector("#parallel input:checked")
+        assert p.locator("#doc-pt select option").count() == 313
+        p.select_option("#doc-cn select", index=312)
+        p.locator("#doc-pt .highlight").filter(has_text="Artigo 312.º").wait_for()
+        p.uncheck("#parallel input")
+        p.select_option("#doc-pt select", index=1)
+        assert "第三百一十二條" in p.locator("#doc-cn .highlight").inner_text()
+        assert "Artigo 1.º" in p.locator("#doc-pt .highlight").inner_text()
         assert not errors, errors
         p.close()
     browser.close()
