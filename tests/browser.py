@@ -204,6 +204,12 @@ with sync_playwright() as api:
         p.wait_for_selector("#doc-pt .scroller")
         assert p.locator('article a[href*="/ii/2001/52/"][href$="#75"]').count() == 2
         assert p.locator('article a[href*="/i/2001/52/"][href$="#75"]').count() == 2
+        p.goto(url + "#law/28713")
+        p.wait_for_selector(".volume .localPdf")
+        assert not p.locator("article .scroller").count()
+        assert p.locator(".comparison a[href$='#page=1']").count() == 2
+        p.locator('.comparison a[href="#law/10253"]').click()
+        p.wait_for_selector("#doc-pt .scroller")
         p.goto(url + "#law/18463")
         p.wait_for_selector(".volume .localPdf")
         assert p.locator('.volume a[href$=".pdf#page=3"]').count() == 4

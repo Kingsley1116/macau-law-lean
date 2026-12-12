@@ -547,6 +547,14 @@ function adjacentCase(k) {
 }
 function casePanel(k) {
   if (adjoining.has(k)) return adjacentCase(k);
+  if (["28713", "10253"].includes(k))
+    return `<section class="panel stack comparison">
+    <h2>${t("1990 年副刊與 1991 年更正重刊", "Suplemento de 1990 e republicação rectificada de 1991")}</h2>
+    <p>${t("1990 年目錄列「13-A/90」。當年副刊首頁的目錄和正文都印「13/90」。網上目錄連結卻指向 1991 年的更正重刊。兩次刊登分開保留。", "O catálogo de 1990 indica 13-A/90. O sumário e o diploma na primeira página apresentam 13/90. A ligação do catálogo abre a publicação rectificada de 1991. Conservam-se as duas entradas em separado.")}</p>
+    <div class="columns">
+    <div class="reference"><a href="#law/28713">1990-05-15</a>${anchor("https://images.bo.dsaj.gov.mo/bo/i/90/20/bo-i-20-sup-90.pdf#page=1", t("第 20 期副刊首頁", "Suplemento ao n.º 20, primeira página"))}</div>
+    <div class="reference"><a href="#law/10253">1991-03-12</a>${anchor("https://images.bo.dsaj.gov.mo/bo/i/91/10/leiar-13-90.pdf#page=1", t("第 10 期第二副刊首頁", "2.º suplemento ao n.º 10, primeira página"))}</div>
+    </div></section>`;
   if (["17551", "17552"].includes(k)) {
     const pdf = "https://images.bo.dsaj.gov.mo/bo/i/99/40/dl-55-99.pdf";
     const point = (number, lang, description, printPage, scanPage) =>
@@ -670,7 +678,7 @@ async function law(k, params) {
     ${entry[11]?.date ? `<p class="note approval-date">${t("法典目錄列正刊日期。正文資料框與核准法令的副刊日期相同", "O catálogo indica a data da edição principal. A ficha do código e o suplemento do diploma de aprovação indicam a mesma data")} · ${e(entry[11].date)}</p>` : ""}
     ${entry[11]?.empty === "no-version" ? `<p class="note no-version">${t("公報網頁註明沒有中文版，請參閱葡文。", "A página do Boletim indica que não há versão chinesa. Consulte o texto em português.")}</p>` : entry[11]?.empty === "pdf-notice" ? `<p class="note pdf-notice">${t("公報網頁以 PDF 提供正文。", "A página do Boletim disponibiliza o texto em PDF.")}</p>` : entry[11]?.empty ? `<p class="note no-text">${t("此頁未能抽取正文，未列入雙語對讀。", "Não foi possível extrair texto desta página. Ficou fora da comparação bilingue.")}</p>` : ""}
     ${volume ? `<p class="volume">${anchor(volume, extract ? t("批示摘錄，第 501 頁", "Extractos de despachos, p. 501") : t("整期公報或副刊 PDF", "PDF da edição ou suplemento"))}</p>` : ""}
-    <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : extract ? t("此頁合併刊載五份批示的摘錄，未收錄批示全文。", "A página reúne extractos de cinco despachos, sem o texto integral.") : volume ? t("只定位到刊期，尚未核對文書所在頁。", "Só foi identificada a edição. A página do diploma não foi verificada.") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
+    <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : extract ? t("此頁合併刊載五份批示的摘錄，未收錄批示全文。", "A página reúne extractos de cinco despachos, sem o texto integral.") : k === "28713" && volume ? t("副刊首頁印有不同編號。未將更正重刊當作這筆紀錄的正文。", "O número impresso na primeira página diverge. O texto republicado não foi associado a este registo.") : volume ? t("只定位到刊期，尚未核對文書所在頁。", "Só foi identificada a edição. A página do diploma não foi verificada.") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
   });
   main.innerHTML = page(
     e(docTitle(k)),

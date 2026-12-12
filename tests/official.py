@@ -667,6 +667,52 @@ def issue_counterparts():
         assert entry["extraction"] == "html"
 
 
+def reprint_and_order():
+    from legacy import linked_pdf
+
+    def selected(name):
+        return {
+            (r["id"], r["lang"]): r
+            for r in rows(name)
+            if r["id"] in {"10253", "28713", "39876"}
+        }
+
+    editions = selected("data/editions.tsv.gz")
+    scans = selected("results/pdf.tsv.gz")
+    issues = selected("results/volumes.tsv.gz")
+    checks = selected("results/targets.tsv.gz")
+    # First pages of the two supplements, read directly from the scans.
+    for lang in ("pt", "cn"):
+        initial = editions["28713", lang]
+        later = editions["10253", lang]
+        assert "13-A/90" in initial["title"] and "1990/05/15" in initial["issue"]
+        assert not initial["source"] and ("28713", lang) not in scans
+        assert checks["28713", lang]["listed_source"] == later["source"]
+        assert checks["28713", lang]["issue_problem"] == "wrong-date"
+        assert published(later["source"], lang) == "1991-03-12"
+        issue = issues["28713", lang]
+        assert issue["scope"] == "issue"
+        assert (
+            digest(file(issue["url"]))
+            == "a5e11d33fc02ab158f813cd299f784a5dac0bbc3eabbf034fafbcb1052f1237b"
+        )
+        assert (
+            digest(file(scans["10253", lang]["url"]))
+            == "95f32c280dd0329f4c6345954da039517f357976c3a039e59742fec7ae77ead8"
+        )
+        # Despacho n.º 202/GM/89 is printed on p. 7599 of the 4th supplement.
+        order = editions["39876", lang]
+        assert (
+            linked_pdf(dict(order, url=order["issue_url"]))
+            == order["source"]
+            == scans["39876", lang]["url"]
+        )
+        assert (
+            digest(file(order["source"]))
+            == "cb4bad7a0c16ab18098db2a10c43b19fa471e711589acb0de15bdd39210cbb7f"
+        )
+
+
 def historical_pages():
     from judgments import CASES, reviewed
     from locations import follow
@@ -784,6 +830,7 @@ def locations_check():
 if __name__ == "__main__":
     grouped_articles()
     procedure()
+    reprint_and_order()
     historical_pages()
     adjoining_numbers()
     extract_boundaries()

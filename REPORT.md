@@ -293,6 +293,14 @@
 
 [相連條號清單](site/index.html#research?kind=adjacent)標出同一段落連寫的兩個或以上完整條號。每串只列一次。程式保留網頁原文，沒有插入連詞、改換款號或補列第二十四及第二十五條。[驗證程式](tests/official.py)核對七份 PDF 的 SHA-256。表中前三份為掃描影像，讀法來自逐頁目視核對，後兩份另檢查 PDF 文字層。
 
+## 二十二、同一個網頁可以代表兩次刊登嗎？
+
+[目錄編號 28713](site/index.html#law/28713)的中葡標題都寫「13-A/90」，日期為 1990 年 5 月 15 日。翻到[當期副刊首頁](https://images.bo.dsaj.gov.mo/bo/i/90/20/bo-i-20-sup-90.pdf#page=1)，目錄和正文寫的都是「13/90」，事由是修改澳門組織章程。兩種文字的目錄連結則通往[編號 10253](site/index.html#law/10253)的網頁。[這次刊登的首頁](https://images.bo.dsaj.gov.mo/bo/i/91/10/leiar-13-90.pdf#page=1)列明更正重刊，日期為 1991 年 3 月 12 日。
+
+快照保留兩個目錄鍵。1990 年的紀錄附整份副刊和被排除的連結，1991 年的紀錄有其本身的網頁和 PDF。這樣既可看到早一期所印的編號，亦可覆核後一次刊登的日期。比對結果沒有交代字母 A 從何而來。
+
+對照另一個例子，[第 202/GM/89 號批示](site/index.html#law/39876)的正文網頁未能取得。[中文](https://bo.dsaj.gov.mo/bo/i/89/52/bo52_cn.asp#sup4)與[葡文](https://bo.dsaj.gov.mo/bo/i/89/52/bo52.asp#sup4)目錄的完整批示編號旁各有同一個 PDF 連結。[原刊第 7599 頁](https://images.bo.dsaj.gov.mo/bo/i/89/52/ds-202-89.pdf#page=1)可見日期、第四副刊及批示號碼。這裏可直接保留單篇 PDF，兩筆目錄紀錄共用一份檔案，沒有假定掃描本有兩個語文版本。
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -326,3 +334,5 @@ No [artigo 986.º, n.º 3, do Código de Processo Civil](site/index.html#law/175
 As listas recolhidas têm 46 121 linhas cada. Há três repetições entre páginas na lista chinesa e duas na portuguesa. A primeira não contém o registo [20267](site/index.html#law/20267), relativo ao Despacho do Chefe do Executivo n.º 9/2002. A segunda não contém o [6883](site/index.html#law/6883), relativo à Lei n.º 7/86/M. Em ambos os casos os sumários do Boletim, as ligações recíprocas, as datas e o PDF comum confirmam a outra versão. Os dois textos recuperados não acrescentam linhas às listas originais.
 
 A [lista de remissões contíguas](site/index.html#research?kind=adjacent) detecta dois números de artigo seguidos no texto chinês. A tabela da secção 21 liga cada ocorrência à página impressa. Em 1991 o original liga os artigos 8.º e 9.º por «及». Em 1992 usa «至» para delimitar o intervalo de 23.º a 26.º. Em 1999 lê-se «款» no original e «條» na página em linha. Em 2006 só a versão em linha repete o artigo 50.º dentro do mesmo despacho. No [Despacho n.º 40/2020](site/index.html#law/41847) a sequência já consta da publicação. O texto português remete para o n.º 4 do [artigo 54.º](site/index.html#law/38914?article=54), sobre a alteração de cursos. O [artigo 4.º](site/index.html#law/38914?article=4) trata da igualdade de acesso. O programa assinala a sequência sem corrigir o texto ou decidir o sentido jurídico.
+
+O [registo de 15 de Maio de 1990](site/index.html#law/28713) indica 13-A/90, mas a primeira página do suplemento apresenta 13/90. O destino da ligação é o da [publicação rectificada de 12 de Março de 1991](site/index.html#law/10253). O índice conserva os dois registos e só associa o texto dessa página à segunda data. No [Despacho n.º 202/GM/89](site/index.html#law/39876), o número nos dois sumários e no PDF individual coincide. A página impressa 7599 permite conferir a identificação mesmo sem o texto em HTML.
