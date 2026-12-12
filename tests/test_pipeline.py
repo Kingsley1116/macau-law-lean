@@ -200,6 +200,30 @@ class Data(unittest.TestCase):
             ("I", "b", 2, 4),
         )
 
+    def test_numbered_regulation_requires_context_and_complete_sequences(self):
+        from parse import NAVIGATION_PT, navigation_regulation
+
+        body = [f"{i}. Texto" for i in range(1, 90)]
+        body[8] = "9. No número 11 do Apêndice 4.º e no número 59 deste Regulamento."
+        appendix = [f"APÊNDICE {i}.º" for i in range(1, 17)]
+        prefix = ["Nota", *NAVIGATION_PT, "PARTE I"]
+        blocks = prefix + body + ["APÊNDICES", *appendix]
+        nodes = structure(blocks)
+        self.assertEqual(
+            [x[:2] for x in nodes],
+            [("A", str(i)) for i in range(1, 90)]
+            + [("X", str(i)) for i in range(1, 17)],
+        )
+        self.assertEqual(metrics(blocks, "pt", nodes, [])[1], [(13, "59", "self")])
+        for invalid in (
+            blocks[:-1],
+            blocks[1:],
+            blocks[:33] + blocks[34:],
+            blocks[:80] + ["1. A"] + blocks[80:],
+        ):
+            self.assertFalse(navigation_regulation(invalid))
+        self.assertFalse(metrics([body[8]], "pt", [], [])[1])
+
     def test_code_hierarchy(self):
         zh = [
             "第一卷",

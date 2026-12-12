@@ -1,5 +1,6 @@
 """Read document blocks, never treating a missing anchor as a whole instrument."""
 
+from hashlib import sha256
 import re
 import subprocess
 import unicodedata
@@ -392,7 +393,53 @@ def range_note(text, following):
     return f"{a}..{b}" if 0 < a < b else ""
 
 
+NAVIGATION_PT = ["Despacho n.º 115/GM/99", "REGULAMENTO DE NAVEGAÇÃO AÉREA DE MACAU"]
+NAVIGATION_CN = ["第115/GM/99號批示", "澳門空中航行規章"]
+
+
+def navigation_regulation(blocks):
+    """No Artigo headings in this regulation. Its appendices restart numbering."""
+    if blocks[1:3] == NAVIGATION_CN:
+        first, appendix, contents = "第一部分", "附則", "目錄"
+    elif blocks[1:3] == NAVIGATION_PT:
+        first, appendix, contents = "PARTE I", "APÊNDICES", "ÍNDICE"
+    else:
+        return []
+    try:
+        start = blocks.index(first)
+        end = blocks.index(appendix, start)
+    except ValueError:
+        return []
+    numbers = []
+    for i in range(start + 1, end):
+        line = blocks[i]
+        if m := re.match(r"^(\d+)\.(?=\s|（)", line):
+            numbers.append(("A", m[1], 0, i + 1))
+        elif first == "第一部分" and line.startswith("7.3（1）"):
+            # The Chinese HTML alone prints "7.3". The print originals on
+            # pp. 3048 and 2977 agree on 73. Never change the source text.
+            if (
+                sha256(line.encode()).hexdigest()
+                == "e6ad73eb662f23b0ba5e3ba64fad34b1d09574c2a739eb396842f2bae4a392cd"
+            ):
+                numbers.append(("A", "73", 0, i + 1))
+    if [label for _, label, _, _ in numbers] != list(map(str, range(1, 90))):
+        return []
+    schedules = []
+    for i in range(end + 1, len(blocks)):
+        line = blocks[i]
+        if line == contents:
+            break
+        if m := re.fullmatch(r"(?:附則|APÊNDICE\s*)(\d+)(?:\.º)?", line):
+            schedules.append(("X", m[1], 0, i + 1))
+    if [label for _, label, _, _ in schedules] != list(map(str, range(1, 17))):
+        return []
+    return numbers + schedules
+
+
 def structure(blocks):
+    if specific := navigation_regulation(blocks):
+        return specific
     parents = {}
     nodes = []
     quoted = set(quotations(blocks))

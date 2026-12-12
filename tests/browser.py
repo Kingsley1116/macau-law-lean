@@ -243,6 +243,33 @@ with sync_playwright() as api:
         p.locator(".comparison").scroll_into_view_if_needed()
         shot("procedure")
 
+        p.goto(url + "#law/17332")
+        p.wait_for_selector("#parallel input:checked")
+        assert p.locator("#doc-pt select option").count() == 90
+        shot("paths")
+        for route, cn, pt, pages in [
+            (
+                "passage=reference",
+                "第11條和附則4",
+                "número 11 do Apêndice 4.º",
+                (78, 6),
+            ),
+            ("article=11", "11.（1）", "11. (1)", (79, 7)),
+            (
+                "passage=appendix",
+                "11. 澳門民用航空局在重新認可",
+                "11. Serão tidos em conta",
+                (98, 26),
+            ),
+            ("article=73", "7.3（1）", "73. (1)", (91, 20)),
+        ]:
+            p.locator(f'.comparison a[href="#law/17332?{route}"]').click()
+            for language, s, page in zip(("cn", "pt"), (cn, pt), pages):
+                p.locator(f"#doc-{language} .highlight").filter(has_text=s).wait_for()
+                assert p.locator(f'.localPdf[href$="#page={page}"]').count() == 1
+        assert (
+            p.locator("#doc-cn select option:checked").inner_text().startswith("73 · ")
+        )
         p.goto(url + "#research?kind=adjacent")
         p.locator('#leads a[href^="#law/41847?"]').click()
         p.locator("#doc-cn .highlight").filter(has_text="第五十四條第四條").wait_for()

@@ -539,6 +539,80 @@ def issue_originals():
             assert printed.count(number) >= 2
 
 
+def numbered_navigation():
+    from parse import navigation_regulation, structure
+    from analysis import metrics
+    from pdf_sources import original
+
+    index = {r["lang"]: r for r in rows("data/editions.tsv.gz") if r["id"] == "17332"}
+    pub = original(index["cn"])
+    assert pub == original(index["pt"]) and pub.endswith("/ds-115-99.pdf")
+    # Visual checks of pp. 2963, 2964, 2977, 2983, 3035, 3036, 3048 and 3055.
+    assert (
+        digest(file(pub))
+        == "4b821a8dd2ca313953a46283c4ab9cd41be679f38800fe0e5c2fb9c695b2b779"
+    )
+    lookups = [
+        r
+        for r in rows("results/addresses.tsv.gz")
+        if r["id"] == "17332" and r["scope"] == "self"
+    ]
+    for lang, ref, inside, main, ordinal, count in [
+        (
+            "cn",
+            "本規章第11條和附則4",
+            "11. 澳門民用航空局在重新認可",
+            "授予",
+            "7.3（1）",
+            20,
+        ),
+        (
+            "pt",
+            "número 11 do Apêndice 4.º",
+            "11. Serão tidos em conta, no processo de revalidação",
+            "conceder",
+            "73. (1)",
+            7,
+        ),
+    ]:
+        blocks = document(index[lang]["source"], lang, [])[0]
+        nodes = structure(blocks)
+        assert len(nodes) == 105 and navigation_regulation(blocks) == nodes
+        articles = {int(n): p for k, n, _, p in nodes if k == "A"}
+        appendices = {int(n): p for k, n, _, p in nodes if k == "X"}
+        assert list(articles) == list(range(1, 90))
+        assert list(appendices) == list(range(1, 17))
+
+        def unique(phrase):
+            (position,) = (i for i, t in enumerate(blocks, 1) if phrase in t)
+            return position
+
+        citation = unique(ref)
+        assert articles[9] < citation < articles[10]
+        assert main in blocks[articles[11] - 1]
+        assert appendices[4] < unique(inside) < appendices[5]
+        assert blocks[articles[73] - 1].startswith(ordinal)
+        entries = [r for r in lookups if r["lang"] == lang]
+        assert len(entries) == count
+        for r in entries:
+            assert int(r["block"]) < appendices[1]
+            assert int(r["blocks"]) == articles[int(r["target"])]
+        assert [r["target"] for r in entries if int(r["block"]) == citation] == (
+            ["11"] if lang == "cn" else []
+        )
+        if lang == "cn":
+            # Without recognising the numbered regulation, both main and
+            # appendix citations were searched in the empty host index.
+            _, mentions, _, _ = metrics(blocks, lang, [], [])
+            original_refs = [p for p, t, scope in mentions if scope == "self"]
+            assert (
+                len(original_refs) == 46
+                and sum(p >= appendices[1] for p in original_refs) == 26
+            )
+            blocks[articles[73] - 1] += "..."
+            assert not navigation_regulation(blocks)
+
+
 def adjoining_numbers():
     # The first three publications are image scans examined at the pages
     # cited in REPORT. Bind the readings to those exact files.
@@ -832,6 +906,7 @@ if __name__ == "__main__":
     procedure()
     reprint_and_order()
     historical_pages()
+    numbered_navigation()
     adjoining_numbers()
     extract_boundaries()
     issue_counterparts()

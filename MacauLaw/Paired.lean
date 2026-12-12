@@ -76,3 +76,44 @@ theorem airworthiness : substitution ["4"] ["6"] = some ("4","6") := rfl
 #guard substitution ["12","2","2"] ["2","12"] == none
 #guard substitution ["2","3"] ["4","5"] == none
 end MacauLaw.Paired
+
+namespace MacauLaw.Paired
+
+/-- A reference to an appendix as a whole and one to a numbered entry
+    inside that appendix have different destinations. -/
+inductive Destination where
+  | main (number : Nat)
+  | appendix (number : Nat)
+  | withinAppendix (appendixNumber entryNumber : Nat)
+  deriving Repr, DecidableEq
+
+/-- Keep only the numerals, in their order of appearance in the two readings. -/
+def printedNumbers : Destination → List Nat
+  | .main n | .appendix n => [n]
+  | .withinAppendix a n => [n, a]
+
+def numerals (xs : List Destination) : List Nat := xs.flatMap printedNumbers
+
+theorem scopeLost (n a : Nat) :
+    let separate : List Destination := [.main n, .appendix a]
+    let nested : List Destination := [.withinAppendix a n]
+    numerals separate = numerals nested ∧ separate ≠ nested := by
+  exact ⟨rfl, by simp⟩
+
+/-- No decoder of a number list alone can recover both readings. -/
+theorem noNumberOnlyDecoder (readBack : List Nat → List Destination) :
+    ¬ (∀ xs, readBack (numerals xs) = xs) := by
+  intro h
+  obtain ⟨same, different⟩ := scopeLost 11 4
+  apply different
+  exact (h _).symm.trans ((congrArg readBack same).trans (h _))
+
+/-- Despacho 115/GM/99, 9 (3) (a). See the two columns of evidence in
+    REPORT.md and the source checks in tests/official.py. -/
+theorem navigationPaths :
+    let cn : List Destination := [.main 11, .appendix 4]
+    let pt : List Destination := [.withinAppendix 4 11]
+    numerals cn = [11, 4] ∧ numerals pt = [11, 4] ∧ cn ≠ pt := by
+  exact ⟨rfl, rfl, (scopeLost 11 4).2⟩
+
+end MacauLaw.Paired

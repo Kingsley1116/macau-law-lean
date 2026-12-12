@@ -8,6 +8,7 @@ from parse import (
     FOOTNOTES,
     INLINE_CN,
     INLINE_PT,
+    NAVIGATION_PT,
     annex_start,
     fold,
     number,
@@ -149,7 +150,15 @@ def terms(blocks):
     return mutual(definition_edges(blocks))
 
 
-def refs(s, lang):
+# Only a direct reference to this numbered regulation. In particular, an
+# occurrence like "número 11 do Apêndice 4.º" is not an article-11 lookup.
+REGULATION_NUMBER = re.compile(r"\bnumero (\d+) deste regulamento\b")
+
+
+def refs(s, lang, numbered=False):
+    if numbered:
+        for m in REGULATION_NUMBER.finditer(s):
+            yield m, m[1]
     sequence, token = (CN_SEQUENCE, CN_REF) if lang == "cn" else (PT_SEQUENCE, PT_GROUP)
     for group in sequence.finditer(s):
         if lang == "pt" and group["plain"]:
@@ -182,6 +191,12 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
     quoted = set(quotations(blocks))
     targets = defaultdict(list)
     limit = annex_start(nodes, blocks)
+    numbered = (
+        lang == "pt"
+        and blocks[1:3] == NAVIGATION_PT
+        and bool(nodes)
+        and nodes[0][:2] == ("A", "1")
+    )
     articles = Counter(label for k, label, p, i in nodes if k == "A" and i < limit)
     issues = []
     addresses = []
@@ -213,7 +228,7 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
         t = fold(block) if lang == "pt" else block
         if lang == "cn" and "條第" in t:
             issues.extend(("adjacent", i, match[0]) for match in ADJACENT.finditer(t))
-        for m, target in refs(t, lang):
+        for m, target in refs(t, lang, numbered and i < limit):
             if (
                 i in heading_positions
                 and not t[: m.start()].strip("\x04 ")
@@ -234,6 +249,8 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
                     and "constituicao da republica" not in t
                     else "external"
                 )
+            elif m.re is REGULATION_NUMBER:
+                scope = "self"
             elif lang == "cn" and re.search(
                 r"(?<![基根])本(?:法[律令典]?|行政法規|規章)$", t[: m.start()]
             ):

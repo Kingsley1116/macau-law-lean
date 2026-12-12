@@ -301,6 +301,27 @@
 
 對照另一個例子，[第 202/GM/89 號批示](site/index.html#law/39876)的正文網頁未能取得。[中文](https://bo.dsaj.gov.mo/bo/i/89/52/bo52_cn.asp#sup4)與[葡文](https://bo.dsaj.gov.mo/bo/i/89/52/bo52.asp#sup4)目錄的完整批示編號旁各有同一個 PDF 連結。[原刊第 7599 頁](https://images.bo.dsaj.gov.mo/bo/i/89/52/ds-202-89.pdf#page=1)可見日期、第四副刊及批示號碼。這裏可直接保留單篇 PDF，兩筆目錄紀錄共用一份檔案，沒有假定掃描本有兩個語文版本。
 
+<a id="navigation"></a>
+
+## 二十三、兩邊都寫 11 和 4，可以指向不同位置嗎？
+
+[第 115/GM/99 號批示所載《澳門空中航行規章》](site/index.html#law/17332)的第 9 條第 3 款 a 項涉及執照持有人。兩種文本的網頁均標示這份規章已廢止。這裏研究 1999 年的歷史文本。
+
+| | 中文 | Português |
+| --- | --- | --- |
+| [網頁上的引用](site/index.html#law/17332?passage=reference) | [第11條和附則4](https://bo.dsaj.gov.mo/bo/i/99/33/desp115_cn.asp) | [número 11 do Apêndice 4.º](https://bo.dsaj.gov.mo/bo/i/99/33/desp115.asp) |
+| 1999 年 8 月 16 日原刊 | [第 3035 頁](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=78)也寫「和」 | [第 2963 頁](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=6)也寫「do」 |
+| [正文第 11 條](site/index.html#law/17332?article=11) | [第 3036 頁](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=79)涉及執照的授予 | [第 2964 頁](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=7)列出正文的 número 11 |
+| [附則 4 的第 11 點](site/index.html#law/17332?passage=appendix) | [第 3055 頁](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=98)涉及執照的重新認可 | [第 2983 頁](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=26)位於附則 4 的 B 部 |
+
+中文字面並列正文第 11 條和整份附則 4，葡文字面把第 11 點放在附則 4 內。保留數字和次序，兩邊同樣得到 `[11, 4]`。兩個位置都存在，單看條號有否命中亦無法分辨。
+
+[Lean 的 `scopeLost` 和 `noNumberOnlyDecoder`](MacauLaw/Paired.lean)把兩種讀法分別寫成一對獨立目標和一個附則內的目標，證明只看數字的函數無法對所有這類引用還原原有結構。這個證明以兩種讀法為前提。字詞與頁碼由人工比對，程式沒有裁定應採用哪種讀法。
+
+**為何最初查找失敗 46 次？**　一般的條題規則尋找「第⋯條」或「Artigo」。這份規章卻從「1.」排到「89.」，附則另行編號。用空的正文索引重跑中文查找，會出現 46 次未命中。按原刊分開主文和附則後，其中 20 次來自主文，全部有唯一位置。另外 26 次見於附則，保留為附則內的提述，沒有計作命中。葡文另有 7 次明寫「número … deste Regulamento」的正文提述。兩種模式只抓取明示語句，數量不能直接衡量翻譯差異。
+
+[第 73 條](site/index.html#law/17332?article=73)亦值得對照。中文網頁在 72 和 74 之間寫「7.3」，[中文原刊第 3048 頁](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=91)和[葡文第 2977 頁](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=20)都印「73」。[索引程式](scripts/parse.py)只對已核對的段落建立該位置，瀏覽器保留原文。[原件測試](tests/official.py)核對 PDF 指紋、引用位置、正文與附則界線，並測試段落變動時不再沿用舊判讀。
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -336,3 +357,5 @@ As listas recolhidas têm 46 121 linhas cada. Há três repetições entre pági
 A [lista de remissões contíguas](site/index.html#research?kind=adjacent) detecta dois números de artigo seguidos no texto chinês. A tabela da secção 21 liga cada ocorrência à página impressa. Em 1991 o original liga os artigos 8.º e 9.º por «及». Em 1992 usa «至» para delimitar o intervalo de 23.º a 26.º. Em 1999 lê-se «款» no original e «條» na página em linha. Em 2006 só a versão em linha repete o artigo 50.º dentro do mesmo despacho. No [Despacho n.º 40/2020](site/index.html#law/41847) a sequência já consta da publicação. O texto português remete para o n.º 4 do [artigo 54.º](site/index.html#law/38914?article=54), sobre a alteração de cursos. O [artigo 4.º](site/index.html#law/38914?article=4) trata da igualdade de acesso. O programa assinala a sequência sem corrigir o texto ou decidir o sentido jurídico.
 
 O [registo de 15 de Maio de 1990](site/index.html#law/28713) indica 13-A/90, mas a primeira página do suplemento apresenta 13/90. O destino da ligação é o da [publicação rectificada de 12 de Março de 1991](site/index.html#law/10253). O índice conserva os dois registos e só associa o texto dessa página à segunda data. No [Despacho n.º 202/GM/89](site/index.html#law/39876), o número nos dois sumários e no PDF individual coincide. A página impressa 7599 permite conferir a identificação mesmo sem o texto em HTML.
+
+No [n.º 9 (3) (a) do Regulamento de Navegação Aérea de Macau](site/index.html#law/17332?passage=reference), o texto chinês impresso na [página 3035](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=78) coordena o [n.º 11 do regulamento](site/index.html#law/17332?article=11) e o apêndice 4. A [página 2963](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=6) indica o [n.º 11 dentro do apêndice 4](site/index.html#law/17332?passage=appendix). Ambos os locais existem. Um trata da concessão de licenças e o outro da revalidação. [A prova em Lean](MacauLaw/Paired.lean) mostra por que razão a sequência 11, 4 não permite reconstruir a relação entre os números. É um exemplo histórico, assinalado como revogado. O índice distingue 89 números do corpo do regulamento e 16 apêndices. A leitura de «7.3» na página chinesa como n.º 73 limita-se ao trecho conferido nas páginas 3048 e 2977.

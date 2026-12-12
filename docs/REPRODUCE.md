@@ -118,6 +118,10 @@ lake env leanchecker --fresh --verbose MacauLaw
 
 本機另外可執行 `.cache/env/bin/python tests/replay.py`，用現有《基本法》來源和合成目錄在隔離資料夾重建，測試資料遭改動後是否會拒絕通過。安裝 Google Chrome 及 Python 的 playwright 後可用 `.cache/env/bin/python tests/browser.py` 在無網絡模式測試畫面。這兩項需要本機原文，未列入只使用儲存庫檔案的 CI。
 
+### 正文與附則同號
+
+`python3 scripts/lookup.py 17332 --article 11 --text` 定位到正文。要查看附則內的第 11 點，可從[這個位置](../site/index.html#law/17332?passage=appendix)開始。這份規章的編號規則只適用於指定標題，並要求在附則前依次出現 1 至 89，另有 16 個有序附則。只索引兩層各自的標題，排除文末重複目錄。中文第 73 條的例外還需原段落的 SHA-256 相符。葡文只把「número … deste Regulamento」這種明示正文編號加入同法查找。[核查說明](../REPORT.md#navigation)另有原刊頁碼。
+
 ### 合併標題與條號後綴
 
 ```sh

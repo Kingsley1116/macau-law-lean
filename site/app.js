@@ -545,7 +545,74 @@ function adjacentCase(k) {
  <div class="flex">${Array.from(adjoining, ([id, [year]]) => (id === k ? `<strong>${year}</strong>` : `<a href="#law/${id}">${year}</a>`)).join("")}
  <a href="#research?kind=adjacent">${t("全部相連條號", "Todas as ocorrências")} →</a></div></section>`;
 }
+// Independent destinations for the main text, the citation, and appendix 4.
+const navigationPages = new Map([
+  [
+    "reference",
+    [
+      [3035, 78],
+      [2963, 6],
+    ],
+  ],
+  [
+    "11",
+    [
+      [3036, 79],
+      [2964, 7],
+    ],
+  ],
+  [
+    "appendix",
+    [
+      [3055, 98],
+      [2983, 26],
+    ],
+  ],
+  [
+    "73",
+    [
+      [3048, 91],
+      [2977, 20],
+    ],
+  ],
+]);
+function navigationPassage(lines, lang, passage) {
+  const phrases =
+    passage === "reference"
+      ? ["本規章第11條和附則4", "número 11 do Apêndice 4.º"]
+      : passage === "appendix"
+        ? [
+            "11. 澳門民用航空局在重新認可",
+            "11. Serão tidos em conta, no processo de revalidação",
+          ]
+        : null;
+  if (!phrases) return 0;
+  const needle = phrases[lang === "cn" ? 0 : 1];
+  const hits = lines.flatMap((s, i) => (s.includes(needle) ? [i + 1] : []));
+  return hits.length === 1 ? hits[0] : 0;
+}
+function navigationCase() {
+  const pdf = "https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf";
+  const pages = (k) =>
+    navigationPages
+      .get(k)
+      .map(([p, n], i) =>
+        anchor(pdf + "#page=" + n, (i ? "PT" : "中") + " · " + p),
+      )
+      .join(" · ");
+  return `<section class="panel stack comparison">
+ <h2>${t("同樣寫 11 和 4，指向哪裏？", "Os mesmos números, 11 e 4. Que locais indicam?")}</h2>
+ <p>${t("《澳門空中航行規章》第 9 條第 3 款 a 項的兩種文字用相同數字，組合方式不同。點擊可對讀兩個位置。", "O n.º 9 (3) (a) do Regulamento de Navegação Aérea de Macau usa os mesmos números nas duas línguas. A relação entre eles é diferente.")}</p>
+ <div class="columns">
+ <div class="reference"><h3>中文</h3><a href="#law/17332?article=11">第11條和附則4 ↓</a><p>${t("正文第 11 條涉及執照的授予，並提及附則 4。", "O n.º 11 do corpo do regulamento trata da concessão de licenças e refere o apêndice 4.")}</p><small>${pages("11")}</small></div>
+ <div class="reference"><h3>Português</h3><a href="#law/17332?passage=appendix">número 11 do Apêndice 4.º ↓</a><p>${t("附則 4 內的第 11 點涉及執照的重新認可。", "O n.º 11 dentro do apêndice 4 trata da revalidação de licenças.")}</p><small>${pages("appendix")}</small></div></div>
+ <div class="group"><a href="#law/17332?passage=reference">${t("對讀第 9 條第 3 款 a 項", "Conferir o n.º 9 (3) (a)")} ↓</a><small>${pages("reference")}</small></div>
+ <p class="note">${t("這是已標示廢止的歷史文本。中文網頁另把第 73 條排作「7.3」，兩份原刊都印「73」。索引用原刊號碼，內文照錄。", "Texto histórico assinalado como revogado. A página chinesa apresenta «7.3» onde ambas as versões impressas têm «73». O índice segue a numeração impressa e conserva a transcrição.")}</p>
+ <div class="group"><a href="#law/17332?article=73">${t("查看第 73 條", "Ver o n.º 73")} ↓</a><small>${pages("73")}</small></div>
+ </section>`;
+}
 function casePanel(k) {
+  if (k === "17332") return navigationCase();
   if (adjoining.has(k)) return adjacentCase(k);
   if (["28713", "10253"].includes(k))
     return `<section class="panel stack comparison">
@@ -738,7 +805,11 @@ async function law(k, params) {
               [4023, 354],
               [3814, 145],
             ]
-          : adjoining.get(k)?.slice(4);
+          : k === "17332"
+            ? navigationPages.get(
+                params.get("passage") || params.get("article"),
+              ) || navigationPages.get("reference")
+            : adjoining.get(k)?.slice(4);
       if (pages) {
         const [printed, pdfPage] = pages[lang === "cn" ? 0 : 1];
         link.hash = "page=" + pdfPage;
@@ -789,7 +860,26 @@ async function law(k, params) {
       if (!jumps.has(i)) jumps.set(i, []);
       jumps.get(i).push(`<a class="tag" href="${e(target)}">↗ ${e(title)}</a>`);
     }
-    pane.innerHTML = `<div class="stack">${nodes.length ? `<select aria-label="${t("跳至條文", "Ir para artigo")}">${opt("", "— " + t("條文", "Artigo") + " —")}${nodes.map(([n, v]) => opt(n, lines[n - 1])).join("")}</select>` : ""}
+    pane.innerHTML = `<div class="stack">${
+      nodes.length
+        ? `<select aria-label="${t("跳至條文", "Ir para artigo")}">${opt("", "— " + t("條文", "Artigo") + " —")}${nodes
+            .map(([n, v]) => {
+              const label = lines[n - 1];
+              const prefix =
+                k === "17332" && v === "73" && label.startsWith("7.3（")
+                  ? "73 · "
+                  : "";
+              return opt(
+                n,
+                prefix +
+                  (label.length > 80
+                    ? Array.from(label).slice(0, 78).join("") + "…"
+                    : label),
+              );
+            })
+            .join("")}</select>`
+        : ""
+    }
     <div class="scroller paper" tabindex="0">${lines.map((s, i) => `<p>${e(s)} ${(jumps.get(i + 1) || []).join(" ")}</p>`).join("")}</div></div>`;
     const scroll = pane.querySelector(".scroller");
     const go = (n) => {
@@ -846,6 +936,16 @@ async function law(k, params) {
         jump(entry[0]);
         if (!focusedArticle) {
           (sync ? together : scroll).scrollIntoView({ block: "start" });
+          focusedArticle = true;
+        }
+      }
+    }
+    if (k === "17332" && params.has("passage")) {
+      const pos = navigationPassage(data[lang][0], lang, params.get("passage"));
+      if (pos) {
+        jump(pos);
+        if (!focusedArticle && lang === (pt ? "pt" : "cn")) {
+          scroll.scrollIntoView({ block: "start" });
           focusedArticle = true;
         }
       }
@@ -1114,6 +1214,17 @@ function research(params) {
       t(
         "澳門與柬埔寨的航班協定有兩處引用的條號不同。逐條對照原刊的中文、葡文和英文。",
         "Duas remissões diferem no acordo aéreo com o Camboja. Confira os textos chinês, português e inglês no Boletim.",
+      ),
+    ],
+    [
+      "law/17332",
+      t(
+        "第 11 條和附則 4，還是附則 4 第 11 點？",
+        "N.º 11 e apêndice 4 ou n.º 11 do apêndice 4?",
+      ),
+      t(
+        "兩種文字的數字和次序都相同。對照 1999 年空中航行規章，看兩個位置分別談甚麼。",
+        "A ordem dos números coincide nas duas línguas. Compare os destinos no regulamento de navegação aérea de 1999.",
       ),
     ],
     [
