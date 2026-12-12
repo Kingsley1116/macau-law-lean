@@ -182,6 +182,7 @@ function home(params) {
     <p>${t("對讀中葡法例，追查條文引用，用 Lean 4 驗證法律規則。", "Compare textos em chinês e português, siga remissões e teste regras jurídicas com Lean 4.")}</p></div></div>${tiles()}
     <div class="frame section">
     ${info.partial ? `<p class="note">${t("收集中 · 此頁只顯示已處理的部分目錄。", "Recolha em curso · Este catálogo ainda é parcial.")}</p>` : ""}
+    <div class="flex features"><a href="#law/20250">${t("協定的第二條有第二款嗎？", "O artigo 2.º tem um n.º 2?")} ↗</a><a href="#law/34815">${t("九筆分期，為何相差一千元？", "Nove parcelas e mil patacas de diferença")} ↗</a></div>
     <div class="group"><h2>${t("法例目錄", "Catálogo de diplomas")}</h2><div class="flex">
     <label><input type="checkbox" id="full" ${full ? "checked" : ""}>${t("搜尋本機全文", "Texto integral local")}</label>
     <select id="year" aria-label="${t("公報年份", "Ano")}">${opt("all", t("全部年份", "Todos os anos"), year)}${years.map((y) => opt(y, y, year)).join("")}</select>
@@ -393,7 +394,53 @@ function basic(path) {
     fs.onchange();
   }
 }
+function mop(cents) {
+  const n = Math.abs(cents);
+  const whole = Math.floor(n / 100).toLocaleString("en-US");
+  return (
+    (cents < 0 ? "−" : "") +
+    (pt ? whole.replaceAll(",", " ") : whole) +
+    (pt ? "," : ".") +
+    String(n % 100).padStart(2, "0")
+  );
+}
+
+function priceTable(key, rows) {
+  const result = Model.instalments(rows);
+  if (!result) return "";
+  const [n, a, b, cn, por, changed] = result;
+  const [declared, ...steps] = rows;
+  const flag = changed || cn !== a || por !== b;
+  const link = (lang, pos, value) =>
+    `<a href="#law/${e(key)}?lang=${lang}&amp;pos=${pos}">${mop(value)}</a>`;
+  const line = ([year, i, x, j, y]) =>
+    `<tr class="${x !== y ? "distinct" : ""}"><th scope="row">${year || t("列明總額", "Total")}</th><td>${link("cn", i, x)}</td><td>${link("pt", j, y)}</td></tr>`;
+  const amounts = (name, x, y) =>
+    `<tr><th scope="row">${name}</th><td>${mop(x)}</td><td>${mop(y)}</td></tr>`;
+  return `<details class="panel payments" ${flag ? "open" : ""}>
+  <summary>${t("分期支付核算", "Verificação das prestações")} · ${n} ${t("筆", "verbas")} · MOP</summary>
+  ${key === "34815" ? `<p>${t("第一家供應商的 2016 年一筆，兩個版本相差 1,000 澳門元。兩欄印出的總額相同，分期數字相加卻得到不同結果。", "A prestação de 2016 do primeiro fornecedor difere em mil patacas. O total declarado coincide, mas a soma das parcelas diverge.")} ${anchor("https://images.bo.dsaj.gov.mo/bo/i/2014/28/despce-200-2014.pdf", t("原刊第 452 頁", "Original, p. 452"))}</p>` : ""}
+  <div class="tablebox" tabindex="0"><table>
+  <thead><tr><th scope="col">${t("年度", "Ano")}</th><th scope="col">中文</th><th scope="col">Português</th></tr></thead>
+  <tbody>${steps.map(line).join("")}</tbody>
+  <tfoot>${amounts(t("加總", "Soma"), cn, por)}${line(declared)}${amounts(t("加總減總額", "Diferença"), cn - a, por - b)}</tfoot></table></div>
+  ${key === "34815" ? `<p class="note">${t("若固定總額及其餘八筆，這一筆須為 432,233.30 才能吻合。這項計算未能證明實際支付了多少。", "Mantendo o total e as outras oito verbas, só 432 233,30 permite obter a soma declarada. O cálculo não estabelece quanto foi pago.")}</p>` : ""}
+  <small>${t("依原文次序列出。相同年份可屬不同供應商。點擊數值查看本機原文。", "Ordem de publicação. Um ano pode repetir-se para fornecedores diferentes. Seleccione o valor para consultar o texto local.")}</small></details>`;
+}
+
 function casePanel(k) {
+  if (k === "28543")
+    return `<section class="panel stack comparison">
+    <h2>${t("兩種文字印出的金額相差 2,000 澳門元", "Uma diferença de 2 000 patacas na publicação")}</h2>
+    <p>${t("第 355/2009 號行政長官批示第一款，中文列 1,284,400，葡文列 1,282,400。各欄的文字大寫與該欄的數字一致。單靠這份公報無法判定合同或實付金額。", "O n.º 1 do Despacho n.º 355/2009 indica 1 284 400 em chinês e 1 282 400 em português. Em cada versão, os valores por extenso e em algarismos coincidem. A publicação por si só não determina o valor contratado ou pago.")}</p>
+    ${anchor("https://images.bo.dsaj.gov.mo/bo/i/2009/38/despce-355-2009.pdf#page=2", t("原刊第 1493 頁", "Original, p. 1493"))}</section>`;
+  if (["29696", "29697"].includes(k))
+    return `<section class="panel stack comparison">
+    <h2>${t("相鄰兩份批示的葡文網頁內容互換", "Dois textos em português aparecem trocados na página")}</h2>
+    <p>${t("原刊第 90/2010 號撥予澳門監獄 17,000 澳門元，第 91/2010 號撥予文化局 184,000 澳門元。原刊兩欄一致。網頁快照的葡文標題下出現另一份批示的機關及金額，請對照兩份原刊。", "Na publicação original, o n.º 90/2010 atribui 17 000 patacas ao Estabelecimento Prisional e o n.º 91/2010 atribui 184 000 ao Instituto Cultural. As duas colunas coincidem no papel. Na versão portuguesa em linha, a entidade e a verba sob cada título pertencem ao outro despacho.")}</p>
+    <div class="flex">${[90, 91].map((n) => `<a href="#law/${29606 + n}">${n}/2010</a> ${anchor("https://images.bo.dsaj.gov.mo/bo/ii/2010/27/despsef-" + n + "-2010.pdf", "PDF · " + (7299 + n))}`).join(" · ")}</div>
+    </section>`;
+
   if (k === "20250") {
     const pdf = "https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf";
     const point = (n, p, cn, other, pages) => `<div class="triad">
@@ -473,6 +520,7 @@ async function law(k, params) {
     ${k.startsWith("pdf-") ? `<p class="muted">${t("兩份目錄以同一 PDF、文書編號及公布日期配對，使用本機識別碼。PDF 未按語文分拆。", "Associação local pelo mesmo PDF, número e data de publicação. O PDF não foi separado por língua.")}</p>` : ""}
     <div class="panel">${r[6] ? "<p>" + t("中葡文本同見的明示生效日期", "Data expressa coincidente nos dois textos") + " · <strong>" + e(r[6]) + "</strong></p>" : ""}${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + e(r[4][3]) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
     ${casePanel(k)}
+    ${priceTable(k, r[7])}
     ${observations(k)}
     <div id="parallel" hidden></div>
     <div class="columns">${(pt ? panes.reverse() : panes).join("")}</div><p class="muted">${t("目錄編號", "Registo")} · ${e(k)}</p>`,
@@ -782,6 +830,7 @@ const labels = {
   paired_diploma: ["文書連結", "Ligações a diplomas"],
   paired_time: ["時間", "Tempo"],
   paired_rate: ["百分比", "Percentagens"],
+  paired_instalment: ["分期加總", "Soma das prestações"],
   paired_money: ["金額", "Montantes"],
 };
 function noteLinks(key, lang, pos, kind, obs) {
@@ -814,6 +863,36 @@ function observations(key) {
 }
 function research(params) {
   const studies = [
+    [
+      "law/34815",
+      t(
+        "九筆分期，為何相差一千元？",
+        "Nove parcelas e mil patacas de diferença",
+      ),
+      t(
+        "原刊中葡總額相同。用整數逐筆相加，對照兩欄的 2016 年分期。",
+        "O total declarado coincide nas duas línguas. Some cada coluna e compare os valores de 2016.",
+      ),
+    ],
+    [
+      "law/28543",
+      t(
+        "數字和大寫都吻合，金額仍有差異",
+        "Algarismos e palavras coincidem em cada coluna",
+      ),
+      t(
+        "同一款的中文及葡文金額相差 2,000 澳門元。看原刊兩種文字。",
+        "O montante varia em 2 000 patacas entre as duas línguas. Confira a página original.",
+      ),
+    ],
+    [
+      "law/29696",
+      t("互換的兩筆常設基金", "Duas verbas trocadas na página"),
+      t(
+        "兩份批示的網頁出現差異。原刊的機關及金額可用來查明原因。",
+        "Duas divergências na página em linha. Compare os destinatários e os montantes com a publicação original.",
+      ),
+    ],
     [
       "law/20250",
       t("第二條有第二款嗎？", "O artigo 2.º tem um n.º 2?"),

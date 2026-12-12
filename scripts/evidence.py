@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 import passages
+import instalments
 from addresses import article_index
 from catalogue import LIST, entries, page_overlap
 from codes import code_page
@@ -148,6 +149,59 @@ def verify_listing(release, originals, index, local):
     for lang in ("cn", "pt"):
         assert overlaps[lang] == release["stats"].get("overlap_" + lang, 0)
     return overlaps
+
+
+def check_instalments(index, stats, use_lean):
+    n = parts = 0
+    inputs = iter(rows(RESULTS / "instalments.tsv.gz", False))
+    computed = []
+    observations = []
+    for key, record in index.items():
+        schedule = record[7]
+        if not schedule:
+            continue
+        words = next(inputs)
+        assert words[0] == key
+        assert [[int(x) for x in word.split(":")] for word in words[1:]] == schedule
+        assert schedule[0][0] == 0 and len(schedule) >= 3
+        assert all(1900 <= x[0] <= 2099 for x in schedule[1:])
+        for offset in (1, 3):
+            positions = [row[offset] for row in schedule]
+            assert positions == sorted(set(positions)) and min(positions) > 0
+            assert all(row[offset + 1] >= 0 for row in schedule)
+            assert sum(row[offset + 1] for row in schedule) < 2**53
+        summary = instalments.summary(schedule)
+        computed.append([key, *map(str, summary)])
+        n += 1
+        parts += summary[0]
+        if hint := instalments.observation(summary):
+            observations.append((key, "both", "0", hint))
+    assert not next(inputs, None)
+    assert computed == [list(row.values()) for row in rows(RESULTS / "balances.tsv.gz")]
+    assert observations == [
+        (r["id"], r["lang"], r["block"], r["observation"])
+        for r in rows(RESULTS / "review.tsv.gz")
+        if r["kind"] == "paired_instalment"
+    ]
+    assert n == stats.get("instalment_pairs", 0) and parts == stats.get(
+        "instalment_lines", 0
+    )
+    if use_lean:
+        proc = subprocess.run(
+            [".lake/build/bin/mocheck", "--instalments"],
+            input=gzip.decompress((RESULTS / "instalments.tsv.gz").read_bytes()),
+            stdout=subprocess.PIPE,
+            check=True,
+        )
+        assert [
+            row.split("\t") for row in proc.stdout.decode().splitlines()
+        ] == computed
+    print(
+        "Checked paired schedules, instalment lines, differences:",
+        n,
+        parts,
+        len(observations),
+    )
 
 
 def verify_passages(indexes, texts, mentions, stats, use_lean):
@@ -489,6 +543,7 @@ def check(use_lean=True, update=False, local=False):
     internal = verify_addresses(host_indexes, stats, totals, use_lean, html_texts)
     del host_indexes
     derived_tables(stats, index, use_lean)
+    check_instalments(index, stats, use_lean)
     indicators = Counter(r["kind"] for r in rows(RESULTS / "review.tsv.gz"))
     indicators.update("paired_" + r["kind"] for r in rows(RESULTS / "paired.tsv.gz"))
     assert indicators == release["indicators"]
@@ -510,6 +565,15 @@ def check(use_lean=True, update=False, local=False):
             content = text_chunk(i, release)
             assert all(index[k][3] == i for k in content)
             for k, record in content.items():
+                if html_texts[k] == 2:
+                    assert (
+                        instalments.paired(
+                            index[k][1][0], record["cn"][0], record["pt"][0]
+                        )
+                        == index[k][7]
+                    )
+                else:
+                    assert not index[k][7]
                 for lang, (lines, citations, articles, token) in record.items():
                     assert [
                         ref for ref in citations if ref[1] == "self"

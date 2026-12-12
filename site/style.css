@@ -646,3 +646,55 @@ code {
     grid-column: 1/-1;
   }
 }
+.features {
+  margin-bottom: 1.35rem;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.payments[open] > * + * {
+  margin-top: 1em;
+}
+.tablebox {
+  overflow-x: auto;
+}
+.payments table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.payments td,
+.payments th {
+  padding: 0.48em 0.75em;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.payments th:first-child {
+  text-align: left;
+}
+.payments tfoot {
+  font-weight: 650;
+  background: var(--pale);
+}
+.payments tr.distinct {
+  background: #fde8b8;
+  font-weight: 700;
+}
+.payments a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #8baea4;
+}
+@media (max-width: 650px) {
+  .payments table {
+    font-size: 13px;
+  }
+  .payments td,
+  .payments th {
+    padding: 0.62em 0.2em;
+  }
+  .features {
+    gap: 0.45rem;
+    font-size: 0.92rem;
+  }
+}

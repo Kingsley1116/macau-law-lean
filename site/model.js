@@ -1,5 +1,28 @@
 // Counterparts of the executable predicates exported by Lean.
 const Model = {
+  instalments(rows) {
+    if (!rows || rows.length < 3 || rows[0][0] !== 0) return null;
+    if (
+      !rows.every(
+        (r) =>
+          r.length === 5 && r.every((n) => Number.isSafeInteger(n) && n >= 0),
+      )
+    )
+      return null;
+    const [[, , a, , b], ...lines] = rows;
+    let left = 0,
+      right = 0,
+      changed = 0;
+    for (const [year, , cn, , pt] of lines) {
+      if (year < 1900 || year > 2099) return null;
+      left += cn;
+      right += pt;
+      if (cn !== pt) changed++;
+    }
+    return [left, right].every(Number.isSafeInteger)
+      ? [lines.length, a, b, left, right, changed]
+      : null;
+  },
   schedule(ym) {
     const month = ym % 100;
     if (month < 1 || month > 12 || ym < 202011 || ym > 202612) return null;

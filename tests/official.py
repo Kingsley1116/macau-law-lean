@@ -293,6 +293,66 @@ def air_agreement():
         assert phrase in " ".join(pages[n - 1].split()), (n, phrase)
 
 
+def compare_prices():
+    """Check the printed amounts as well as both HTML versions and the Lean input."""
+    from pdf_sources import original
+    from instalments import paired, summary
+
+    data = {
+        (r["id"], r["lang"]): r
+        for r in rows("data/editions.tsv.gz")
+        if r["id"] in ("34815", "28543", "29696", "29697")
+    }
+    pairs = {
+        "34815": ("452", "432,233.30", "433 233,30"),
+        "28543": ("1493", "1,284,400.00", "1 282 400,00"),
+        "29696": ("7389", "17,000.00", "17 000,00"),
+        "29697": ("7390", "184,000.00", "184 000,00"),
+    }
+    for k, (page, cn, pt) in pairs.items():
+        left, right = data[k, "cn"], data[k, "pt"]
+        pdf = original(left)
+        assert pdf and pdf == original(right)
+        pages = subprocess.check_output(
+            ["pdftotext", "-layout", str(file(pdf)), "-"], text=True
+        ).split("\f")
+        raw = next(s for s in pages if s.strip() and page in s.splitlines()[0])
+        assert cn in raw and pt in raw
+        zh, _, _ = document(left["source"], "cn", [])
+        por, _, _ = document(right["source"], "pt", [])
+        assert cn in " ".join(zh)
+        if k in ("29696", "29697"):
+            other = pairs["29697" if k == "29696" else "29696"][2]
+            assert other in " ".join(por) and pt not in " ".join(por)
+        else:
+            assert pt in " ".join(por)
+        if k == "34815":
+            receipts = paired(left["title"], zh, por)
+            assert receipts[3] == [2016, 11, 43223330, 11, 43323330]
+            assert summary(receipts) == [
+                9,
+                4008220000,
+                4008220000,
+                4008220000,
+                4008320000,
+                1,
+            ]
+            expected = [
+                [int(x) for x in pair]
+                for pair in re.findall(
+                    r"⟨(\d+),(\d+)⟩",
+                    Path("MacauLaw/Instalments.lean")
+                    .read_text()
+                    .split("def vaccines")[1]
+                    .split("theorem printedComparison")[0],
+                )
+            ]
+            assert expected == [[r[2], r[4]] for r in receipts[1:]]
+            for a, b in expected:
+                assert f"{a // 100:,}.{a % 100:02}" in raw
+                assert f"{b // 100:,}".replace(",", " ") + f",{b % 100:02}" in raw
+
+
 def fiscal_code():
     from parse import structure
 
@@ -360,5 +420,6 @@ if __name__ == "__main__":
     supplements()
     homonyms()
     air_agreement()
+    compare_prices()
     fiscal_code()
     print("Local studies match the original Gazette sources.")

@@ -4,6 +4,8 @@
 
 **O artigo 2.º tem um n.º 2?** No [acordo aéreo com o Camboja](site/index.html#law/20250), a remissão no n.º 4 do artigo 4.º conduz ao artigo 2.º em chinês e ao artigo 3.º em português e inglês. Só o segundo destino tem um n.º 2. Veja [as duas remissões e a cláusula de interpretação](REPORT.md#air).
 
+**Nove parcelas e mil patacas de diferença.** O total declarado nas duas línguas coincide. Compare [as nove verbas do Despacho n.º 200/2014](site/index.html#law/34815) e [os pressupostos da demonstração](REPORT.md#payments).
+
 **Mais assinaturas, mas uma percentagem menor?** O texto original do Anexo I da Lei Básica indica um mínimo de 50 membros de uma comissão de 300. A alteração de 2012 indica 66 em 400. O segundo limiar é inferior em termos relativos. Admitindo uma só nomeação por membro, o máximo aritmético continua a ser seis candidaturas. Veja o [texto oficial](https://bo.dsaj.gov.mo/bo/i/1999/leibasicapt/default.asp#an1) e a [demonstração em Lean](MacauLaw/Annex.lean).
 
 O projecto adapta a metodologia de [Hong Kong Law in Lean](https://github.com/reowszer/hong-kong-law-lean) às fontes e às línguas de Macau. As listas incluem legislação anterior e posterior ao estabelecimento da RAEM, despachos, avisos e outros diplomas. A inclusão no catálogo não determina a vigência.

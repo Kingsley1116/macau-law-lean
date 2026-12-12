@@ -126,6 +126,21 @@ with sync_playwright() as api:
             )
             target.click()
             pane.locator(".highlight").filter(has_text=article).wait_for()
+        p.goto(Path("site/index.html").resolve().as_uri() + "#law/34815")
+        p.wait_for_selector(".payments[open] .distinct")
+        assert p.locator(".payments tbody tr").count() == 9
+        assert p.locator(".payments .distinct td").all_text_contents() == [
+            "432 233,30",
+            "433 233,30",
+        ]
+        assert p.locator(".payments tfoot tr:last-child td").all_text_contents() == [
+            "0,00",
+            "1 000,00",
+        ]
+        p.locator(".payments summary").scroll_into_view_if_needed()
+        shot("instalments")
+        p.locator(".payments .distinct a").last.click()
+        p.locator("#doc-pt .highlight").filter(has_text="433 233,30").wait_for()
         p.goto(Path("site/index.html").resolve().as_uri() + "#law/20250")
         p.wait_for_selector(".comparison .triad")
         assert p.locator(".triad strong").all_text_contents() == [

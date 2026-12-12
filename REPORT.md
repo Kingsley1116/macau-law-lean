@@ -175,6 +175,38 @@
 
 [比對輸入](results/passages.tsv.gz) · [Lean 檢查](MacauLaw/Paired.lean) · [三語原刊重驗](tests/official.py) · [線索清單](site/index.html#research?kind=paired_passage)
 
+<a id="payments"></a>
+
+## 十五、九筆分期相加，哪一欄符合列明的總額？
+
+[第 200/2014 號行政長官批示](site/index.html#law/34815)的疫苗供應合同分三個年度支付。每個年度有三筆分屬不同供應商的金額，應逐筆保留。兩邊都列明總額為 40,082,200.00 澳門元。翻到[原刊第 452 頁](https://images.bo.dsaj.gov.mo/bo/i/2014/28/despce-200-2014.pdf)，首家供應商 2016 年那一筆的千位數字不同。[中文網頁](https://bo.dsaj.gov.mo/bo/i/2014/28/despce_cn.asp#200)和[葡文網頁](https://bo.dsaj.gov.mo/bo/i/2014/28/despce.asp#200)也保留這個差異。
+
+| 核算項目（澳門元） | 中文 | 葡文 |
+|---|---:|---:|
+| 首家供應商 2016 年 | 432,233.30 | 433,233.30 |
+| 其餘八筆合計 | 39,649,966.70 | 39,649,966.70 |
+| 九筆合計 | 40,082,200.00 | 40,083,200.00 |
+| 合計減列明總額 | 0.00 | +1,000.00 |
+
+[Lean 定理](MacauLaw/Instalments.lean)用百分之一澳門元的整數計算。如果列明總額及另外八筆正確，要使加總相符，該筆只可能是 432,233.30。這是假設其餘數字不變的算術結論。原刊本身無法證明合同價、付款額、是否有後續調整或應如何處理。
+
+機器核算只選中葡網頁均能辨識單一總額和最少兩筆分期、年份逐行一致的行政長官批示。只比較年份及金額的排列，沒有以翻譯或名稱猜測供應商身分。總數相符仍可能有兩筆差額互相抵銷，故另外核對每一行。單獨附件、沒有同時列明總額及分期、不能辨識金額格式等情況不納入。
+
+[逐筆數據](results/instalments.tsv.gz) · [核算結果](results/balances.tsv.gz) · [抽取條件](scripts/instalments.py) · [逐項原刊測試](tests/official.py)
+
+## 十六、原刊內的差異與網頁上的錯位
+
+第 355/2009 號行政長官批示第一款，[原刊第 1493 頁](https://images.bo.dsaj.gov.mo/bo/i/2009/38/despce-355-2009.pdf#page=2)的[中文](https://bo.dsaj.gov.mo/bo/i/2009/38/despce_cn.asp#355)金額為 1,284,400.00 澳門元，[葡文](https://bo.dsaj.gov.mo/bo/i/2009/38/despce.asp#355)為 1,282,400.00 澳門元。各欄以文字表示的金額與該欄的阿拉伯數字吻合，兩欄仍相差 2,000 澳門元。未見可像上一例般加總的分期，不能憑兩個數值選定其中一個。
+
+另一組差異只在本次取得的網頁重現。對照 2010 年第 27 期第二組的[中文網頁](https://bo.dsaj.gov.mo/bo/ii/2010/27/despsef_cn.asp#90)、[葡文網頁](https://bo.dsaj.gov.mo/bo/ii/2010/27/despsef.asp#90)及兩份原刊，中文網頁與各自原刊相符，葡文網頁標題下的機關與款額卻互換。
+
+| 經濟財政司司長批示 | 原刊中葡共同的機關與金額（澳門元） | 葡文網頁快照的機關與金額（澳門元） |
+|---|---|---|
+| [90/2010](site/index.html#law/29696) | [澳門監獄，17,000 · 第 7389 頁](https://images.bo.dsaj.gov.mo/bo/ii/2010/27/despsef-90-2010.pdf) | 文化局，184,000 |
+| [91/2010](site/index.html#law/29697) | [文化局，184,000 · 第 7390 頁](https://images.bo.dsaj.gov.mo/bo/ii/2010/27/despsef-91-2010.pdf) | 澳門監獄，17,000 |
+
+這組比較說明，先檢查兩種文字的標題、網址和錨點，仍然可能讀到不同內容。研究索引保留快照中的編號和文字，附原刊頁碼供覆核。沒有把網頁內容對調回去，亦沒有對實際撥款作出推論。
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -194,3 +226,7 @@ O [sumário do n.º 36 de 2015](https://bo.dsaj.gov.mo/bo/i/2015/36/bo36.asp) co
 O [Despacho n.º 73/2005](https://bo.dsaj.gov.mo/bo/i/2005/48/despsef.asp#73) reproduz apenas os artigos 18.º e 19.º alterados. Quatro números citados não se encontram nessa página. Os artigos 2.º, 3.º, 7.º e 12.º constam da [página do regulamento aprovado em 2004](https://bo.dsaj.gov.mo/bo/i/2004/20/despsef.asp#55). Uma pesquisa limitada ao diploma de alteração não permite concluir que falte uma disposição.
 
 No [Acordo de Transporte Aéreo com o Camboja](https://bo.dsaj.gov.mo/bo/i/2002/03/aviso02.asp), o n.º 4 do artigo 4.º remete, em chinês, para o n.º 2 do artigo 2.º. Nesse artigo há um parágrafo sem numeração. Os textos português e inglês remetem para o n.º 2 do artigo 3.º. O n.º 3 do artigo 12.º cita o artigo 4.º em chinês e o artigo 6.º nas outras duas versões examinadas. A cláusula final prevê que o texto inglês prevalece em caso de divergência de interpretação. A [tabela de páginas](#air) permite consultar as passagens e a cláusula na publicação original. O estudo não coteja o texto em khmer.
+
+O [Despacho n.º 200/2014](https://images.bo.dsaj.gov.mo/bo/i/2014/28/despce-200-2014.pdf) declara 40 082 200,00 patacas nas duas línguas. Somando as nove prestações, obtêm-se 40 082 200,00 em chinês e 40 083 200,00 em português. A verba de 2016 do primeiro fornecedor explica a diferença de 1 000 patacas. Mantendo as outras oito verbas e o total declarado, o valor que satisfaz a igualdade é 432 233,30. A demonstração aritmética não estabelece os pagamentos efectivos.
+
+No [Despacho n.º 355/2009](https://images.bo.dsaj.gov.mo/bo/i/2009/38/despce-355-2009.pdf#page=2) os valores publicados diferem em 2 000 patacas, mesmo conferindo a redacção por extenso. Já nos Despachos do Secretário para a Economia e Finanças [n.º 90/2010](https://images.bo.dsaj.gov.mo/bo/ii/2010/27/despsef-90-2010.pdf) e [n.º 91/2010](https://images.bo.dsaj.gov.mo/bo/ii/2010/27/despsef-91-2010.pdf), a publicação impressa coincide nas duas línguas. As duas entidades e os respectivos montantes aparecem trocados sob os títulos na página portuguesa consultada.

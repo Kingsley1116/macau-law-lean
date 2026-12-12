@@ -120,7 +120,35 @@ def checkAddresses : IO Unit := do
       | _ => failure "structural lookup cannot infer legal effect"
     IO.println s!"{id}\t{lang}\t{pos}\t{scope}\t{label}\t{dest}\t{blocks}\t{state}"
 
+/-- Recompute exact sums and unequal line counts from the ordered rows. -/
+def checkInstalments : IO Unit := do
+  let stdin ← IO.getStdin
+  repeat
+    let line ← stdin.getLine
+    if line.isEmpty then break
+    let id :: tokens := line.trimAsciiEnd.toString.splitOn "\t" | failure "bad instalment input"
+    if id.isEmpty || tokens.length < 3 then failure "incomplete schedule"
+    let mut cnPos := 0
+    let mut ptPos := 0
+    let mut amounts : List Instalments.Amounts := []
+    for token in tokens do
+      let [y,i,a,j,b] := token.splitOn ":" | failure "invalid amount"
+      let year ← requireSome y.toNat? token
+      let left ← requireSome i.toNat? token
+      let right ← requireSome j.toNat? token
+      if left ≤ cnPos || right ≤ ptPos then failure "unordered amounts"
+      if amounts.isEmpty then
+        if year != 0 then failure "missing total"
+      else if year < 1900 || year > 2099 then failure "invalid instalment year"
+      cnPos := left
+      ptPos := right
+      amounts := ⟨← requireSome a.toNat? token, ← requireSome b.toNat? token⟩ :: amounts
+    let declared :: parts := amounts.reverse | failure "missing amounts"
+    let sums := Instalments.totals parts
+    IO.println s!"{id}\t{parts.length}\t{declared.cn}\t{declared.pt}\t{sums.cn}\t{sums.pt}\t{Instalments.differences parts}"
+
 def main (args : List String) : IO Unit := do
+  if args == ["--instalments"] then return ← checkInstalments
   if args == ["--passages"] then return ← checkPassages
   if args == ["--addresses"] then return ← checkAddresses
   if args == ["--pairs"] then return ← checkPairs

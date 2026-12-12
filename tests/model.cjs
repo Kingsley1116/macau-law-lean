@@ -4,6 +4,31 @@ const model = require("../site/model.js");
 global.window = {};
 require("../site/basic.js");
 const { RULES, BASIC, INTERNAL } = window;
+const gz = (name) =>
+  require("node:zlib")
+    .gunzipSync(fs.readFileSync("results/" + name + ".tsv.gz"))
+    .toString("utf8")
+    .trim()
+    .split("\n")
+    .filter(Boolean)
+    .map((row) => row.split("\t"));
+const payments = gz("instalments");
+const expected = gz("balances").slice(1);
+assert.equal(payments.length, expected.length);
+for (const [i, [id, ...docs]] of payments.entries()) {
+  const lines = docs.map((t) => t.split(":").map(Number));
+  assert.deepEqual([id, ...model.instalments(lines).map(String)], expected[i]);
+}
+assert.equal(model.instalments([]), null);
+assert.equal(
+  model.instalments([
+    [0, 1, 1, 1, 2],
+    [2015, 3, Number.MAX_SAFE_INTEGER, 3, 1],
+    [2016, 5, 1, 5, 1],
+  ]),
+  null,
+);
+console.log("Paired payments checked in JavaScript:", payments.length);
 assert.equal(BASIC.length, 151);
 assert.equal(new Set(RULES.map((r) => r[0])).size, 145);
 assert.deepEqual(INTERNAL[97], [98, 99]);

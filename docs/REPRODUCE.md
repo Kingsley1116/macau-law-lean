@@ -63,6 +63,8 @@ scripts/current.sh --from /path/to/snapshot --roundtrip
 | `results/comparisons.tsv.gz`、`definitions.tsv.gz` | 雙語比較輸入集合和定義提述的有向邊。Lean 從這兩份檔案重算差集及雙向提述，逐項對照覆核表。 |
 | `results/trees.tsv.gz` | 無表頭，依次為 ID、語文、狀態、位元組、雜湊和結構節點。每個節點依次為類型、標記、父節點序號、文字區塊序號，冒號分隔。X 是附件，B、T、C、S、U 分別指卷、編、章、節、分節，A、P、I 指條、款、項。父序號 0 表示根。 |
 | `results/passages.tsv.gz` | 無表頭，依次為文書、主文條號、中文及葡文提述。每次提述保存區塊序號及條號，以冒號分隔。只比較兩邊主文條號序列相同且不重複、編碼可讀的網頁。同條的明示條號提述數量相同且大於零才加入。排除辨識到的引文、附件及標題。Lean 逐次抵銷相同號碼，各剩一個不同號碼時輸出 `paired_passage`。未判定各次提述是否屬於同一法規。 |
+| `results/instalments.tsv.gz` | 無表頭。每份批示一行，第一欄為文書編號，隨後各欄依次記下年份、中文位置、中文金額、葡文位置、葡文金額，以冒號分隔。年份 0 表示列明總額。位置為文字區塊序號，金額以百分之一澳門元計。 |
+| `results/balances.tsv.gz` | 逐份文書的分期筆數、兩個列明總額、兩個加總及金額不同的行數。由 Python、Lean 及 JavaScript 各自重算。只比較同一順序的年度表，排除資料不足的版本。 |
 | `results/citations.tsv.gz` | 各次提述及指向的識別碼，同一文字可能既有提述又有連結。 |
 | `results/addresses.tsv.gz` | 逐次核對明示本法提述及基本法連結。包括來源區塊、目的文書、條號、該語文的全部命中位置與狀態。 |
 | `results/review.tsv.gz`、`paired.tsv.gz` | 單一版本及雙語的待覆核線索。 |
@@ -102,9 +104,9 @@ gzip -dc results/addresses.tsv.gz | awk -F '\t' '$1 == "31840" && $4 == "self"'
 export PATH="$PWD/.cache/lean/bin:$PATH"
 python3 scripts/lookup.py BL --article 46 --lean > .cache/Witness.lean
 lake env lean .cache/Witness.lean
-lake env leanchecker --verbose MacauLaw
+lake env leanchecker --fresh --verbose MacauLaw
 ```
 
-`--lean` 接受同一編號的一對紀錄。生成的例子核對兩個版本的目錄鍵、語文、位元組及摘要格式，並列出所有命中該條號的區塊。正文和附件可能重用條號。多於一項以 `ambiguous` 表示，沒有命中以 `outside` 表示，只有一項仍以 `uncertain` 表示其法律效力未知。這個例子使用已保存的索引，不能單靠它證明條文內容、現行效力或雜湊的來源。完整核查另以 Lean 內核重驗本專案各模組的宣告。
+`--lean` 接受同一編號的一對紀錄。生成的例子核對兩個版本的目錄鍵、語文、位元組及摘要格式，並列出所有命中該條號的區塊。正文和附件可能重用條號。多於一項以 `ambiguous` 表示，沒有命中以 `outside` 表示，只有一項仍以 `uncertain` 表示其法律效力未知。這個例子使用已保存的索引，不能單靠它證明條文內容、現行效力或雜湊的來源。完整核查以 `--fresh` 從空白 Lean 內核環境重驗 `MacauLaw` 及其全部依賴的宣告。這也避免了 macOS 上平行載入多個模組時偶發的檢查器退出。
 
 本機另外可執行 `.cache/env/bin/python tests/replay.py`，用現有《基本法》來源和合成目錄在隔離資料夾重建，測試資料遭改動後是否會拒絕通過。安裝 Google Chrome 及 Python 的 playwright 後可用 `.cache/env/bin/python tests/browser.py` 在無網絡模式測試畫面。這兩項需要本機原文，未列入只使用儲存庫檔案的 CI。

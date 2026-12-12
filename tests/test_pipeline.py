@@ -223,6 +223,50 @@ class Data(unittest.TestCase):
             self.assertEqual([v for _, v in refs(cn, "cn")], wanted)
             self.assertEqual([v for _, v in refs(pt, "pt")], wanted)
 
+    def test_schedule_counts_centavos_and_repeated_years(self):
+        from instalments import paired, summary, observation
+
+        title = "第200/2014號行政長官批示"
+        cn = [
+            "金額為$1,000.10（澳門幣），分段支付如下：",
+            "甲",
+            "2014年",
+            "$1.01",
+            "乙",
+            "2014年",
+            "$999.09",
+        ]
+        pt = [
+            "pelo montante de $ 1 000,10 (patacas), com escalonamento",
+            "A",
+            "Ano 2014",
+            "$ 1,01",
+            "B",
+            "Ano 2014",
+            "$ 999,09",
+        ]
+        schedule = paired(title, cn, pt)
+        self.assertEqual(summary(schedule), [2, 100010, 100010, 100010, 100010, 0])
+        self.assertFalse(observation(summary(schedule)))
+        self.assertEqual(
+            summary(paired(title, cn, pt[:-1] + ["$ 999,99"]))[4:], [100100, 1]
+        )
+        for changed in (
+            pt[:-1] + ["$ 999,09 / $ 0,00"],
+            pt[:-2] + ["Ano 2015", "$ 999,09"],
+            pt + ["Ano 2017"],
+            pt[:-1] + ["$ 9,09,09"],
+            pt[1:],
+        ):
+            self.assertFalse(paired(title, cn, changed))
+        self.assertFalse(paired("第1/2010號法律", cn, pt))
+        self.assertFalse(
+            paired(title, cn, [pt[0].replace("patacas", "dólares"), *pt[1:]])
+        )
+        self.assertEqual(
+            summary([[0, 1, 5, 1, 5], [2020, 3, 2, 3, 3], [2021, 5, 3, 5, 2]])[-1], 2
+        )
+
     def test_tariff_headings_are_not_references(self):
         for cn, pt in [
             ("第十九條：表演", "Artigo19.º — Espectáculos"),

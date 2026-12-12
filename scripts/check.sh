@@ -16,7 +16,9 @@ if [[ "$mode" != --offline ]]; then
   lean --version | grep 'version 4.36.0,'
   if grep -En '(^|[^[:alnum:]_])(sorry|admit|axiom|native_decide)([^[:alnum:]_]|$)' MacauLaw/*.lean ./*.lean; then exit 1; fi
   lake build MacauLaw
-  lake env leanchecker MacauLaw
+  # Replay the aggregate module and its transitive imports in one empty kernel.
+  # Parallel module imports can intermittently crash the checker on macOS.
+  lake env leanchecker --fresh MacauLaw
   if [[ "$mode" == --proofs ]]; then exit 0; fi
   lake build moexport mocheck
   export TEST_LEAN=1

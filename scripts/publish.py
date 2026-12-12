@@ -22,6 +22,7 @@ from catalogue import LIST, ROOT, entries, page, page_overlap
 from harvest import file
 from legacy import align
 import passages
+import instalments
 from parse import document, structure, annex_start
 from rules import rules
 from status import classify, diploma_code, status_table, linked as linked_status
@@ -364,6 +365,13 @@ def run(partial):
                 "id lang via check issue_problem listed_source listed_sha256 observed source_date contents_url contents_sha256",
             )
         )
+        amounts = stack.enter_context(writer(RESULTS / "instalments.tsv.gz", None))
+        balances = stack.enter_context(
+            writer(
+                RESULTS / "balances.tsv.gz",
+                "id parts declared_cn declared_pt sum_cn sum_pt different_rows",
+            )
+        )
         aligned = stack.enter_context(writer(RESULTS / "passages.tsv.gz", None))
         observations = stack.enter_context(writer(RESULTS / "comparisons.tsv.gz", None))
         address_log = stack.enter_context(
@@ -652,7 +660,22 @@ def run(partial):
                                 ", ".join(cn) + " / " + ", ".join(pt),
                             ]
                         )
+                schedule = []
                 if len(sections) == 2:
+                    schedule = instalments.paired(
+                        row["cn"]["title"], bundle["cn"][0], bundle["pt"][0]
+                    )
+                    if schedule:
+                        amounts([key, *[":".join(map(str, line)) for line in schedule]])
+                        values = instalments.summary(schedule)
+                        balances([key, *values])
+                        stats["instalment_pairs"] += 1
+                        stats["instalment_lines"] += values[0]
+                        if discrepancy := instalments.observation(values):
+                            event = [key, "both", 0, "paired_instalment", discrepancy]
+                            finding(event)
+                            leads.append(event)
+                            flags["paired_instalment"] += 1
                     for label, cn, pt in passages.comparable(
                         sections["cn"], sections["pt"]
                     ):
@@ -698,6 +721,7 @@ def run(partial):
                         statuses.get(key),
                         classify(statuses[key][3]) if key in statuses else "unknown",
                         agreed,
+                        schedule,
                     ]
                 )
             payload = gz(texts)

@@ -8,3 +8,4 @@ import MacauLaw.Corrections
 import MacauLaw.Annex
 import MacauLaw.Continuity
 import MacauLaw.MinimumWage
+import MacauLaw.Instalments
