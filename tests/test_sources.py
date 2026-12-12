@@ -134,6 +134,43 @@ class Sources(unittest.TestCase):
         self.assertTrue(error_page(b"<title>503 Service unavailable</title>"))
         self.assertFalse(error_page(b"<title>Boletim Oficial</title><p>403, Error</p>"))
 
+    def test_translated_notice_is_not_a_body(self):
+        from locations import follow
+
+        dest = BASE.replace("despce.asp", "order_cn.asp")
+        row = dict(
+            id="15967",
+            lang="cn",
+            title="聯合批示",
+            issue="《公報》第22期, 第一組, 1998/06/01",
+        )
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch("locations.file", return_value=Path(tmp) / "redirect") as path,
+            patch(
+                "locations.inspect", return_value=("matched", dest, row["title"])
+            ) as inspection,
+            patch("locations.published", return_value="1998-06-01") as date,
+            patch(
+                "locations.other_language", return_value=dest.replace("_cn.asp", ".asp")
+            ) as link,
+            patch("locations.document", return_value=([], [], "no-version")),
+        ):
+            path.return_value.write_bytes(
+                b'<meta http-equiv="Refresh" content="0; URL=order_cn.asp">'
+            )
+            self.assertEqual(follow(BASE, row), dest)
+            self.assertFalse(follow(BASE, dict(row, lang="pt")))
+            self.assertFalse(follow(BASE, dict(row, issue="1998/06/02")))
+            inspection.return_value = ("unconfirmed", dest, "")
+            self.assertFalse(follow(BASE, row))
+            inspection.return_value = ("matched", dest, row["title"])
+            date.return_value = ""
+            self.assertFalse(follow(BASE, row))
+            date.return_value = "1998-06-01"
+            link.return_value = ""
+            self.assertFalse(follow(BASE, row))
+
     def test_immediate_redirect_only(self):
         from harvest import refresh
 

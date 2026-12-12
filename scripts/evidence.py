@@ -621,7 +621,7 @@ def check(use_lean=True, update=False, local=False):
             )
             if local:
                 if r["via"] == "refresh":
-                    assert follow(r["refresh_url"], row) == edition[3]
+                    assert follow(r["refresh_url"], row) == edition[3], k
                 elif r["via"] == "correction-anchor":
                     assert correction_anchor(row, r["listed_source"]) == edition[3]
                 elif r["via"] == "reviewed-judgment":

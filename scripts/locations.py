@@ -8,7 +8,7 @@ from urllib.parse import urldefrag, urljoin
 
 from lxml import html
 
-from fallback import by_abstract, issue_links, save_rows
+from fallback import by_abstract, issue_links, other_language, save_rows
 from harvest import fetch, file, norm, refresh
 from legacy import pdf_url
 from judgments import CASES, reviewed as judgment
@@ -30,6 +30,14 @@ def follow(page, record, download=False):
     if choice != dest:
         return ""
     blocks, _, status = document(dest, lang, [])
+    if status == "no-version" and lang == "cn" and outcome == "matched":
+        # A dated notice that explicitly links to the Portuguese edition is
+        # a valid destination. Its missing translation contributes no text.
+        day = published(dest, lang)
+        other = other_language(urldefrag(dest).url, lang)
+        if day and day.replace("-", "/") in record["issue"] and other:
+            return dest
+        return ""
     if status not in ("html", "encoding") or len(blocks) < 2:
         return ""
     if outcome == "matched":

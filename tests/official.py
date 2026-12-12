@@ -1358,7 +1358,7 @@ def historical_pages():
     from judgments import CASES, reviewed
     from locations import follow
 
-    ids = set(CASES) | {"14122", "14668", "16165", "17210", "17257"}
+    ids = set(CASES) | {"14122", "14668", "15967", "16165", "17210", "17257"}
     entries = {
         (r["id"], r["lang"]): r for r in rows("data/editions.tsv.gz") if r["id"] in ids
     }
@@ -1371,6 +1371,13 @@ def historical_pages():
         (r["id"], r["lang"]): r for r in rows("results/pdf.tsv.gz") if r["id"] in ids
     }
     for lang in ("cn", "pt"):
+        assert entries["15967", lang]["extraction"] == (
+            "no-version" if lang == "cn" else "html"
+        )
+        if lang == "cn":
+            row = entries["15967", lang]
+            assert follow(checks["15967", lang]["refresh_url"], row) == row["source"]
+            assert document(row["source"], lang, []) == ([], [], "no-version")
         assert entries["14122", lang]["extraction"] == "pdf-notice"
         assert entries["14668", lang]["extraction"] == (
             "no-version" if lang == "cn" else "html"
