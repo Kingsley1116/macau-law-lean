@@ -271,10 +271,10 @@ PT = re.compile(
     re.I,
 )
 INLINE_CN = re.compile(
-    rf"^第({numerals})(?:(?:[-－]|——)([A-Za-z]+))?條(?:\s+|[：:]\s*)(?=\S)"
+    rf"^第({numerals})(?:(?:[-－]|——)([A-Za-z]+))?條(?:\s+|[：:]\s*|——\s*|(?=（[^（）]{{1,46}}）$))(?=\S)"
 )
 INLINE_PT = re.compile(
-    r"^Artigo\s*(\d+)\.[º°](?:\s*[-–]\s*([A-Z])(?=\s+—))?\s+(?:—\s*)?(?=[A-ZÀ-ÖØ-Þ])"
+    r"^(?:Artigo|Art\.)\s*(\d+)\.[º°](?:\s*[-–]\s*([A-Z])(?=\s+—))?\s+(?:(?:—|-)\s*)?(?=[A-ZÀ-ÖØ-Þ]|\d+\.\s|§)"
 )
 PARAGRAPH = re.compile(rf"^(?:([{zhdigits}]+)(?:、|[.．]\s)|(\d+)\.\s)")
 ITEM = re.compile(rf"^(?:[（(]([{zhdigits}\d]+)[）)]|([a-z]|\d+)\)\s)")
@@ -283,7 +283,7 @@ ANNEX = re.compile(
 )
 
 
-FOOTNOTES = re.compile(r"\s*\*+(?:\s*[,，]\s*\*+)*$")
+FOOTNOTES = re.compile(r"\s*(?:\*+(?:\s*[,，]\s*\*+)*|\(\*+\)|（\*+）)$")
 LETTER_SEP = re.compile(r"\s*[-－–]\s*(?=[a-z])", re.I)
 
 
@@ -291,7 +291,7 @@ def heading(t):
     # A small number of Civil Code headings begin with a control byte.
     # The unmodified block and the source file remain in the evidence.
     t = t.lstrip("\x04")
-    if len(t) <= 60 and t.startswith(("第", "Artigo", "ARTIGO", "artigo")):
+    if len(t) <= 60 and t.startswith(("第", "Artigo", "ARTIGO", "artigo", "Art.")):
         # Check a complete heading before an inline title. Otherwise the
         # space in "第六百五十二條 - A" makes this look like another 652.
         short = FOOTNOTES.sub("", t) if "*" in t else t
@@ -302,6 +302,8 @@ def heading(t):
             if HEADING.fullmatch(joined.lower()) or PT.fullmatch(joined):
                 short = joined
         t = short
+        if m := re.fullmatch(r"Art\.\s*(\d+)\.[º°]", t):
+            return "A", str(int(m[1]))
     if m := INLINE_CN.match(t):
         return "A", str(number(m[1])) + ("-" + m[2].upper() if m[2] else "")
     if m := INLINE_PT.match(t):
@@ -366,23 +368,27 @@ def quotations(blocks):
         depth = max(0, depth + t.count(opening) - t.count(closing))
 
 
-GROUP_CN = re.compile(rf"第({numerals})條至第({numerals})條\*+")
-GROUP_PT = re.compile(r"Artigo (\d+)\.?[º°] a Artigo (\d+)\.?[º°]\*+", re.I)
+GROUP_CN = re.compile(rf"第({numerals})條([至及])第({numerals})條\**")
+GROUP_PT = re.compile(r"Artigo (\d+)\.?[º°] ([ae]) Artigo (\d+)\.?[º°]\**", re.I)
 
 
 def range_note(text, following):
     """A range of repealed articles in a consolidation is one heading."""
-    if len(text) > 64 or not text.endswith("*"):
+    if len(text) > 64 or not following.startswith("*"):
         return ""
     if m := GROUP_CN.fullmatch(text):
-        if not following.startswith("* 已廢止"):
+        if not re.match(r"^\*\s*已廢止", following):
             return ""
     elif m := GROUP_PT.fullmatch(text):
-        if not re.match(r"^\* Revogad[oa]s?\b", following, re.I):
+        if not re.match(r"^\*\s*Revogad[oa]s?\b", following, re.I):
             return ""
     else:
         return ""
-    a, b = number(m[1]), number(m[2])
+    a, b = number(m[1]), number(m[3])
+    # "And" names just the two endpoints. It covers a closed interval
+    # only if the two consecutive numbers leave no intermediate articles.
+    if m[2].lower() in ("及", "e") and b != a + 1:
+        return ""
     return f"{a}..{b}" if 0 < a < b else ""
 
 

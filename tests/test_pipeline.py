@@ -136,6 +136,34 @@ class Data(unittest.TestCase):
             )
         self.assertFalse(structure(["第五條至第二條*", "* 已廢止"]))
 
+    def test_historical_heading_and_footnote_forms(self):
+        for lang, head in [
+            ("cn", "第五條(*)"),
+            ("cn", "第五條（*）"),
+            ("cn", "第五條（購買書籍和學習用具的津貼）"),
+            ("pt", "Art. 5.º *"),
+            ("pt", "Art. 5.º - 1. O curso"),
+            ("cn", "第五條——一、課程"),
+        ]:
+            self.assertEqual(heading(head), ("A", "5"))
+            self.assertFalse(metrics([head], lang, structure([head]), [])[1])
+        for text in ("第五條（a）項所指", "Art. 5.º do tratado", "第三條的一部分"):
+            self.assertIsNone(heading(text))
+        blocks = ["第七條——不影響本法第五條。", "根本法第二十條"]
+        self.assertEqual(
+            metrics(blocks, "cn", structure(blocks), [])[1],
+            [(1, "5", "self"), (2, "20", "mention")],
+        )
+
+    def test_two_consecutive_repeal_numbers(self):
+        for text, note, skip in [
+            ("第六條及第七條*", "* 已廢止", "第六條及第九條*"),
+            ("Artigo 6.º e Artigo 7.º", "* Revogado", "Artigo 6.º e Artigo 9.º"),
+        ]:
+            self.assertEqual(structure([text, note]), [("R", "6..7", 0, 1)])
+            self.assertFalse(structure([skip, note]))
+            self.assertFalse(structure([text, "* Alterado"]))
+
     def test_inline_articles_and_quoted_scope(self):
         blocks = [
             "第一條 標題",

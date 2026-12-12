@@ -235,7 +235,7 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
                     else "external"
                 )
             elif lang == "cn" and re.search(
-                r"(?<!基)本(?:法[律令典]?|行政法規|規章)$", t[: m.start()]
+                r"(?<![基根])本(?:法[律令典]?|行政法規|規章)$", t[: m.start()]
             ):
                 scope = "self"
             elif lang == "pt" and re.match(
