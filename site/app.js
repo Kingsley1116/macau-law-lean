@@ -21,7 +21,7 @@ const t = (cn, por) => (pt ? por : cn);
 const page = (title, body, back = "home") =>
   `<div class="frame section stack"><a class="crumb" href="#${back}">← ${t("法例目錄", "Catálogo")}</a><h1>${title}</h1>${body}</div>`;
 const anchor = (url, txt) =>
-  /^https:\/\/(?:www\.|images\.)?bo\.dsaj\.gov\.mo\//i.test(url)
+  /^https:\/\/(?:www\.|images\.|search\.)?bo\.dsaj\.gov\.mo\//i.test(url)
     ? `<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${txt} ↗</a>`
     : "";
 const opt = (k, v, sel) =>
@@ -343,6 +343,7 @@ async function law(k, params) {
   main.innerHTML = page(
     e(docTitle(k)),
     `<p class="note">${t("按公布版本展示，未確認現行效力。表格、附件和修訂請以公報為準。", "Versão publicada, sem certificação de vigência. Confirme quadros, anexos e alterações no Boletim Oficial.")}</p>
+    <div class="panel">${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + e(r[4][3]) + " · " + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
     <div class="columns">${(pt ? panes.reverse() : panes).join("")}</div><p class="muted">${t("目錄編號", "Registo")} · ${e(k)}</p>`,
     e(lastSearch),
   );
@@ -466,6 +467,7 @@ function lab() {
 const labels = {
   link: ["文字與連結", "Texto e ligação"],
   "basic-absent": ["基本法條號", "Artigo da Lei Básica"],
+  historical: ["失效或廢止標記", "Referência histórica"],
   inactive: ["廢止標記", "Marca de revogação"],
   absent: ["同法查找", "Remissão interna"],
   cycle: ["定義互引", "Definições recíprocas"],
@@ -479,11 +481,35 @@ const labels = {
 function research() {
   const studies = [
     [
+      "basic/c10",
+      t("人數增加，比例下降", "Mais assinaturas, menor proporção"),
+      t(
+        "附件一原文的 50／300，改為 2012 年修正案的 66／400。每名委員只提名一人，兩個版本按人數計都最多容納六組達標提名。",
+        "O mínimo passou de 50 em 300 para 66 em 400 na alteração de 2012. Com uma única nomeação por membro, há um máximo aritmético de seis candidaturas em ambos os textos.",
+      ),
+    ],
+    [
+      "basic/c11",
+      t("剛好 17 人出席", "Exactamente 17 presentes"),
+      t(
+        "按附件二修正案的 33 席計，剛達法定人數時，少一票便未達一般通過門檻。",
+        "Para os 33 lugares da alteração ao Anexo II, no quórum mínimo são precisos todos os 17 votos favoráveis.",
+      ),
+    ],
+    [
+      "basic/81",
+      t("第五次缺席就自動失去資格？", "Perda automática do mandato?"),
+      t(
+        "第 81 條第（三）項的次數只是部分條件，還要考慮主席同意、合理解釋及立法會決定。",
+        "O número de faltas não basta. Importam a anuência do presidente, a justificação e a decisão da Assembleia.",
+      ),
+    ],
+    [
       "basic/77",
       t("一半出席，全票仍不足？", "Unanimidade sem maioria?"),
       t(
-        "32 人中 16 人出席，全體出席者贊成仍未超過全體議員的一半。",
-        "Com 16 de 32 deputados presentes, 16 votos não excedem metade do total.",
+        "假設共有 32 人，16 人出席，全體出席者贊成仍未超過全體議員的一半。",
+        "Num exemplo hipotético com 16 de 32 deputados presentes, 16 votos não excedem metade do total.",
       ),
     ],
     [

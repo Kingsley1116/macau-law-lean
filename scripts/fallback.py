@@ -56,6 +56,7 @@ def repair(watch=False):
                             tmp = p.with_suffix(".repair")
                             tmp.write_text(json.dumps(rows, ensure_ascii=False))
                             tmp.replace(p)
+                            (Path(".cache/status") / p.name).unlink(missing_ok=True)
                             (Path(".cache/pdf") / p.name).unlink(missing_ok=True)
                         break
                     except requests.RequestException as e:

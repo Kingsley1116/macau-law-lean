@@ -52,6 +52,15 @@ def clean(url):
 
 def safe(url):
     p = urlsplit(url)
+    if p.netloc == "search.bo.dsaj.gov.mo":
+        return bool(
+            p.scheme == "https"
+            and re.fullmatch(
+                r"/(zh|pt)-mo/legismac/type/[A-Za-z0-9_-]+/number/[A-Za-z0-9/._-]+",
+                p.path,
+            )
+            and ".." not in p.path
+        )
     return (
         p.scheme == "https"
         and p.netloc in ("bo.dsaj.gov.mo", "images.bo.dsaj.gov.mo")

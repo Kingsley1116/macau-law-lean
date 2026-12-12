@@ -5,3 +5,5 @@ import MacauLaw.Provisions
 import MacauLaw.References
 import MacauLaw.Definitions
 import MacauLaw.Corrections
+import MacauLaw.Annex
+import MacauLaw.Continuity

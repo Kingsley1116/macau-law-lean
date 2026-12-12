@@ -68,6 +68,21 @@ def check(use_lean=True, update=False):
         len(docs) == stats["unique_documents"]
         and sum(docs.values()) == stats["unique_bytes"]
     )
+    status = Counter()
+    status_sha = set()
+    for r in rows(RESULTS / "status.tsv.gz"):
+        key = r["id"]
+        assert key in index
+        status["status_" + r["group"]] += 1
+        if r["source"]:
+            status_sha.add(r["sha256"])
+            assert index[key][4] == [
+                r[x] for x in ("source", "title", "publication", "label")
+            ]
+        else:
+            assert not index[key][4]
+    assert status.total() == stats["catalogue_records"]
+    assert all(stats[x] == n for x, n in status.items())
     source = RESULTS / "trees.tsv.gz"
     tree_counts = [0, 0, 0]
     for key, lang, state, n, sha, *nodes in rows(source, False):
@@ -116,6 +131,9 @@ def check(use_lean=True, update=False):
                 assert re.fullmatch("[a-f0-9]{64}", r["module_sha256"])
                 hashed[r["sha256"]] = int(r["bytes"])
         assert docs.items() <= hashed.items()
+        assert status_sha <= hashed.keys()
+        for r in rows(RESULTS / "indexes.tsv.gz"):
+            assert r["path"] in names and hashed[r["sha256"]] == int(r["bytes"])
         for pdf in rows(RESULTS / "pdf.tsv.gz"):
             if pdf["sha256"] != "-":
                 assert hashed[pdf["sha256"]] == int(pdf["bytes"])

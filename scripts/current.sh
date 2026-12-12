@@ -28,14 +28,14 @@ python -c 'import requests, lxml.html' 2>/dev/null || python -m pip install -r r
 if [[ ! -x .cache/lean/bin/lake ]]; then scripts/bootstrap-lean.sh; fi
 lake build
 if [[ -n "$from" ]]; then
-  for d in list resolved files pdf; do
+  for d in list resolved files pdf status; do
     test -d "$from/$d" || { echo "missing $from/$d"; exit 2; }
   done
 fi
 if [[ "$refresh" == yes || -n "$from" ]]; then
   backup=".cache/snapshots/$(date -u +%Y%m%dT%H%M%SZ)"
   mkdir -p "$backup"
-  for d in list resolved files pdf; do
+  for d in list resolved files pdf status; do
     if [[ -d .cache/$d ]]; then mv ".cache/$d" "$backup/"; fi
     if [[ -n "$from" ]]; then cp -R "$from/$d" .cache/; fi
   done
@@ -45,6 +45,7 @@ if [[ -z "$from" ]]; then
   python scripts/harvest.py
   python scripts/fallback.py
   python scripts/pdf_sources.py
+  python scripts/status.py
 fi
 if [[ -e results/roundtrip.tsv ]]; then mv results/roundtrip.tsv .cache/previous-roundtrip.tsv; fi
 if [[ "$mode" == roundtrip ]]; then python scripts/roundtrip.py $again; fi

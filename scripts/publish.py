@@ -14,10 +14,11 @@ from urllib.parse import urldefrag
 
 from analysis import compare, metrics
 from basic import BASIC, extract
-from catalogue import LIST, entries, page
+from catalogue import LIST, ROOT, entries, page
 from harvest import file
 from parse import document, structure
 from rules import rules
+from status import classify, diploma_code, status_table
 
 RESULTS = Path("results")
 SITE = Path("site")
@@ -150,6 +151,39 @@ def run(partial):
     pairs, boundaries, counts = collect(partial)
     stats = Counter()
     flags = Counter()
+    with writer(RESULTS / "indexes.tsv.gz", "role url path bytes sha256") as output:
+        for part in sorted(LIST.glob("[cp]*[0-9]")):
+            url = f"{ROOT}/{part.name[:2]}/legis/list/a/?p={part.name[2:]}"
+            output(["list", url, part, part.stat().st_size, sha(part.read_bytes())])
+        for u in sorted(
+            {r["url"] for row in pairs.values() for r in row.values() if r["url"]}
+        ):
+            p = file(u)
+            if p.exists():
+                output(["issue", u, p, p.stat().st_size, sha(p.read_bytes())])
+    statuses = status_table(pairs)
+    linked = {}
+    with writer(
+        RESULTS / "status.tsv.gz", "id group source title publication label sha256"
+    ) as output:
+        for key in sorted(pairs):
+            u, title, date, label = statuses.get(key, [""] * 4)
+            code = diploma_code(u)
+            group = classify(label)
+            stats["status_" + group] += 1
+            if code:
+                linked[code] = (key, group) if code not in linked else None
+            output(
+                [
+                    key,
+                    group,
+                    u,
+                    title,
+                    date,
+                    label,
+                    sha(file(u).read_bytes()) if u else "-",
+                ]
+            )
     pdfs = {}
     pdf_files = {}
     with writer(RESULTS / "pdf.tsv.gz", "id lang url bytes sha256") as output:
@@ -288,12 +322,24 @@ def run(partial):
                         refs([key, lang, pos, scope, target])
                     for pos, scope, target in explicit:
                         refs([key, lang, pos, scope, target])
+                        if scope == "D" and linked.get(target):
+                            dest, group = linked[target]
+                            stats["resolved_links"] += 1
+                            if group in ("ceased", "repealed"):
+                                issues.append(("historical", pos, f"{target} → {dest}"))
                     for kind, pos, obs in issues:
                         finding([key, lang, pos, kind, obs])
                         flags[kind] += 1
                         if (
                             kind
-                            in ("link", "basic-absent", "inactive", "cycle", "absent")
+                            in (
+                                "link",
+                                "basic-absent",
+                                "inactive",
+                                "cycle",
+                                "absent",
+                                "historical",
+                            )
                             and flags[kind] <= 40
                         ):
                             leads.append([key, lang, pos, kind, obs])
@@ -338,7 +384,7 @@ def run(partial):
                         pdfs.get((key, lang), ""),
                     ]
 
-                cat.append([key, entry("cn"), entry("pt"), batch])
+                cat.append([key, entry("cn"), entry("pt"), batch, statuses.get(key)])
             (LOCAL / f"{batch}.js").write_text(
                 f'window.receive({batch},"{gz(texts)}");\n'
             )
