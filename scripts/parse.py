@@ -102,13 +102,19 @@ NOTICE = re.compile(r"/avisosoficiais(?:_cn)?\.asp$", re.I)
 NAMED = re.compile(r"""<h3\b[^>]*>\s*(?=<a\b[^>]*?\b(?:name|id)\s*=)""", re.I)
 
 
-def notice_section(s, anchors, frag, boundaries):
+EXTRACT_PAGE = re.compile(r"/extractos(?:_cn)?\.asp$", re.I)
+EXTRACT_MARKER = re.compile(
+    r"<(?:h3|p)\b[^>]*>[^<>]*?(?=<a\b[^>]*?\b(?:name|id)\s*=)", re.I
+)
+
+
+def notice_section(s, anchors, frag, boundaries, markers=NAMED):
     """Keep a named agency or dispatch separate from the next Gazette notice."""
     places = anchors.get(unquote(frag), [])
     if len(places) != 1:
         return extract_section(s, anchors, frag, boundaries)
     pos = places[0]
-    starts = {m.end(): m.start() for m in NAMED.finditer(s)}
+    starts = {m.end(): m.start() for m in markers.finditer(s)}
     if pos not in starts:
         return extract_section(s, anchors, frag, boundaries)
     section, problem = extract_section(s, anchors, frag, boundaries)
@@ -164,8 +170,11 @@ def document(url, lang, boundaries):
         lines = [tidy(t) for t in s.splitlines() if t.strip()]
         return lines, [], "pdf" if lines else "no-text"
     if frag:
-        section = notice_section if NOTICE.search(base) else extract_section
-        s, problem = section(s, anchors, frag, boundaries)
+        if EXTRACT_PAGE.search(base):
+            s, problem = notice_section(s, anchors, frag, boundaries, EXTRACT_MARKER)
+        else:
+            section = notice_section if NOTICE.search(base) else extract_section
+            s, problem = section(s, anchors, frag, boundaries)
         if problem:
             return [], [], problem
     s = (

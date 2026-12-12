@@ -539,6 +539,27 @@ def issue_originals():
             assert printed.count(number) >= 2
 
 
+def extract_boundaries():
+    from locations import correction_anchor
+
+    snippets = [r for r in rows("data/editions.tsv.gz") if "/extractos" in r["source"]]
+    for r in snippets:
+        lang = r["lang"]
+        blocks, _, state = document(r["source"], lang, [])
+        assert state == "html" and blocks
+        if r["id"] == "20752":
+            # An adjacent legislative service mentioned unrelated articles.
+            assert "50/2002" in " ".join(blocks) and len(blocks) <= 12
+            assert "第二十二條第八條" not in " ".join(blocks)
+        if r["id"] in ("19113", "19719"):
+            mark = "gce2" if r["id"] == "19113" else "gce1"
+            assert r["source"].endswith("#" + mark)
+            if lang == "pt" or r["id"] == "19113":
+                base = r["source"].split("#")[0] + "#gce"
+                assert correction_anchor(r, base) == r["source"]
+                assert not correction_anchor(dict(r, summary="999/2000"), base)
+
+
 def issue_counterparts():
     from counterparts import recover, listed
 
@@ -678,6 +699,7 @@ if __name__ == "__main__":
     grouped_articles()
     procedure()
     historical_pages()
+    extract_boundaries()
     issue_counterparts()
     locations_check()
     issue_originals()

@@ -272,6 +272,22 @@ class Data(unittest.TestCase):
                         "html",
                     )
 
+    def test_inline_extract_has_its_own_context_and_stop(self):
+        raw = (
+            '<h3><a name="a">Section</a></h3><p>Lead</p>'
+            '<p>Por <a name="a1">despacho</a> um.</p><p>Details</p>'
+            '<p><a name="a2">Outro</a></p>'
+            '<h3><a name="b">Next office</a></h3><p>Other record</p>'
+        )
+        anchors = {k: [raw.index(f'<a name="{k}"')] for k in ("a", "a1", "a2", "b")}
+        base = "https://bo.dsaj.gov.mo/bo/ii/2002/32/extractos.asp#"
+        with patch("parse.source", return_value=(raw, anchors)):
+            self.assertEqual(
+                document(base + "a1", "pt", [])[0], ["Por despacho um.", "Details"]
+            )
+            self.assertEqual(document(base + "a", "pt", [])[0], ["Section", "Lead"])
+            self.assertEqual(document(base + "a2", "pt", [])[0], ["Outro"])
+
     def test_links(self):
         lines = ["第一條", "本法律第二條。", "第四條"]
         edges = [

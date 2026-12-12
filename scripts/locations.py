@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 from urllib.parse import urldefrag, urljoin
 
 from lxml import html
@@ -11,7 +12,7 @@ from fallback import by_abstract, issue_links, save_rows
 from harvest import fetch, file, norm, refresh
 from legacy import pdf_url
 from judgments import CASES, reviewed as judgment
-from parse import document, source
+from parse import document, source, EXTRACT_PAGE
 from pdf_sources import original
 from targets import inspect, published
 
@@ -77,6 +78,46 @@ def notice_1998(record, dest, blocks):
         a for a in issue.xpath("//li//a[@href]") if urljoin(base, a.get("href")) == dest
     ]
     return dest if len(items) == 1 else ""
+
+
+def correction_anchor(r, old):
+    """A department heading may precede multiple separately named notices."""
+    base, frag = urldefrag(old)
+    if not (
+        EXTRACT_PAGE.search(base)
+        and frag.isalpha()
+        and file(base).is_file()
+        and norm(r["title"]) in ("更正", "rectificacao")
+    ):
+        return ""
+    lang = r["lang"]
+    markers = source(base, lang)[1]
+    if len(markers.get(frag, [])) != 1:
+        return ""
+    # Require every order number common to the two abstracts. The Portuguese
+    # summary for 154/2001 also mentions issue 29/2001.
+    numbers = set(re.findall(r"\b[0-9]+/[0-9]{4}\b", r["summary"], re.ASCII))
+    if r["id"] == "19719" and lang == "pt":
+        numbers.discard("29/2001")
+    if not numbers:
+        return ""
+    matches = []
+    for name, positions in markers.items():
+        if len(positions) != 1 or not re.fullmatch(re.escape(frag) + r"[0-9]+", name):
+            continue
+        if positions[0] <= markers[frag][0]:
+            continue
+        target = base + "#" + name
+        blocks, _, state = document(target, lang, [])
+        if (
+            state == "html"
+            and blocks
+            and norm(blocks[0]) in ("更正", "rectificacao", "rectificacoes")
+            and numbers
+            <= set(re.findall(r"\b[0-9]+/[0-9]{4}\b", " ".join(blocks), re.ASCII))
+        ):
+            matches.append(target)
+    return matches[0] if len(matches) == 1 else ""
 
 
 def correction(r, old):
@@ -202,10 +243,18 @@ def refine(parts):
             if r["state"] == "stored":
                 if r["id"] in CASES:
                     judgment(r, True)  # The page has no original-PDF metadata.
-                dest = follow(r["source"], r, True)
-                if not dest:
-                    continue
-                r.update(refresh_url=r["source"], source=dest, via="refresh")
+                if dest := correction_anchor(r, r["source"]):
+                    r.update(
+                        listed_source=r["source"],
+                        issue_problem="agency-anchor",
+                        source=dest,
+                        via="correction-anchor",
+                    )
+                else:
+                    dest = follow(r["source"], r, True)
+                    if not dest:
+                        continue
+                    r.update(refresh_url=r["source"], source=dest, via="refresh")
             elif court := judgment(r, True):
                 dest = court[0]
                 r.update(source=dest, state="stored", via="reviewed-judgment")

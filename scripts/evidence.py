@@ -35,6 +35,7 @@ from locations import (
     extract_scan,
     correction,
     cross_series,
+    correction_anchor,
     follow,
 )
 
@@ -521,6 +522,7 @@ def check(use_lean=True, update=False, local=False):
             "reviewed-series",
             "reviewed-notice",
             "reviewed-judgment",
+            "correction-anchor",
         ):
             assert edition[3] and edition[4] == "stored"
             row = dict(
@@ -534,6 +536,8 @@ def check(use_lean=True, update=False, local=False):
             if local:
                 if r["via"] == "refresh":
                     assert follow(r["refresh_url"], row) == edition[3]
+                elif r["via"] == "correction-anchor":
+                    assert correction_anchor(row, r["listed_source"]) == edition[3]
                 elif r["via"] == "reviewed-judgment":
                     assert judgment(row) == (edition[3], edition[6])
                 elif r["via"] == "reviewed-series":
