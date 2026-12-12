@@ -1,0 +1,14 @@
+name = "MacauLaw"
+version = "0.1.0"
+defaultTargets = ["MacauLaw", "moexport", "mocheck"]
+
+[[lean_lib]]
+name = "MacauLaw"
+
+[[lean_exe]]
+name = "moexport"
+root = "Export"
+
+[[lean_exe]]
+name = "mocheck"
+root = "CheckProvisions"
