@@ -357,6 +357,14 @@ class Sources(unittest.TestCase):
                 norm(name), pdf_index(BASE, s.replace("</a><b>", "</a></li><li><b>"))
             )
 
+    def test_full_stop_after_the_bold_serial(self):
+        title = "Despacho n.º 202/GM/89"
+        row = f'<li><b><a href="{PDF}"><img></a>{title}</b>. respeitante ao pedido, em Coloane.</li>'
+        self.assertEqual(pdf_index(BASE, row), {norm(title): {PDF}})
+        self.assertNotIn(
+            norm(title), pdf_index(BASE, row.replace(". respeitante", ".1 respeitante"))
+        )
+
     def test_title_does_not_stop_in_the_middle_of_a_printed_year(self):
         row = f'<li><a href="{PDF}"><img></a><b>Despacho n.º 6/SAAEJ/9</b>5, que subdelega...</li>'
         self.assertEqual(pdf_index(BASE, row), {norm("Despacho n.º 6/SAAEJ/95"): {PDF}})

@@ -45,7 +45,9 @@ def pdf_index(base, s):
             if first:
                 prefix = short_title(first[0].text_content())
                 # The last digit can fall outside the bold tag (6/SAAEJ/95).
-                if name.startswith(prefix + " ") and PRINTED_TITLE.fullmatch(prefix):
+                if name.startswith(
+                    (prefix + " ", prefix + ". ")
+                ) and PRINTED_TITLE.fullmatch(prefix):
                     name = prefix
             if name and re.search(r"\d", name) and len(name) < 160:
                 targets[norm(name)].add(url)
