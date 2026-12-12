@@ -1,0 +1,604 @@
+[
+  {
+    "id": 1,
+    "slug": "nominations",
+    "category": "rules",
+    "title": [
+      "提名特首要多16名選委，比例卻下降",
+      "Mais 16 apoios para propor um candidato a Chefe do Executivo"
+    ],
+    "summary": [
+      "提名一名行政長官候選人，原本至少要300名選委中的50人支持。2012年修正案改為400人中的66人，比例稍降。按人數計，兩個版本都最多可提名六人。",
+      "Em 2012, o mínimo para propor um candidato passou de 50 em 300 membros da Comissão Eleitoral para 66 em 400. A proporção desceu ligeiramente. Nos dois casos, os apoios chegam para seis candidatos, no máximo."
+    ],
+    "body": [
+      [
+        "按《基本法》附件一原文第二條和第四條，提名一人剛好需要六分之一的選委。若沿用這個比例，選委增至400人後，就要湊夠67人。修正案第二條明定，66人已達標。",
+        "Pelos pontos 2 e 4 do texto original do Anexo I da Lei Básica, o mínimo correspondia exactamente a um sexto da Comissão Eleitoral. Com 400 membros, manter essa proporção exigiria 67 proponentes. Pelo ponto 2 da revisão, bastam 66."
+      ],
+      [
+        "每名選委只可提名一人。六組各50人，剛好用盡原來的300個名額。修訂後，六組各66人，還有4名選委可以提名，仍湊不夠第七組。",
+        "Cada membro só pode propor um candidato. Seis grupos de 50 esgotavam os 300 membros da comissão original. Com seis grupos de 66, sobram quatro membros, insuficientes para propor um sétimo candidato."
+      ]
+    ],
+    "limit": [
+      "這個上限假設每項提名都有效，提名人沒有重複。候選人是否符合其他資格，須另行核實。",
+      "O cálculo pressupõe propostas válidas e proponentes distintos. Não avalia os restantes requisitos de elegibilidade dos candidatos."
+    ],
+    "sources": [
+      {
+        "label": [
+          "《基本法》附件一原文第二、四條",
+          "Lei Básica, Anexo I, texto original, pontos 2 e 4"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/1999/leibasicacn/default.asp#an1",
+        "doc": "BL",
+        "target": "an1"
+      },
+      {
+        "label": [
+          "2012年《基本法》附件一修正案第一、二條",
+          "Lei Básica, revisão do Anexo I de 2012, pontos 1 e 2"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/1999/leibasicapt/default.asp#c10",
+        "doc": "BL",
+        "target": "c10"
+      }
+    ],
+    "lean": [
+      "Annex.lean"
+    ]
+  },
+  {
+    "id": 2,
+    "slug": "seventeen-votes",
+    "category": "rules",
+    "title": [
+      "立法會僅17人出席，一般議案須全票通過",
+      "Com só 17 deputados presentes, a maioria exige os 17 votos"
+    ],
+    "summary": [
+      "立法會33席中有17人出席，便達開會的法定人數。若這17人表決時有16人贊成、1人棄權，離一般議案通過所需的票數仍差一票。",
+      "Numa Assembleia Legislativa de 33 deputados, 17 chegam para abrir a sessão. Se só esses 17 estiverem presentes, 16 votos a favor e uma abstenção ficam um voto aquém da maioria exigida em regra."
+    ],
+    "body": [
+      [
+        "《基本法》第七十七條兩次以全體議員為準。開會要至少一半人出席，一般表決要超過一半人贊成。附件二修正案列出直選14席、間選12席、委任7席，合共33席。",
+        "O artigo 77.º da Lei Básica toma por referência todos os deputados. Para reunir, basta metade. Para aprovar, em regra, é preciso mais de metade a favor. O Anexo II revisto prevê 14 eleitos por sufrágio directo, 12 por sufrágio indirecto e 7 nomeados."
+      ],
+      [
+        "行政長官把法案發回立法會重議時，第五十一條要求至少全體議員三分之二贊成，才能再次通過原案。即使33人全到，也要有22票贊成。",
+        "Se o Chefe do Executivo devolver um projecto de lei para nova apreciação, o artigo 51.º exige dois terços de todos os deputados para confirmar o texto original. Mesmo com os 33 presentes, são precisos 22 votos favoráveis."
+      ]
+    ],
+    "limit": [
+      "試算假設33席均有人出任，出席及表決均有效，沒有處理議席出缺時如何計算總人數。",
+      "O exemplo pressupõe 33 lugares preenchidos, presenças e votos válidos. Fica em aberto como contar os lugares vagos."
+    ],
+    "sources": [
+      {
+        "label": [
+          "《基本法》第七十七條，開會及表決人數",
+          "Lei Básica, artigo 77.º, quórum e maioria"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/1999/leibasicacn/default.asp#a77",
+        "doc": "BL",
+        "target": "a77"
+      },
+      {
+        "label": [
+          "《基本法》第五十一條，發回重議",
+          "Lei Básica, artigo 51.º, nova apreciação"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/1999/leibasicapt/default.asp#a51",
+        "doc": "BL",
+        "target": "a51"
+      },
+      {
+        "label": [
+          "《基本法》附件二修正案，立法會33席",
+          "Lei Básica, revisão do Anexo II, os 33 lugares"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/1999/leibasicacn/default.asp#c11",
+        "doc": "BL",
+        "target": "c11"
+      }
+    ],
+    "lean": [
+      "Constitution.lean",
+      "Annex.lean"
+    ]
+  },
+  {
+    "id": 3,
+    "slug": "two-citations",
+    "category": "languages",
+    "title": [
+      "同引《基本法》兩條，中葡網頁各連一條",
+      "Os mesmos dois artigos, uma ligação diferente em cada língua"
+    ],
+    "summary": [
+      "關於公共實體如何配合議員工作的條文，中葡文本都引《基本法》第50條和第64條。中文網頁只可點進第50條，葡文網頁只可點進第64條。",
+      "Na norma sobre a cooperação das entidades públicas com os deputados, ambas as versões citam os artigos 50.º e 64.º da Lei Básica. Em chinês, só o primeiro tem ligação. Em português, só o segundo."
+    ],
+    "body": [
+      [
+        "第7/2025號法律重新公布第3/2000號法律《立法會立法屆及議員章程》。在重公布文本第三十二條第一款，兩種文字連項號也相同，依次是第五十條第（十五）項和第六十四條第（六）項。",
+        "A Lei n.º 7/2025 republicou a Lei n.º 3/2000, sobre a legislatura e o estatuto dos deputados. No n.º 1 do artigo 32.º do texto republicado, as duas versões citam a alínea 15) do artigo 50.º e a alínea 6) do artigo 64.º, por esta ordem."
+      ],
+      [
+        "前一項涉及官員向立法會作證和提供證據，後一項涉及政府委派官員列席會議。只跟着連結讀，每種語文都會漏看其中一項。",
+        "A primeira trata da prestação de depoimentos e da apresentação de provas perante a Assembleia. A segunda trata da designação de funcionários para assistir às sessões. Quem seguir apenas a ligação perde uma das duas referências."
+      ]
+    ],
+    "limit": [
+      "這次只比對第三十二條第一款。整份章程還有其他地方引用《基本法》，須逐處核對。",
+      "A comparação abrange o n.º 1 do artigo 32.º. As outras remissões para a Lei Básica ao longo do diploma exigem uma verificação própria."
+    ],
+    "sources": [
+      {
+        "label": [
+          "第7/2025號法律重公布的第三十二條（中文）",
+          "Lei n.º 7/2025, artigo 32.º do texto republicado em chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2025/28/lei07_cn.asp",
+        "doc": "45888"
+      },
+      {
+        "label": [
+          "第7/2025號法律重公布的第三十二條（葡文）",
+          "Lei n.º 7/2025, artigo 32.º do texto republicado em português"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2025/28/lei07.asp",
+        "doc": "45888"
+      }
+    ],
+    "lean": []
+  },
+  {
+    "id": 4,
+    "slug": "article-130",
+    "category": "references",
+    "title": [
+      "餐飲法只有50條，第130條從何而來？",
+      "Como aparece um artigo 130.º numa lei com apenas 50 artigos?"
+    ],
+    "summary": [
+      "第5/2026號法律《餐飲及相關場所業務法》寫到第50條就結束。第46條裏的第124條和第130條，都屬於另一部規管酒店業場所的法律。",
+      "A Lei n.º 5/2026, sobre a restauração e bebidas, termina no artigo 50.º. Os artigos 124.º e 130.º que aparecem dentro do artigo 46.º pertencem à lei dos estabelecimentos hoteleiros."
+    ],
+    "body": [
+      [
+        "第四十六條的標題已點明要修改第8/2021號法律《酒店業場所業務法》。中葡文本都用引號標出兩條的修訂內容。引號一合上，下一條就是第四十七條。",
+        "O título do artigo 46.º identifica a Lei n.º 8/2021, que regula os estabelecimentos hoteleiros. Em ambas as línguas, a nova redacção dos dois artigos vem entre aspas. Logo a seguir às aspas surge o artigo 47.º."
+      ],
+      [
+        "引文中的第一百三十條提到「本法律」第一百二十四條第二款。往上找，第二款只印了省略號。要讀這一款的內容，便要翻到第8/2021號法律相應的版本。",
+        "O artigo 130.º remete para o n.º 2 do artigo 124.º «da presente lei». Umas linhas acima, esse número aparece apenas com reticências. Para o ler, é preciso consultar a versão correspondente da Lei n.º 8/2021."
+      ]
+    ],
+    "limit": [
+      "這次只追查第一百三十條所列其中一項例外的出處，沒有判斷哪些場所適用這項例外。",
+      "A verificação identifica a origem de uma das excepções do artigo 130.º. Não determina a que estabelecimentos se aplica."
+    ],
+    "sources": [
+      {
+        "label": [
+          "第5/2026號法律第四十六條（中文）",
+          "Lei n.º 5/2026, artigo 46.º em chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2026/13/lei05_cn.asp",
+        "doc": "46531"
+      },
+      {
+        "label": [
+          "第5/2026號法律第四十六條（葡文）",
+          "Lei n.º 5/2026, artigo 46.º em português"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2026/13/lei05.asp",
+        "doc": "46531"
+      },
+      {
+        "label": [
+          "搜法易所列第8/2021號法律版本紀錄",
+          "Histórico da Lei n.º 8/2021 no LegisMac"
+        ],
+        "url": "https://search.bo.dsaj.gov.mo/zh-mo/legismac/type/LEI/number/8/2021"
+      }
+    ],
+    "lean": []
+  },
+  {
+    "id": 5,
+    "slug": "commencement-date",
+    "category": "history",
+    "title": [
+      "私立進修中心新法公布逾半年後才生效",
+      "A lei dos centros de aperfeiçoamento fixa a entrada em vigor para 2027"
+    ],
+    "summary": [
+      "第17/2026號法律於2026年11月23日公布。搜法易的狀況欄已標示「生效」，同頁備註及中葡文本第64條列出的生效日卻是2027年6月1日。",
+      "A Lei n.º 17/2026 foi publicada em 23 de Novembro de 2026. O LegisMac já a indicava como «em vigor». A nota do registo e as duas versões do artigo 64.º apontam para 1 de Junho de 2027."
+    ],
+    "body": [
+      [
+        "以2026年12月12日為例，私立進修中心的新制度已刊登在《公報》，離生效還有五個多月。按第六十四條的日期推算，即使到2027年5月31日，仍差一天。",
+        "Em 12 de Dezembro de 2026, o novo regime dos centros de aperfeiçoamento particulares já constava do Boletim Oficial. Faltavam mais de cinco meses para a entrada em vigor. Mesmo em 31 de Maio de 2027 faltaria ainda um dia."
+      ],
+      [
+        "搜法易另有332筆標示「生效」或「部份生效」的紀錄列明起止日期。首尾兩天都計入，2026年12月12日落在316筆的期間內，另有12筆尚未開始、4筆已過末日。",
+        "No LegisMac, 332 outros registos indicavam vigência total ou parcial com datas de início e fim. Contando ambos os dias, 316 períodos incluíam 12 de Dezembro de 2026. Outros 12 ainda não tinham começado e 4 já tinham terminado."
+      ],
+      [
+        "其中一筆尚未開始的紀錄是第282/2026號行政長官批示。搜法易列出的起日是2026年12月20日，原刊第二頁第三點也寫明批示自當日起產生效力。",
+        "O Despacho do Chefe do Executivo n.º 282/2026 era um desses 12 casos. A data indicada no LegisMac, 20 de Dezembro de 2026, coincide com a data de produção de efeitos fixada no ponto 3, na segunda página da publicação original."
+      ]
+    ],
+    "limit": [
+      "這332筆只按當時列出的日期比較。已過末日的4筆有沒有獲續期，單憑這些日期無法判斷。",
+      "A contagem usa os períodos indicados no LegisMac à data da consulta. As datas, por si só, não esclarecem se houve renovações nos quatro casos em que o prazo já tinha terminado."
+    ],
+    "sources": [
+      {
+        "label": [
+          "第17/2026號法律第六十四條（中文）",
+          "Lei n.º 17/2026, artigo 64.º em chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2026/47/lei17_cn.asp",
+        "doc": "47225"
+      },
+      {
+        "label": [
+          "第17/2026號法律第六十四條（葡文）",
+          "Lei n.º 17/2026, artigo 64.º em português"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2026/47/lei17.asp",
+        "doc": "47225"
+      },
+      {
+        "label": [
+          "搜法易所列第17/2026號法律生效狀況及備註",
+          "Lei n.º 17/2026, vigência e nota no LegisMac"
+        ],
+        "url": "https://search.bo.dsaj.gov.mo/zh-mo/legismac/type/LEI/number/17/2026"
+      },
+      {
+        "label": [
+          "搜法易所列第282/2026號行政長官批示生效期間",
+          "Período do Despacho do Chefe do Executivo n.º 282/2026 no LegisMac"
+        ],
+        "url": "https://search.bo.dsaj.gov.mo/zh-mo/legismac/type/DESCE/number/282/2026"
+      },
+      {
+        "label": [
+          "第282/2026號行政長官批示原刊第三點",
+          "Despacho do Chefe do Executivo n.º 282/2026, ponto 3 da publicação original"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/ii/2026/46/despce-282-2026.pdf#page=2",
+        "doc": "47204",
+        "target": "lang=cn&pos=5"
+      }
+    ],
+    "lean": [
+      "Transitions.lean"
+    ]
+  },
+  {
+    "id": 6,
+    "slug": "missed-sessions",
+    "category": "rules",
+    "title": [
+      "議員連續缺席五次，不會自動喪失資格",
+      "Cinco faltas seguidas não bastam para perder o mandato de deputado"
+    ],
+    "summary": [
+      "立法會議員連續五次或間斷十五次缺席會議，即使沒有主席同意，也沒有合理解釋，仍須經立法會決定，才會因此喪失議員資格。",
+      "Mesmo que um deputado falte a cinco sessões seguidas ou a quinze interpoladas, sem anuência do Presidente nem motivo justificado, a perda do mandato por faltas depende de deliberação da Assembleia Legislativa."
+    ],
+    "body": [
+      [
+        "《基本法》第八十一條第（三）項列出兩種計法。假設一名議員連續缺席四次，第五次出席，第六次又缺席。這六次會議他合共缺席五次，最長卻只連續缺席四次。",
+        "A alínea 3) do artigo 81.º da Lei Básica distingue duas contagens. Imagine-se um deputado que falta a quatro sessões, comparece à quinta e falta à sexta. Nessas seis sessões somou cinco faltas, das quais apenas quatro foram consecutivas."
+      ],
+      [
+        "即使連續五次都缺席，也要連同第八十一條開首的「經立法會決定」一起讀。葡文同樣把這個條件放在列舉各種喪失議員資格的情況之前。",
+        "Mesmo com cinco faltas consecutivas, conta a frase inicial do artigo 81.º. Tanto em português como em chinês, a exigência de uma deliberação da Assembleia aparece antes da lista de motivos de perda do mandato."
+      ]
+    ],
+    "limit": [
+      "例子只按這六次會議的出席情況計算，沒有判斷哪些理由足以解釋缺席。",
+      "O exemplo parte das presenças e faltas indicadas. Não avalia que motivos justificam uma ausência."
+    ],
+    "sources": [
+      {
+        "label": [
+          "《基本法》第八十一條首句及第（三）項（中文）",
+          "Lei Básica, artigo 81.º, início e alínea 3) em chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/1999/leibasicacn/default.asp#a81",
+        "doc": "BL",
+        "target": "a81"
+      },
+      {
+        "label": [
+          "《基本法》第八十一條首句及第（三）項（葡文）",
+          "Lei Básica, artigo 81.º, início e alínea 3) em português"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/1999/leibasicapt/default.asp#a81",
+        "doc": "BL",
+        "target": "a81"
+      }
+    ],
+    "lean": [
+      "Continuity.lean"
+    ]
+  },
+  {
+    "id": 7,
+    "slug": "two-dates-two-laws",
+    "category": "languages",
+    "title": [
+      "生效日相差近十五年，原來比錯了法規",
+      "Quase 15 anos de diferença por se compararem dois diplomas distintos"
+    ],
+    "summary": [
+      "電腦從同一期《公報》中文本找到1978年6月1日，從葡文本找到1993年1月1日。逐份核對附件，兩個日子在兩種語文中都找得到。",
+      "A leitura automática do mesmo Boletim Oficial encontrou 1 de Junho de 1978 em chinês e 1 de Janeiro de 1993 em português. Nos anexos, as duas datas aparecem nas duas línguas."
+    ],
+    "body": [
+      [
+        "2025年1月6日公布的第26/2024號法律整合多份舊法。附件內，第17/92/M號法律規範合約的一般條款，第二十八條訂明1993年1月1日生效。",
+        "A Lei n.º 26/2024, publicada em 6 de Janeiro de 2025, reuniu vários diplomas anteriores. Um deles, a Lei n.º 17/92/M, trata das cláusulas contratuais gerais. O artigo 28.º fixa a entrada em vigor em 1 de Janeiro de 1993."
+      ],
+      [
+        "緊接着是設立公開映、演甄審委員會的第15/78/M號法令。翻到第二十六條，才會看到1978年6月1日。",
+        "Logo a seguir vem o Decreto-Lei n.º 15/78/M, que criou a Comissão de Classificação dos Espectáculos. A data de 1 de Junho de 1978 encontra-se no artigo 26.º desse decreto-lei."
+      ],
+      [
+        "最初的程式在中文只認得「自……日起」，漏了「於……日」。葡文則認得現在式「entra」，漏了將來式「entrará」。在這兩段裏，程式剛好從每份法規各取了一個日期。",
+        "Na primeira leitura, o programa reconhecia «自……日起» em chinês e deixava escapar «於……日». Em português, reconhecia o presente «entra» e ignorava o futuro «entrará». Ficou assim com uma data de cada diploma."
+      ]
+    ],
+    "limit": [
+      "這次核對只確認兩份舊法的明示日期，沒有推算其他條文按公布日或期限計算的生效日。",
+      "A conferência abrange as datas expressas destes dois diplomas. Não calcula datas que dependam de um prazo contado a partir da publicação."
+    ],
+    "sources": [
+      {
+        "label": [
+          "第26/2024號法律及所附舊法（中文）",
+          "Lei n.º 26/2024 e diplomas anexos em chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2025/01/lei26_cn.asp",
+        "doc": "45419"
+      },
+      {
+        "label": [
+          "第26/2024號法律及所附舊法（葡文）",
+          "Lei n.º 26/2024 e diplomas anexos em português"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2025/01/lei26.asp",
+        "doc": "45419"
+      }
+    ],
+    "lean": []
+  },
+  {
+    "id": 8,
+    "slug": "hourly-pay",
+    "category": "money",
+    "title": [
+      "七月平均時薪同為32元，為何只有一人達標？",
+      "Como se atinge o mínimo com uma média de 32 patacas por hora em Julho?"
+    ],
+    "summary": [
+      "兩名只按產量計酬的僱員，2026年7月平均時薪都低於35澳門元。按法定方法合計三個月，甲達標、乙未達標。把三個月的時薪直接平均，兩人的結果剛好倒轉。",
+      "Nos dois exemplos de trabalho à peça, a média de Julho de 2026 fica abaixo das 35 patacas por hora. Pelo cálculo legal dos três meses, A atinge o mínimo e B fica aquém. A média simples inverte os dois resultados."
+    ],
+    "body": [
+      [
+        "假設兩人都受第5/2020號法律保障，只按實際生產結果計酬。第四條第一款（五）項先看當月平均時薪。若未達標，就按第四款（一）項，把當月和前兩個月的基本報酬相加，除以三個月的實際總工時。",
+        "Neste exemplo, a Lei n.º 5/2020 abrange ambos os trabalhadores, pagos só pelo resultado produzido. O artigo 4.º começa pela média do mês. Abaixo do mínimo, soma-se a remuneração de base desse mês e dos dois anteriores e divide-se pelo total de horas efectivamente trabalhadas."
+      ],
+      [
+        "甲7月工作80小時，佔三個月總工時的五分之一。乙7月工作160小時，佔一半。直接平均三個月的時薪，就把兩人7月的比重都算成三分之一。",
+        "Em Julho, A trabalhou 80 horas, um quinto das horas dos três meses. B trabalhou 160 horas, metade do total. A média simples dos três valores horários dá a Julho o mesmo peso de um terço nos dois casos."
+      ],
+      [
+        "甲三個月合共賺了14,080澳門元，除以400小時，平均每小時35.2元。乙的11,040元除以320小時，平均每小時34.5元，離最低標準還差五毫。",
+        "Nos três meses, A recebeu 14 080 patacas por 400 horas, uma média de 35,20 patacas por hora. Para B, 11 040 patacas a dividir por 320 horas dão 34,50 por hora, meia pataca abaixo do mínimo."
+      ],
+      [
+        "《公報》網頁已更新金額。若要核對2021年的工資，須翻查原刊。每小時標準在2020年11月是32元，2024年1月升至34元，2026年1月再升至35元。",
+        "A página do Boletim Oficial já incorpora as alterações. Para conferir um salário de 2021, interessa a publicação original. O mínimo por hora era de 32 patacas em Novembro de 2020, subiu para 34 em Janeiro de 2024 e para 35 em Janeiro de 2026."
+      ]
+    ],
+    "limit": [
+      "試算採用第三條所指的基本報酬。若當月未達標，而合計的三個月跨越最低工資調整日，便留待另行核算。",
+      "A simulação usa a remuneração de base definida no artigo 3.º. Se for necessário juntar três meses e o salário mínimo mudar nesse período, o resultado fica sujeito a verificação."
+    ],
+    "sources": [
+      {
+        "label": [
+          "第5/2020號法律第四條第一款（五）項及第四款（一）項，原刊第3903至3904頁",
+          "Lei n.º 5/2020, artigo 4.º, n.º 1, alínea 5), e n.º 4, alínea 1), páginas 3903 e 3904"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2020/17/lei-5-2020.pdf",
+        "doc": "41812"
+      },
+      {
+        "label": [
+          "第19/2023號法律原刊，2024年起每小時34元",
+          "Lei n.º 19/2023, publicação original, 34 patacas por hora desde 2024"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2023/51/lei-19-2023.pdf",
+        "doc": "44594"
+      },
+      {
+        "label": [
+          "第14/2025號法律原刊，2026年起每小時35元",
+          "Lei n.º 14/2025, publicação original, 35 patacas por hora desde 2026"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2025/52/lei-14-2025.pdf",
+        "doc": "46278"
+      },
+      {
+        "label": [
+          "《僱員的最低工資》網頁修訂文本",
+          "Salário mínimo para os trabalhadores, texto actualizado em linha"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2020/17/lei05_cn.asp",
+        "doc": "41812"
+      }
+    ],
+    "lean": [
+      "MinimumWage.lean"
+    ]
+  },
+  {
+    "id": 9,
+    "slug": "dispatch-327",
+    "category": "records",
+    "title": [
+      "點開第327號批示，先讀到第326號",
+      "A ligação do despacho n.º 327 leva ao n.º 326"
+    ],
+    "summary": [
+      "2011年第43期《公報》第二組的葡文目錄裏，台北101租約的連結把人帶到一份民意調查批示。兩份批示在同一網頁，前後相鄰。",
+      "No sumário em português da II Série do Boletim Oficial n.º 43 de 2011, a ligação sobre o arrendamento no Taipei 101 abre um despacho sobre uma sondagem. Os dois textos estão seguidos na mesma página."
+    ],
+    "body": [
+      [
+        "2011年10月26日的葡文目錄中，第327/2011號行政長官批示的連結以#326結尾。該處是第326/2011號批示，內容關乎《出版法》和《視聽廣播法》修法的民意調查。",
+        "No sumário de 26 de Outubro de 2011, a ligação do Despacho do Chefe do Executivo n.º 327/2011 termina em #326. O n.º 326/2011 diz respeito a um inquérito sobre a revisão da Lei de Imprensa e da Lei de Radiodifusão."
+      ],
+      [
+        "同頁下一個標題才是第327/2011號。這份批示授權簽署台北101大樓56樓A及E座的租賃合同。葡文頁的#327和中文目錄的連結都能找到這份批示。",
+        "O título seguinte é o do n.º 327/2011, que delega poderes para assinar o contrato de arrendamento das fracções A e E do 56.º andar do Taipei 101. Tanto o endereço terminado em #327 na página portuguesa como a ligação do sumário chinês chegam a esse despacho."
+      ]
+    ],
+    "limit": [
+      "這次核對限於當時保存的網頁。兩份批示共用一個網頁，單憑檔名相同，無法確定連結指向哪份批示。",
+      "A verificação abrange as páginas guardadas na data da consulta. Como os dois despachos partilham a página, o nome do ficheiro não basta para identificar o despacho de destino."
+    ],
+    "sources": [
+      {
+        "label": [
+          "2011年第43期《公報》第二組葡文目錄",
+          "Boletim Oficial n.º 43/2011, II Série, sumário em português"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2011/43/bo43.asp"
+      },
+      {
+        "label": [
+          "葡文目錄原連結所指的第326/2011號批示",
+          "Despacho n.º 326/2011, destino da ligação no sumário em português"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2011/43/despce.asp#326"
+      },
+      {
+        "label": [
+          "葡文頁的第327/2011號行政長官批示",
+          "Despacho do Chefe do Executivo n.º 327/2011 em português"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2011/43/despce.asp#327",
+        "doc": "31274"
+      },
+      {
+        "label": [
+          "2011年第43期《公報》第二組中文目錄",
+          "Boletim Oficial n.º 43/2011, II Série, sumário em chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2011/43/bo43_cn.asp"
+      },
+      {
+        "label": [
+          "中文頁的第327/2011號行政長官批示",
+          "Despacho do Chefe do Executivo n.º 327/2011 em chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2011/43/despce_cn.asp#327",
+        "doc": "31274"
+      }
+    ],
+    "lean": []
+  },
+  {
+    "id": 10,
+    "slug": "article-64-link",
+    "category": "references",
+    "title": [
+      "四份批示寫第64條，中文連結卻指向第65條",
+      "Quatro despachos citam o artigo 64.º e a ligação em chinês abre o 65.º"
+    ],
+    "summary": [
+      "2009年同一期《公報》的四份行政長官批示，中葡首段都寫明《基本法》第64條。葡文連結指向該條，中文連結卻把讀者帶到下一條。",
+      "Em quatro despachos do Chefe do Executivo de 2009, as duas versões citam o artigo 64.º da Lei Básica. A ligação em português abre nesse artigo. A ligação em chinês leva ao artigo seguinte."
+    ],
+    "body": [
+      [
+        "2009年7月1日第26期《公報》第二組刊登第231、232、234及235/2009號批示。四份批示的首段依次列出《基本法》第50、62和64條。對照原刊，最後一個條號也是64。",
+        "Na II Série do Boletim Oficial n.º 26, de 1 de Julho de 2009, os Despachos n.os 231, 232, 234 e 235/2009 enumeram os artigos 50.º, 62.º e 64.º da Lei Básica. A sequência é a mesma na edição impressa."
+      ],
+      [
+        "四個中文連結都以#a65結尾，葡文則是#a64。兩條都找得到，內容卻不同。第64條列出政府職權，第65條說明政府如何向立法會負責。",
+        "As quatro ligações em chinês terminam em #a65 e as portuguesas em #a64. Os dois artigos existem. O artigo 64.º enumera as competências do Governo e o 65.º explica como o Governo responde perante a Assembleia Legislativa."
+      ]
+    ],
+    "limit": [
+      "四處連結都在同一個中文網頁，可能源自同一次排版。核對連結無法判斷這些授權的法律依據是否充分。",
+      "As quatro ligações estão numa única página chinesa e podem ter origem na mesma operação de edição. A comparação não avalia o fundamento jurídico das delegações de poderes."
+    ],
+    "sources": [
+      {
+        "label": [
+          "第231/2009號行政長官批示（中文）",
+          "Despacho do Chefe do Executivo n.º 231/2009 em chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2009/26/despce_cn.asp#231",
+        "doc": "28258"
+      },
+      {
+        "label": [
+          "第231/2009號行政長官批示（葡文）",
+          "Despacho do Chefe do Executivo n.º 231/2009 em português"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2009/26/despce.asp#231",
+        "doc": "28258"
+      },
+      {
+        "label": [
+          "第232/2009號行政長官批示（中文）",
+          "Despacho do Chefe do Executivo n.º 232/2009 em chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2009/26/despce_cn.asp#232",
+        "doc": "28259"
+      },
+      {
+        "label": [
+          "第234/2009號行政長官批示（中文）",
+          "Despacho do Chefe do Executivo n.º 234/2009 em chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2009/26/despce_cn.asp#234",
+        "doc": "28261"
+      },
+      {
+        "label": [
+          "第235/2009號行政長官批示（中文）",
+          "Despacho do Chefe do Executivo n.º 235/2009 em chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2009/26/despce_cn.asp#235",
+        "doc": "28262"
+      },
+      {
+        "label": [
+          "2009年第26期《公報》第二組原刊，PDF第9頁起",
+          "Boletim Oficial n.º 26/2009, II Série, a partir da página 9 do PDF"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/ii/2009/26/bo-ii-26-2009.pdf#page=9"
+      }
+    ],
+    "lean": [
+      "Corrections.lean"
+    ]
+  }
+]

@@ -1,0 +1,650 @@
+[
+  {
+    "id": 11,
+    "slug": "listed-companies",
+    "category": "references",
+    "title": [
+      "上市公司和交易所的定義互相引用",
+      "A sociedade cotada e a bolsa cruzam-se em duas definições"
+    ],
+    "summary": [
+      "澳門與牙買加的稅務協定用「認可的證券交易所」界定上市公司。下一項又提到上市公司，這次是為了防止其他公司冒充。",
+      "O acordo fiscal entre Macau e a Jamaica define a sociedade cotada por referência a uma bolsa reconhecida. Na definição de bolsa, a expressão reaparece a propósito das empresas que se fazem passar por cotadas."
+    ],
+    "body": [
+      [
+        "澳門與牙買加的稅收信息交換協定刊於第51/2012號行政長官公告。第四條第一款第（十二）項界定「上市公司」，公司的主要股票須在認可的證券交易所上市，並可由公眾買賣。",
+        "O Aviso do Chefe do Executivo n.º 51/2012 publicou o acordo de troca de informações em matéria fiscal. A alínea l) do n.º 1 do artigo 4.º exige que as acções da classe principal estejam cotadas numa bolsa reconhecida e possam ser compradas e vendidas pelo público."
+      ],
+      [
+        "緊接的第（十三）項界定「認可的證券交易所」。這次要看監管機構的規則有沒有足夠措施，防止私有有限責任公司冒充上市公司。",
+        "A alínea m) define «bolsa de valores reconhecida». As regras da entidade que supervisiona a bolsa devem oferecer garantias contra empresas que se façam passar por sociedades cotadas."
+      ]
+    ],
+    "limit": [
+      "兩個用語互相提及，單憑這一點無法斷定兩個定義在邏輯上構成循環。",
+      "A referência recíproca, por si só, não demonstra que haja um círculo vicioso nas definições."
+    ],
+    "sources": [
+      {
+        "label": [
+          "協定第四條第一款第（十二）及（十三）項中文",
+          "Acordo em chinês · Artigo 4.º, n.º 1, pontos 12 e 13"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2012/49/aviso51_cn.asp",
+        "doc": "32628",
+        "target": "lang=cn&pos=39"
+      },
+      {
+        "label": [
+          "協定第四條第一款l）及m）項葡文",
+          "Acordo em português · Artigo 4.º, n.º 1, alíneas l) e m)"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2012/49/aviso51.asp",
+        "doc": "32628",
+        "target": "lang=pt&pos=43"
+      }
+    ],
+    "lean": [
+      "Definitions.lean"
+    ]
+  },
+  {
+    "id": 12,
+    "slug": "two-rectifications",
+    "category": "records",
+    "title": [
+      "九月的公報目錄連到七月的「更正」",
+      "O sumário de Setembro levava à rectificação de Julho"
+    ],
+    "summary": [
+      "2015年第36期《公報》葡文目錄列明更正第453/2014號批示，點開卻是第117/2015號批示的更正。兩頁的葡文標題都是「Rectificação」。",
+      "O sumário em português do Boletim Oficial n.º 36 de 2015 anunciava uma rectificação ao Despacho n.º 453/2014. A ligação abria a do n.º 117/2015. As duas páginas tinham o mesmo título."
+    ],
+    "body": [
+      [
+        "核查時，這個連結通往7月13日第28期第一組。第575頁的「更正」改動了第117/2015號行政長官批示的葡文措辭。",
+        "Na consulta efectuada, a ligação levava à I Série do n.º 28, de 13 de Julho. A «Rectificação» da página 575 alterava a redacção portuguesa do Despacho do Chefe do Executivo n.º 117/2015."
+      ],
+      [
+        "從第36期中文「更正」切換到葡文，就能找到9月7日刊出的那一份。原刊第771頁寫明第453/2014號行政長官批示，更正的是港珠澳大橋澳門連接線的設計服務名稱。",
+        "Ao mudar de língua na página chinesa do n.º 36, chega-se à rectificação de 7 de Setembro. Na página 771, o que muda no Despacho n.º 453/2014 é a designação do projecto da ligação de Macau à Ponte Hong Kong–Zhuhai–Macau."
+      ]
+    ],
+    "limit": [
+      "這裏核對的是收集當時葡文目錄的連結，無法確定它何時開始指向七月的更正。",
+      "O registo da consulta não permite saber desde quando a ligação do sumário português apontava para a rectificação de Julho."
+    ],
+    "sources": [
+      {
+        "label": [
+          "2015年第36期第一組葡文目錄",
+          "Sumário em português · I Série, n.º 36 de 2015"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2015/36/bo36.asp"
+      },
+      {
+        "label": [
+          "7月13日第575頁 · 第117/2015號批示的更正",
+          "13 de Julho, p. 575 · Rectificação ao Despacho n.º 117/2015"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2015/28/rectif-1-28-1-2015.pdf",
+        "doc": "36350"
+      },
+      {
+        "label": [
+          "9月7日第771頁 · 第453/2014號批示的更正",
+          "7 de Setembro, p. 771 · Rectificação ao Despacho n.º 453/2014"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2015/36/rectif-1-36-1-2015.pdf",
+        "doc": "36600"
+      },
+      {
+        "label": [
+          "第36期中文「更正」及語文切換連結",
+          "Rectificação do n.º 36 em chinês com ligação ao português"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2015/36/rectif01_cn.asp",
+        "doc": "36600"
+      }
+    ],
+    "lean": []
+  },
+  {
+    "id": 13,
+    "slug": "baccarat-rules",
+    "category": "references",
+    "title": [
+      "百家樂規章引了五條，修訂批示只載其中一條",
+      "O despacho sobre o bacará cita cinco artigos e só reproduz um deles"
+    ],
+    "summary": [
+      "2005年修訂的《百家樂法定規章》第十九條引了五條，批示內只查到第十八條。順着「本規章」三個字，五條都找得到。",
+      "O artigo 19.º do regulamento do bacará cita cinco artigos. Só o 18.º aparece no despacho de 2005 que o alterou. Os cinco encontram-se na página do regulamento aprovado em 2004."
+    ],
+    "body": [
+      [
+        "第73/2005號經濟財政司司長批示只重列兩條。第十八條談抽水，第十九條規定場方採用第二、三、七、十二及十八條所列的選項時，須先取得許可。",
+        "O Despacho do Secretário para a Economia e Finanças n.º 73/2005 reproduz dois artigos. O 18.º trata da comissão da casa. O 19.º exige autorização prévia para a casa adoptar as alternativas previstas nos artigos 2.º, 3.º, 7.º, 12.º e 18.º."
+      ],
+      [
+        "批示第一款交代了「本規章」的來歷。翻到第55/2004號批示核准的《百家樂法定規章》，五個條號在中葡網頁各有一處對應的條文。",
+        "O n.º 1 do despacho identifica o regulamento alterado. É o Regulamento Oficial de «Bacará», aprovado pelo Despacho n.º 55/2004. Nas páginas chinesa e portuguesa desse regulamento, há um único artigo para cada um dos cinco números."
+      ]
+    ],
+    "limit": [
+      "規章網頁可能已併入後來的修訂，這次查找沒有重建2005年適用的規章全文。",
+      "A página do regulamento pode incorporar alterações posteriores. A pesquisa não reconstitui o texto integral aplicável em 2005."
+    ],
+    "sources": [
+      {
+        "label": [
+          "第73/2005號批示原刊 · 第十八及十九條",
+          "Despacho n.º 73/2005 · Artigos 18.º e 19.º no Boletim"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2005/48/despsef-73-2005.pdf",
+        "doc": "24098",
+        "target": "article=19"
+      },
+      {
+        "label": [
+          "第55/2004號批示核准的《百家樂法定規章》中文",
+          "Regulamento do bacará em chinês · Despacho n.º 55/2004"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2004/20/despsef_cn.asp#55",
+        "doc": "22423",
+        "target": "article=2"
+      },
+      {
+        "label": [
+          "第55/2004號批示核准的規章葡文",
+          "Regulamento do bacará em português · Despacho n.º 55/2004"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2004/20/despsef.asp#55",
+        "doc": "22423"
+      }
+    ],
+    "lean": [
+      "References.lean"
+    ]
+  },
+  {
+    "id": 14,
+    "slug": "air-agreement",
+    "category": "languages",
+    "title": [
+      "航班協定引了第二條第二款，第二條卻只有一段",
+      "O acordo aéreo cita um n.º 2 num artigo com um só parágrafo"
+    ],
+    "summary": [
+      "澳門與柬埔寨的航班協定，中文引「第二條第二款」，翻到該條只有一段，沒有編號。葡文和英文都引第三條第二款。",
+      "O acordo aéreo entre Macau e o Camboja cita, em chinês, o n.º 2 do artigo 2.º. Esse artigo tem um único parágrafo, sem numeração. Em português e em inglês, a referência é ao n.º 2 do artigo 3.º."
+    ],
+    "body": [
+      [
+        "第2/2002號行政長官公告刊出這份協定。第四條第四款談到航空公司行使權利的附加條件。原刊第50頁的第二條談公約規定，第三條第二款則列明在指定地點降落、上落客和裝卸貨物等權利。",
+        "O acordo foi publicado pelo Aviso do Chefe do Executivo n.º 2/2002. O n.º 4 do artigo 4.º trata das condições que podem ser impostas às companhias aéreas. Na página 50, o artigo 2.º trata da Convenção e o n.º 2 do artigo 3.º prevê o direito de aterrar para embarcar passageiros e carga."
+      ],
+      [
+        "第十二條第三款談經營許可，中文引第四條，葡文和英文引第六條。這次兩條都找得到。第四條談指定航空公司和發出許可，第六條談撤銷或暫停許可。",
+        "No n.º 3 do artigo 12.º, sobre a autorização de exploração, ambos os artigos citados existem. O chinês remete para o artigo 4.º, sobre a designação e autorização das companhias aéreas. O português e o inglês remetem para o 6.º, sobre a revogação ou suspensão da autorização."
+      ],
+      [
+        "協定末段列明，中、葡、高棉、英四種文本同等作準。解釋有分歧時，以英文文本為準。",
+        "A cláusula final dá igual valor aos textos em chinês, português, khmer e inglês. Em caso de divergência de interpretação, prevalece o texto inglês."
+      ]
+    ],
+    "limit": [
+      "這兩處只核對了原刊的中、葡、英三種文本，未比對高棉文。",
+      "A comparação destas duas passagens abrange os textos publicados em chinês, português e inglês. Não se examinou a versão em khmer."
+    ],
+    "sources": [
+      {
+        "label": [
+          "第50頁 · 中文第二條及第三條",
+          "P. 50 · Artigos 2.º e 3.º em chinês"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=2",
+        "doc": "20250",
+        "target": "article=2"
+      },
+      {
+        "label": [
+          "第51頁 · 第四條第四款中文",
+          "P. 51 · Artigo 4.º, n.º 4, em chinês"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=3",
+        "doc": "20250",
+        "target": "article=4"
+      },
+      {
+        "label": [
+          "第57頁 · 第四條第四款葡文",
+          "P. 57 · Artigo 4.º, n.º 4, em português"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=9"
+      },
+      {
+        "label": [
+          "第65頁 · 第四條第四款英文",
+          "P. 65 · Artigo 4.º, n.º 4, em inglês"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=17"
+      },
+      {
+        "label": [
+          "第54頁 · 第十二條第三款中文",
+          "P. 54 · Artigo 12.º, n.º 3, em chinês"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=6",
+        "doc": "20250",
+        "target": "article=12"
+      },
+      {
+        "label": [
+          "第61頁 · 第十二條第三款葡文",
+          "P. 61 · Artigo 12.º, n.º 3, em português"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=13"
+      },
+      {
+        "label": [
+          "第69頁 · 第十二條第三款英文",
+          "P. 69 · Artigo 12.º, n.º 3, em inglês"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=21"
+      },
+      {
+        "label": [
+          "第71頁 · 解釋分歧條款英文",
+          "P. 71 · Cláusula de interpretação em inglês"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=23"
+      }
+    ],
+    "lean": [
+      "Paired.lean"
+    ]
+  },
+  {
+    "id": 15,
+    "slug": "thousand-patacas",
+    "category": "money",
+    "title": [
+      "疫苗批示總額相同，九筆相加差一千元",
+      "Nove parcelas para vacinas, mil patacas de diferença"
+    ],
+    "summary": [
+      "疫苗供應批示中葡兩欄都列明總額為40,082,200.00澳門元。九筆分期相加，中文剛好相符，葡文合計40,083,200.00澳門元。",
+      "O despacho sobre as vacinas indica 40 082 200,00 patacas nas duas línguas. Em chinês, as nove parcelas somam exactamente esse valor. Em português, somam 40 083 200,00 patacas."
+    ],
+    "body": [
+      [
+        "2014年7月14日刊登的第200/2014號行政長官批示，許可與三家公司訂立向衛生局供應疫苗的合同。《公報》第452頁按供應商分列2014至2016年的款項，同一年份出現三次。",
+        "O Despacho do Chefe do Executivo n.º 200/2014, publicado a 14 de Julho de 2014, autorizou contratos com três fornecedores de vacinas para os Serviços de Saúde. Na página 452 do Boletim, cada ano de 2014 a 2016 aparece três vezes, uma por fornecedor."
+      ],
+      [
+        "逐筆對照，只有首家供應商2016年的款項不同。中文印的是432,233.30澳門元，葡文是433,233.30澳門元。整個差額就出在千位的「2」和「3」。",
+        "Só muda a parcela de 2016 do primeiro fornecedor. Em chinês lê-se 432 233,30 patacas e em português 433 233,30. A diferença está num só algarismo, o dos milhares."
+      ],
+      [
+        "其餘八筆合計39,649,966.70澳門元。假設這八筆和列明的總額40,082,200.00澳門元都正確，兩數相減，餘下那筆就只能是432,233.30澳門元。",
+        "As outras oito parcelas somam 39 649 966,70 patacas. Se essas oito e o total de 40 082 200,00 patacas estiverem certos, só 432 233,30 patacas completam a soma."
+      ]
+    ],
+    "limit": [
+      "這項計算只核對批示所列數字，無法確定合同最終金額或實際支付了多少。",
+      "O cálculo confere apenas os valores publicados. Não permite apurar o valor final dos contratos nem quanto foi efectivamente pago."
+    ],
+    "sources": [
+      {
+        "label": [
+          "第200/2014號行政長官批示 · 原刊第452頁",
+          "Despacho do Chefe do Executivo n.º 200/2014 · Boletim, p. 452"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2014/28/despce-200-2014.pdf",
+        "doc": "34815"
+      },
+      {
+        "label": [
+          "中文分期表 · 首家供應商2016年款項",
+          "Parcelas em chinês · Primeiro fornecedor, 2016"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2014/28/despce_cn.asp#200",
+        "doc": "34815",
+        "target": "lang=cn&pos=11"
+      },
+      {
+        "label": [
+          "葡文分期表 · 首家供應商2016年款項",
+          "Parcelas em português · Primeiro fornecedor, 2016"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2014/28/despce.asp#200",
+        "doc": "34815",
+        "target": "lang=pt&pos=11"
+      }
+    ],
+    "lean": [
+      "Instalments.lean"
+    ]
+  },
+  {
+    "id": 16,
+    "slug": "four-jeeps",
+    "category": "money",
+    "title": [
+      "四輛吉普車，中葡兩欄相差二千元",
+      "Quatro jipes, duas línguas e 2 000 patacas de diferença"
+    ],
+    "summary": [
+      "同一份購車批示，中文和葡文各自的金額大寫都跟數字吻合，兩欄卻相差2,000澳門元。這個差額在2009年的公報原刊已經看得到。",
+      "No despacho sobre a compra de quatro jipes, o valor por extenso coincide com os algarismos em cada língua. Entre as duas colunas do Boletim Oficial de 2009 há uma diferença de 2 000 patacas."
+    ],
+    "body": [
+      [
+        "第355/2009號行政長官批示第一款涉及向澳門保安部隊事務局供應四輛吉普車。原刊第1493頁，中文寫1,284,400澳門元，葡文寫1,282,400澳門元。批示沒有分期明細可供加總核對。",
+        "O Despacho do Chefe do Executivo n.º 355/2009 autorizou a compra de quatro jipes para a Direcção dos Serviços das Forças de Segurança de Macau. Na página 1493, o n.º 1 indica 1 284 400 patacas em chinês e 1 282 400 em português. Não há prestações a somar para conferir os valores."
+      ],
+      [
+        "再看兩筆常設基金，差異只見於網頁。2010年7月7日《公報》第7389及7390頁，中葡兩欄一致。第90/2010號經濟財政司司長批示撥予澳門監獄17,000澳門元，第91/2010號撥予文化局184,000澳門元。",
+        "Em dois despachos do Secretário para a Economia e Finanças, a diferença só aparece na Internet. Nas páginas 7389 e 7390 do Boletim de 7 de Julho de 2010, o n.º 90/2010 atribui um fundo permanente de 17 000 patacas ao Estabelecimento Prisional de Macau e o n.º 91/2010 um de 184 000 ao Instituto Cultural."
+      ],
+      [
+        "核查時，中文網頁與原刊相符。葡文網頁的第90號標題下卻是文化局和184,000元，第91號下是澳門監獄和17,000元，機關和款額一起對調了。",
+        "As duas colunas impressas e a página chinesa coincidem. Na página portuguesa consultada, as entidades e as verbas estavam trocadas. Sob o n.º 90 figurava o Instituto Cultural com 184 000 patacas e sob o n.º 91 o Estabelecimento Prisional com 17 000."
+      ]
+    ],
+    "limit": [
+      "單憑原刊兩欄的寫法，無法判定購車合同採用哪個金額。",
+      "As duas colunas do Boletim não permitem saber qual dos montantes foi inscrito no contrato dos quatro jipes."
+    ],
+    "sources": [
+      {
+        "label": [
+          "第355/2009號批示 · 購車金額，原刊第1493頁",
+          "Despacho n.º 355/2009 · Valor dos quatro jipes, p. 1493"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2009/38/despce-355-2009.pdf#page=2",
+        "doc": "28543"
+      },
+      {
+        "label": [
+          "第90/2010號批示 · 澳門監獄，原刊第7389頁",
+          "Despacho n.º 90/2010 · Estabelecimento Prisional de Macau, p. 7389"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/ii/2010/27/despsef-90-2010.pdf",
+        "doc": "29696"
+      },
+      {
+        "label": [
+          "第91/2010號批示 · 文化局，原刊第7390頁",
+          "Despacho n.º 91/2010 · Instituto Cultural, p. 7390"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/ii/2010/27/despsef-91-2010.pdf",
+        "doc": "29697"
+      },
+      {
+        "label": [
+          "第90及91號批示所在的葡文網頁",
+          "Página em português dos Despachos n.os 90 e 91/2010"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2010/27/despsef.asp#90"
+      }
+    ],
+    "lean": []
+  },
+  {
+    "id": 17,
+    "slug": "wrong-series",
+    "category": "records",
+    "title": [
+      "查籃球博彩批示，卻到了會計師那一頁",
+      "A ligação sobre apostas no basquetebol levava aos contabilistas"
+    ],
+    "summary": [
+      "2001年12月26日第52期《公報》，日期和期號都對。中葡目錄同指第二組，打開只見第74號批示。要找的第75號刊在第一組。",
+      "O número e a data do Boletim estavam certos. Os dois catálogos apontavam para a II Série do n.º 52, de 26 de Dezembro de 2001. A página só tinha o Despacho n.º 74. O n.º 75 saiu na I Série."
+    ],
+    "body": [
+      [
+        "第75/2001號經濟財政司司長批示的摘要寫着，籃球博彩網上投注的許可續期一年。中葡連結末尾都有「#75」，打開的頁面卻只載第74/2001號，談的是核數師暨會計師註冊委員會成員的職務。",
+        "O Despacho do Secretário para a Economia e Finanças n.º 75/2001 renovou por um ano a autorização de apostas no basquetebol pela Internet. As duas ligações terminavam em «#75» e abriam o n.º 74/2001, sobre os membros da Comissão de Registo dos Auditores e dos Contabilistas."
+      ],
+      [
+        "同一期第一組的目錄才有相符的摘要。翻到第2364頁，頁首印着第一組和刊登日期，下面的中葡兩欄都列明第75/2001號和續期一年。",
+        "O sumário da I Série contém o resumo correspondente. A página 2364 traz a série e a data no cabeçalho. Nas duas colunas lêem-se o número 75/2001 e o prazo de um ano."
+      ]
+    ],
+    "limit": [
+      "這次查到的是2001年那次續期的刊登位置，未追查其後的許可安排。",
+      "A consulta localiza a renovação publicada em 2001. Não abrange autorizações posteriores."
+    ],
+    "sources": [
+      {
+        "label": [
+          "原連結 · 第二組中文頁面",
+          "Ligação do catálogo · II Série em chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2001/52/despsef_cn.asp#75"
+      },
+      {
+        "label": [
+          "原連結 · 第二組葡文頁面",
+          "Ligação do catálogo · II Série em português"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2001/52/despsef.asp#75"
+      },
+      {
+        "label": [
+          "第52期第一組目錄 · 第75/2001號批示",
+          "Sumário da I Série, n.º 52 · Despacho n.º 75/2001"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/2001/52/bo52.asp"
+      },
+      {
+        "label": [
+          "第一組原刊第2364頁 · 第75/2001號批示",
+          "I Série, p. 2364 · Despacho n.º 75/2001"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2001/52/despsef-75-2001.pdf",
+        "doc": "20126"
+      }
+    ],
+    "lean": []
+  },
+  {
+    "id": 18,
+    "slug": "article-1337",
+    "category": "history",
+    "title": [
+      "《民法典》為何單列第1337條？",
+      "Porque aparece o artigo 1337.º do Código Civil em separado?"
+    ],
+    "summary": [
+      "《民法典》第1327至1372條中，只有第1337條沒列入2017年公布的廢止清單。它的廢止條文見於2022年公布的另一部法律。",
+      "Entre os artigos 1327.º e 1372.º do Código Civil, só o 1337.º ficou fora da lista de revogações publicada em 2017. A sua revogação consta de outra lei, publicada em 2022."
+    ],
+    "body": [
+      [
+        "《民法典》中葡網頁各用三則廢止註記涵蓋45個條號。第一則列第1327至1329條，第二則列第1330至1336條，第三則列第1338至1372條。例如第1335條，便要在第二則註記裏找。",
+        "Nas duas versões do Código, três notas de revogação abrangem 45 artigos. A primeira reúne os artigos 1327.º a 1329.º, a segunda os artigos 1330.º a 1336.º e a terceira os artigos 1338.º a 1372.º. Quem procura o artigo 1335.º encontra-o na segunda nota."
+      ],
+      [
+        "第14/2017號法律第七十二條把前兩組合寫為第1327至1336條，下一組從第1338條開始。中間的第1337條，另由《都市更新法律制度》（第18/2022號法律）第四十二條明文廢止。",
+        "O artigo 72.º da Lei n.º 14/2017 junta os dois primeiros grupos, do 1327.º ao 1336.º, e retoma a lista no 1338.º. O artigo 42.º da Lei n.º 18/2022, sobre a renovação urbana, revoga expressamente o artigo 1337.º."
+      ]
+    ],
+    "limit": [
+      "這三則註記只能用來查找被廢止的條號，沒有保留45條原來的全文。",
+      "As três notas identificam os números abrangidos. Não reproduzem a redacção anterior dos 45 artigos."
+    ],
+    "sources": [
+      {
+        "label": [
+          "《民法典》中文網頁 · 第1337條及相鄰註記",
+          "Código Civil em chinês · Artigo 1337.º e notas adjacentes"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/99/31/codcivcn/codciv0001.asp",
+        "doc": "17210",
+        "target": "article=1337"
+      },
+      {
+        "label": [
+          "第14/2017號法律第七十二條 · 第1136頁",
+          "Lei n.º 14/2017, artigo 72.º · P. 1136"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2017/34/lei-14-2017.pdf#page=35",
+        "doc": "38949",
+        "target": "article=72"
+      },
+      {
+        "label": [
+          "第18/2022號法律第四十二條 · 第2244頁",
+          "Lei n.º 18/2022, artigo 42.º · P. 2244"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/2022/52/lei-18-2022.pdf#page=18",
+        "doc": "43791",
+        "target": "article=42"
+      }
+    ],
+    "lean": [
+      "Provisions.lean"
+    ]
+  },
+  {
+    "id": 19,
+    "slug": "debts-or-evidence",
+    "category": "languages",
+    "title": [
+      "同一款，中文指向債務編號，葡文指向證據",
+      "A mesma passagem remete para dívidas em chinês e provas em português"
+    ],
+    "summary": [
+      "《民事訴訟法典》第986條第3款談財產目錄異議。中文引第982條第2款，葡文引第981條第2款。1999年原刊已印出這個差別。",
+      "O artigo 986.º do Código de Processo Civil trata das reclamações contra a relação de bens. No n.º 3, o texto chinês remete para o n.º 2 do artigo 982.º e o português para o n.º 2 do artigo 981.º."
+    ],
+    "body": [
+      [
+        "一項財產是否存在，應否列入目錄？第986條第3款說明法官要裁判的問題。中文引第982條第2款，翻過去讀到的是債務須分開羅列，另行編號。",
+        "O bem existe? Deve constar da relação de bens? É o que cabe ao juiz decidir nos termos do n.º 3 do artigo 986.º. A remissão chinesa leva ao n.º 2 do artigo 982.º, que manda listar as dívidas em separado, com numeração própria."
+      ],
+      [
+        "葡文引第981條第2款，說的是提出聲請或答覆時要指明證據，並在完成必要的證明措施後作出裁判。兩款在中葡版本都找得到。",
+        "A remissão portuguesa leva ao n.º 2 do artigo 981.º. As provas indicam-se com os requerimentos e as respostas. A decisão segue-se às diligências de prova necessárias. As duas disposições existem em ambas as línguas."
+      ],
+      [
+        "1999年10月8日第40期《公報》第一組副刊已印出這個差別。中文第4023頁和葡文第3814頁，都可在右欄第986條第3款核對。",
+        "A diferença já se vê no suplemento à I Série do Boletim n.º 40, de 8 de Outubro de 1999. O n.º 3 do artigo 986.º está na coluna da direita da página 4023 em chinês e da página 3814 em português."
+      ]
+    ],
+    "limit": [
+      "對照原刊只能確認兩個引文有別，無法判定具體案件應適用哪一款。",
+      "O confronto das páginas confirma a diferença nas remissões. Não determina qual das disposições se aplica a um caso concreto."
+    ],
+    "sources": [
+      {
+        "label": [
+          "第986條第3款中文原刊 · 第4023頁右欄",
+          "Artigo 986.º, n.º 3, em chinês · P. 4023, coluna direita"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/99/40/dl-55-99.pdf#page=354",
+        "doc": "17551",
+        "target": "article=986"
+      },
+      {
+        "label": [
+          "第986條第3款葡文原刊 · 第3814頁右欄",
+          "Artigo 986.º, n.º 3, em português · P. 3814, coluna direita"
+        ],
+        "url": "https://images.bo.dsaj.gov.mo/bo/i/99/40/dl-55-99.pdf#page=145"
+      },
+      {
+        "label": [
+          "中文法典 · 第982條第2款的債務編號",
+          "Código em chinês · Numeração das dívidas, artigo 982.º, n.º 2"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/99/40/codprocivcn/codprociv0001.asp",
+        "doc": "17551",
+        "target": "article=982"
+      },
+      {
+        "label": [
+          "葡文法典 · 第981條第2款的證據規定",
+          "Código em português · Indicação das provas, artigo 981.º, n.º 2"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/99/40/codprocivpt/codprociv0001.asp",
+        "doc": "17551",
+        "target": "article=981"
+      }
+    ],
+    "lean": [
+      "Paired.lean"
+    ]
+  },
+  {
+    "id": 20,
+    "slug": "equal-row-counts",
+    "category": "records",
+    "title": [
+      "兩份目錄各有46,121行，漏的文書卻不同",
+      "Os dois catálogos tinham 46 121 linhas, mas faltavam textos diferentes"
+    ],
+    "summary": [
+      "中葡目錄各有462頁、46,121行。逐行比對，中文清單少了一份行政長官批示，葡文清單少了一部消費稅法律。兩份文書都有中葡全文。",
+      "Os dois catálogos tinham 462 páginas e 46 121 linhas cada. Na lista chinesa faltava um despacho do Chefe do Executivo e na portuguesa uma lei sobre o imposto de consumo. Os dois textos existiam nas duas línguas."
+    ],
+    "body": [
+      [
+        "中文第260頁最後一行和第261頁第一行，都是第9/2002號運輸工務司司長批示。葡文第261頁第一行卻是另一份第9/2002號批示，由行政長官發出，將政府駐澳門電力有限公司代表的委任續期。",
+        "Na lista chinesa, o Despacho n.º 9/2002 do Secretário para os Transportes e Obras Públicas fecha a página 260 e abre a 261. Em português, a 261 começa com outro n.º 9/2002. É do Chefe do Executivo e renova a nomeação do delegado do Governo junto da Companhia de Electricidade de Macau."
+      ],
+      [
+        "葡文第394頁末和第395頁首重複了第7/GM/86號批示。中文第395頁首列出的，則是1986年7月26日刊登、規管消費稅的第7/86/M號法律。",
+        "Na passagem da página 394 para a 395, a lista portuguesa repete o Despacho n.º 7/GM/86. Em chinês, a página 395 começa com a Lei n.º 7/86/M, publicada a 26 de Julho de 1986, sobre o imposto de consumo."
+      ],
+      [
+        "兩份清單共有五處跨頁重複，中文三處，葡文兩處。核對當期目錄、刊登日期和語文切換連結後，便找回了批示的中文和法律的葡文。每份文書的兩個版本都連到同一份原刊。",
+        "Ao todo, três linhas repetiam-se entre páginas em chinês e duas em português. O sumário, a data e as ligações entre línguas permitiram recuperar o despacho em chinês e a lei em português. Para cada diploma, as duas páginas remetem para o mesmo PDF do Boletim."
+      ]
+    ],
+    "limit": [
+      "這次比對記錄的是收集當時的行序，無法確定重複或遺漏出現在哪個環節。",
+      "A ordem das linhas é a observada na recolha. Não permite determinar em que fase surgiram as repetições ou as omissões."
+    ],
+    "sources": [
+      {
+        "label": [
+          "第9/2002號行政長官批示 · 中文",
+          "Despacho do Chefe do Executivo n.º 9/2002 · Chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2002/05/despce_cn.asp#9",
+        "doc": "20267"
+      },
+      {
+        "label": [
+          "第9/2002號行政長官批示 · 葡文",
+          "Despacho do Chefe do Executivo n.º 9/2002 · Português"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/ii/2002/05/despce.asp#9",
+        "doc": "20267"
+      },
+      {
+        "label": [
+          "第7/86/M號法律 · 消費稅，中文",
+          "Lei n.º 7/86/M · Imposto de consumo, em chinês"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/86/30/lei07_cn.asp",
+        "doc": "6883"
+      },
+      {
+        "label": [
+          "第7/86/M號法律 · 消費稅，葡文",
+          "Lei n.º 7/86/M · Imposto de consumo, em português"
+        ],
+        "url": "https://bo.dsaj.gov.mo/bo/i/86/30/lei07.asp",
+        "doc": "6883"
+      }
+    ],
+    "lean": []
+  }
+]
