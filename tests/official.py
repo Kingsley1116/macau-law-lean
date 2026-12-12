@@ -154,6 +154,41 @@ def rectification_check():
         assert audit["source_date"] == "2015-09-07"
 
 
+def amendment_scope():
+    """An amending publication can refer to articles in another document."""
+    from addresses import article_index
+    from parse import structure
+
+    edition = {
+        (r["id"], r["lang"]): r
+        for r in rows("data/editions.tsv.gz")
+        if r["id"] in {"24098", "22423"}
+    }
+    if ("22423", "pt") not in edition and json.loads(
+        Path("results/release.json").read_text()
+    )["partial"]:
+        return
+    addresses = list(
+        r
+        for r in rows("results/addresses.tsv.gz")
+        if r["id"] == "24098" and r["scope"] == "self" and r["lang"] == "cn"
+    )
+    assert [r["target"] for r in addresses if r["resolution"] == "outside"] == [
+        "2",
+        "3",
+        "7",
+        "12",
+    ]
+    for lang in ["cn", "pt"]:
+        a, b = edition["24098", lang], edition["22423", lang]
+        amendment, links, _ = document(a["source"], lang, [])
+        assert any(u.lower().endswith("despsef-55-2004" + lang) for _, _, u in links)
+        assert set(article_index(structure(amendment))) == {"18", "19"}
+        earlier, _, _ = document(b["source"], lang, [])
+        headings = [n for k, n, _, _ in structure(earlier) if k == "A"]
+        assert all(headings.count(n) == 1 for n in ["2", "3", "7", "12", "18"])
+
+
 def navigation_and_definitions():
     from analysis import terms
     from pdf_sources import original
@@ -203,4 +238,5 @@ if __name__ == "__main__":
     verify_issues()
     navigation_and_definitions()
     rectification_check()
+    amendment_scope()
     print("Local studies match the original Gazette sources.")

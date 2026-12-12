@@ -816,6 +816,14 @@ function research(params) {
       ),
     ],
     [
+      "law/24098",
+      t("第二條在哪一份文書？", "Onde está o artigo 2.º?"),
+      t(
+        "第 73/2005 號批示只重列兩條。其餘四個條號可在第 55/2004 號批示核准的規章中找到。",
+        "O Despacho n.º 73/2005 reproduz dois artigos. Quatro outros números citados encontram-se no regulamento aprovado pelo Despacho n.º 55/2004.",
+      ),
+    ],
+    [
       "law/46531",
       t("第 130 條藏在哪裏？", "Onde está o artigo 130.º?"),
       t(

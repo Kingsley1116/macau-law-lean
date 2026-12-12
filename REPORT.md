@@ -144,6 +144,16 @@
 
 [第 36 期紀錄](site/index.html#law/36600) · [第 28 期紀錄](site/index.html#law/36350) · [原件重驗](tests/official.py)
 
+## 十三、查不到第二條，是因為查了哪份文書？
+
+[第 73/2005 號經濟財政司司長批示](https://bo.dsaj.gov.mo/bo/i/2005/48/despsef_cn.asp#73)修改一份規章的第十八、十九條。第十九條提到本規章第二、三、七、十二及十八條。從[原刊 PDF](https://images.bo.dsaj.gov.mo/bo/i/2005/48/despsef-73-2005.pdf)可看到修訂範圍。
+
+如果只在修訂批示的頁面查找，五個條號中只有第十八條命中。批示第一款指向第 55/2004 號批示核准的規章。在該規章的[中文網頁](https://bo.dsaj.gov.mo/bo/i/2004/20/despsef_cn.asp#55)與[葡文網頁](https://bo.dsaj.gov.mo/bo/i/2004/20/despsef.asp#55)中，上述五個條號各有一個位置。網頁可整合後來修訂，這項查找未重建 2005 年的整份適用文本。
+
+[證據表](results/addresses.tsv.gz)保留四次 `outside` 的初次結果，方便追查為甚麼單一檔案的範圍太窄。[Lean](MacauLaw/References.lean)證明，搜尋範圍不完整時，查無結果不能推出條文不存在。
+
+[修訂批示](site/index.html#law/24098) · [受改規章](site/index.html#law/22423)
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -159,3 +169,5 @@ No [sumário do Boletim n.º 43 de 2011](https://bo.dsaj.gov.mo/bo/ii/2011/43/bo
 Nos Despachos n.os 231, 232, 234 e 235 de 2009, ambos os textos mencionam o artigo 64.º da Lei Básica. A página chinesa aponta para `#a65` e a portuguesa para `#a64`. É uma proposta de correcção de navegação. O [Aviso n.º 51/2012](https://bo.dsaj.gov.mo/bo/i/2012/49/aviso51.asp) ilustra a necessidade de interpretar as definições no seu contexto. A remissão recíproca entre sociedade cotada e bolsa de valores reconhecida não demonstra, por si só, um vício lógico.
 
 O [sumário do n.º 36 de 2015](https://bo.dsaj.gov.mo/bo/i/2015/36/bo36.asp) contém uma ligação para uma rectificação do n.º 28. O título é o mesmo. A data e o número do despacho permitem distingui-las. Na [página 575](https://images.bo.dsaj.gov.mo/bo/i/2015/28/rectif-1-28-1-2015.pdf) de 13 de Julho, trata-se do Despacho n.º 117/2015. Na [página 771](https://images.bo.dsaj.gov.mo/bo/i/2015/36/rectif-1-36-1-2015.pdf) de 7 de Setembro, trata-se do Despacho n.º 453/2014.
+
+O [Despacho n.º 73/2005](https://bo.dsaj.gov.mo/bo/i/2005/48/despsef.asp#73) reproduz apenas os artigos 18.º e 19.º alterados. Quatro números citados não se encontram nessa página. Os artigos 2.º, 3.º, 7.º e 12.º constam da [página do regulamento aprovado em 2004](https://bo.dsaj.gov.mo/bo/i/2004/20/despsef.asp#55). Uma pesquisa limitada ao diploma de alteração não permite concluir que falte uma disposição.
