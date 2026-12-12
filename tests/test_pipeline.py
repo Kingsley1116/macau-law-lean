@@ -137,6 +137,38 @@ class Data(unittest.TestCase):
             terms(["“甲項”：包括乙項", "“乙項”：不含甲項"]), [("乙項", "甲項", 2, 1)]
         )
 
+    def test_dates_and_status(self):
+        from dates import explicit
+        from status import classify, read_status
+
+        self.assertEqual(
+            explicit(["本法律自二零二七年六月一日起生效。"], "cn"), [(1, "2027-06-01")]
+        )
+        self.assertEqual(
+            explicit(
+                ["A presente lei entra em vigor no dia 1 de Junho de 2027."], "pt"
+            ),
+            [(1, "2027-06-01")],
+        )
+        self.assertEqual(
+            explicit(
+                ["本法律自公布翌日起生效。", "本法律自二零二七年二月三十日起生效。"],
+                "cn",
+            ),
+            [],
+        )
+        self.assertEqual(classify("部份生效"), "partial")
+        self.assertEqual(classify("不生效"), "ceased")
+        self.assertEqual(
+            classify("生效 （生效期間：2027-01-01 - 2028-12-31）"), "in_force_label"
+        )
+        self.assertEqual(
+            read_status(
+                '<main><div class="list-title">生效狀況</div><div>已廢止</div></main>'.encode()
+            )[2],
+            "已廢止",
+        )
+
     def test_rules(self):
         self.assertEqual(sorted({r[0] for r in rules()}), list(range(1, 146)))
         for _, mode, literals, c, p in rules():

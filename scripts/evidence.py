@@ -83,6 +83,18 @@ def check(use_lean=True, update=False):
             assert not index[key][4]
     assert status.total() == stats["catalogue_records"]
     assert all(stats[x] == n for x, n in status.items())
+    dates = {}
+    for rec in rows(RESULTS / "dates.tsv.gz"):
+        dates.setdefault((rec["id"], rec["lang"]), []).append(rec["date"])
+    confirmed = 0
+    for key, record in index.items():
+        left, right = dates.get((key, "cn"), []), dates.get((key, "pt"), [])
+        if len(left) == 1 and left == right:
+            assert record[6] == left[0]
+            confirmed += 1
+        else:
+            assert not record[6]
+    assert confirmed == stats.get("paired_dates", 0)
     source = RESULTS / "trees.tsv.gz"
     tree_counts = [0, 0, 0]
     for key, lang, state, n, sha, *nodes in rows(source, False):

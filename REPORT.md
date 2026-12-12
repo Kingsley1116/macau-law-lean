@@ -1,0 +1,72 @@
+# 澳門法例核查報告
+
+[返回專案](README.md) · [研究頁面](site/index.html#research) · [機器可讀數據](results/release.json)
+
+本報告區分原文觀察、法律解讀與條件推論。計數以同一版本的核查紀錄為準。跨語文比對可能反映引文範圍、排版或抽取方式，同一文書亦可觸發多項提示，不能把提示加總成法律錯誤數量。
+
+## 一、最低提名人數上升，佔比反而下降
+
+[《基本法》附件一原文](https://bo.dsaj.gov.mo/bo/i/1999/leibasicacn/default.asp#an1)與[葡文修正案](https://bo.dsaj.gov.mo/bo/i/1999/leibasicapt/default.asp#c10)分別提供兩組數字。原文第二、四條與 2012 年修正案第一、二條的比較如下。
+
+| 文本 | 委員人數 | 聯合提名下限 | 所佔比例 | 六組剛達標後餘額 |
+|---|---:|---:|---:|---:|
+| 原文 | 300 | 50 | 16⅔% | 0 |
+| 2012 年修正案 | 400 | 66 | 16½% | 4 |
+
+每名委員只可提名一人。若提名人均有效且互不重疊，七組在任一版本都需要超過委員總數。六組在算術上可行。修正案的 66 人少於 400 的六分之一，若程式直接把門檻寫成「至少六分之一」，便會錯誤地排除 66 人。這項比較沒有判定候選人資格或個別選舉結果。
+
+[Lean 定理](MacauLaw/Annex.lean)以交叉相乘證明比例，避免小數近似，並對任意自然數組數證明上限。
+
+## 二、開會、通過及重新通過的分母
+
+[《基本法》第七十七條](https://bo.dsaj.gov.mo/bo/i/1999/leibasicacn/default.asp#a77)使用兩種不同的比較。開會法定人數包括全體的一半，一般通過要求超過全體的一半。[第五十一條](https://bo.dsaj.gov.mo/bo/i/1999/leibasicapt/default.asp#a51)的原案重議另有規定。
+
+按[附件二的修正案](https://bo.dsaj.gov.mo/bo/i/1999/leibasicacn/default.asp#c11)取 33 席，假設全部席位、出席及表決均有效。
+
+| 出席 | 贊成 | 開會 | 一般過半 | 再次通過原案所需的三分之二 |
+|---:|---:|:---:|:---:|:---:|
+| 16 | 16 | 否 | 否 | 否 |
+| 17 | 16 | 是 | 否 | 否 |
+| 17 | 17 | 是 | 是 | 否 |
+| 33 | 21 | 是 | 是 | 否 |
+| 33 | 22 | 是 | 是 | 是 |
+
+恰有 17 人出席時，一人不投贊成票就不足一般多數。若換成假設的偶數總席位，即使剛達開會法定人數的出席者全數贊成，仍然不足一般多數。這是一項抽象規則測試，沒有就空缺席位應否計入分母作法律判斷。
+
+[修改測試條件](site/index.html#lab) · [一般命題](MacauLaw/Constitution.lean) · [33 席的結論](MacauLaw/Annex.lean)
+
+## 三、點擊位置不同，兩種文字可以相同
+
+第 7/2025 號法律所重新公布的第 3/2000 號法律文本，第三十二條第一款涉及公共實體的合作。對讀[中文](https://bo.dsaj.gov.mo/bo/i/2025/28/lei07_cn.asp)及[葡文](https://bo.dsaj.gov.mo/bo/i/2025/28/lei07.asp)，兩份文字都提及《基本法》第五十條第（十五）項及第六十四條第（六）項。
+
+中文 HTML 在第一個條號設連結，指向 `#a50`。葡文把連結放在第二個條號，指向 `#a64`。只對比網址會看見差異。覆核兩邊可見的條號後，這個例子只支持「兩種語文的導覽覆蓋不同」。沒有理由據此更改法律文字。
+
+可在[目錄紀錄 45888](site/index.html#law/45888)查閱。整份文件還有其他引用，逐檔集合和單一段落的觀察須分開。
+
+## 四、只有五十條的法例為何出現第一百三十條？
+
+[第 5/2026 號法律中文本](https://bo.dsaj.gov.mo/bo/i/2026/13/lei05_cn.asp)第四十六條修訂第 8/2021 號法律。引號內的第一百二十四條、第一百三十條屬於被改動的文本。[葡文版](https://bo.dsaj.gov.mo/bo/i/2026/13/lei05.asp)也把這兩條置於修改條文的引號內。
+
+若把引文中的「本法律」解作最外層文件，程式便會在只有五十條的修法文件內尋找過百的條號。解析器會對可辨識的修訂引文記錄 `quoted`，暫不加入主文件的缺號判定。應沿[被修訂法規的版本紀錄](https://search.bo.dsaj.gov.mo/zh-mo/legismac/type/LEI/number/8/2021)繼續核查。
+
+[目錄紀錄 46531](site/index.html#law/46531) · [解析器](scripts/parse.py) · [測試](tests/test_pipeline.py)
+
+## 五、公布日期與開始施行的日期
+
+[第 17/2026 號法律](https://bo.dsaj.gov.mo/bo/i/2026/47/lei17_cn.asp)於 2026 年 11 月 23 日公布。[葡文第六十四條](https://bo.dsaj.gov.mo/bo/i/2026/47/lei17.asp)和中文第六十四條均明列 2027 年 6 月 1 日為生效日期。[搜法易](https://search.bo.dsaj.gov.mo/zh-mo/legismac/type/LEI/number/17/2026)快照的「生效狀況」簡標為「生效」，備註則列明上述日期。
+
+以明示條款為唯一時間假設，2026 年 12 月 12 日及 2027 年 5 月 31 日尚未達到起點，2027 年 6 月 1 日才達到。程式將標記、日期與查詢日分開。沒有將簡標當成某日已生效的證明，也沒有預測日後會否修法。
+
+[目錄紀錄 47225](site/index.html#law/47225) · [時間模型](MacauLaw/Transitions.lean) · [雙語日期抽取](scripts/dates.py)
+
+## 六、達到缺席次數，不會自動失去議員資格
+
+[第八十一條](https://bo.dsaj.gov.mo/bo/i/1999/leibasicacn/default.asp#a81)第（三）項區分連續五次和間斷十五次缺席，同時涉及主席同意及合理解釋。即使假設兩者均欠缺，仍須考慮條文首句要求的立法會決定。模型不以數字門檻代替該決定。第（五）項的三十日亦已另作邊界測試。
+
+[對照葡文](https://bo.dsaj.gov.mo/bo/i/1999/leibasicapt/default.asp#a81) · [Lean 證明](MacauLaw/Continuity.lean)
+
+## Estudo em português
+
+O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
+
+No artigo 32.º do diploma republicado pela Lei n.º 7/2025, o texto chinês liga ao artigo 50.º da Lei Básica e o português ao artigo 64.º. Ambos mencionam os dois artigos. Na Lei n.º 5/2026, as referências no texto transcrito pelo artigo 46.º exigem identificar a lei alterada. A Lei n.º 17/2026 ilustra a diferença entre publicação, etiqueta de vigência e data expressa de entrada em vigor. O artigo 81.º da Lei Básica mostra por que a contagem de faltas, por si só, não determina a perda do mandato.

@@ -28,3 +28,15 @@ theorem unknownStart (e d : Nat) (h : d < e) :
   simp [Window.atDate, Nat.not_le.mpr h]
 
 end MacauLaw
+
+namespace MacauLaw
+/-- Law 17/2026, article 64. Calendar dates are valid YYYYMMDD integers.
+    Only the express commencement clause is evaluated. -/
+def privateEducation : Window := ⟨some 20270601, none⟩
+
+theorem publicationBeforeCommencement :
+    privateEducation.atDate 20261123 = .pending ∧
+    privateEducation.atDate 20261212 = .pending ∧
+    privateEducation.atDate 20270531 = .pending ∧
+    privateEducation.atDate 20270601 = .active := by decide
+end MacauLaw

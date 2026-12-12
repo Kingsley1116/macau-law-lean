@@ -1,0 +1,37 @@
+# Direito de Macau em Lean
+
+[繁體中文](README.md) · [Estudos](REPORT.md) · [Leitor local](site/index.html) · [Resultados](results/release.json)
+
+**Mais assinaturas, mas uma percentagem menor?** O texto original do Anexo I da Lei Básica indica um mínimo de 50 membros de uma comissão de 300. A alteração de 2012 indica 66 em 400. O segundo limiar é inferior em termos relativos. Admitindo uma só nomeação por membro, o máximo aritmético continua a ser seis candidaturas. Veja o [texto oficial](https://bo.dsaj.gov.mo/bo/i/1999/leibasicapt/default.asp#an1) e a [demonstração em Lean](MacauLaw/Annex.lean).
+
+O projecto adapta a metodologia de [Hong Kong Law in Lean](https://github.com/reowszer/hong-kong-law-lean) às fontes e às línguas de Macau. As listas incluem legislação anterior e posterior ao estabelecimento da RAEM, despachos, avisos e outros diplomas. A inclusão no catálogo não determina a vigência.
+
+## Utilização
+
+Abra [site/index.html](site/index.html) num navegador recente e seleccione **Português**. Não é necessário servidor. Pesquise por designação, número ou palavra-chave. Pode comparar os dois textos da Lei Básica, alterar pressupostos e observar os efeitos nos exemplos sobre votação e exercício de cargos.
+
+A pesquisa integral de outros diplomas e os respectivos textos locais dependem dos ficheiros gerados em `site/local/`. Os originais e os módulos de texto completo ficam na máquina do utilizador. As ligações oficiais requerem acesso à Internet.
+
+## Como interpretar os resultados
+
+- **Integridade**. O Lean reconstitui os bytes guardados. Comparam-se o comprimento, o conteúdo e o SHA-256. A comparação não autentica assinaturas digitais.
+- **Estrutura**. O índice associa edições pelo identificador oficial. Verificam-se as hierarquias e procuram-se possíveis divergências de remissões, montantes, prazos e percentagens. Os indícios exigem revisão humana.
+- **Modelos**. Há 220 regras seleccionadas para os 145 artigos da Lei Básica. As demonstrações valem nos pressupostos indicados. Os anexos e as alterações são tratados separadamente.
+
+## Reproduzir
+
+Use Python 3.12, Node.js 22 ou posterior, Lean 4.36.0, curl, zstd e tar.
+
+```sh
+python3 -m venv .cache/env
+.cache/env/bin/python -m pip install -r requirements.txt
+scripts/bootstrap-lean.sh
+scripts/check.sh --offline
+scripts/check.sh --proofs
+scripts/check.sh
+python3 scripts/lookup.py BL --article 46
+```
+
+Para gerar os textos e repetir a verificação completa, execute `scripts/current.sh --roundtrip`. A recolha pode demorar várias horas e ocupar dezenas de gigabytes. A execução normal reutiliza a cache. Consulte as [instruções de reprodução](docs/REPRODUCE.md) antes de actualizar a recolha.
+
+Fontes da Direcção dos Serviços de Assuntos de Justiça — [catálogo em português](https://www.bo.dsaj.gov.mo/pt/legis/list/a/), [catálogo em chinês](https://www.bo.dsaj.gov.mo/cn/legis/list/a/), [LegisMac](https://search.bo.dsaj.gov.mo/) e [Lei Básica](https://bo.dsaj.gov.mo/bo/i/1999/leibasicapt/default.asp). Aplicam-se as condições das fontes originais. Estudo independente, sem certificação oficial ou aconselhamento jurídico. Confirme o Boletim Oficial, as alterações, disposições transitórias e interpretações aplicáveis à data relevante.

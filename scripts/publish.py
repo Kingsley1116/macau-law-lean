@@ -14,6 +14,7 @@ from urllib.parse import urldefrag
 
 from analysis import compare, metrics
 from basic import BASIC, extract
+from dates import explicit as dates
 from catalogue import LIST, ROOT, entries, page
 from harvest import file
 from parse import document, structure
@@ -233,6 +234,9 @@ def run(partial):
             yield chunk
 
     with ExitStack() as stack:
+        commencement = stack.enter_context(
+            writer(RESULTS / "dates.tsv.gz", "id lang block date")
+        )
         edition = stack.enter_context(
             writer(
                 "data/editions.tsv.gz",
@@ -253,6 +257,7 @@ def run(partial):
             texts = {}
             for key, row in records.items():
                 detail = {}
+                starts = {}
                 bundle = {}
                 for lang, r in sorted(row.items()):
                     state = r["state"]
@@ -277,6 +282,12 @@ def run(partial):
                             blocks, links, parsed = document(
                                 url, lang, boundaries[base]
                             )
+                    if parsed == "html":
+                        ds = dates(blocks, lang)
+                        for pos, d in ds:
+                            commencement([key, lang, pos, d])
+                        if len(ds) == 1:
+                            starts[lang] = ds[0][1]
                     stats[state] += 1
                     stats["parse_" + parsed] += 1
                     if blocks:
@@ -350,6 +361,23 @@ def run(partial):
                             [[pos, scope, target] for pos, scope, target in explicit],
                             [[i, label] for k, label, p, i in nodes if k == "A"],
                         ]
+                agreed = None
+                if len(starts) == 2:
+                    if starts["cn"] == starts["pt"]:
+                        agreed = starts["cn"]
+                        stats["paired_dates"] += 1
+                    else:
+                        paired([key, "date", starts["cn"], starts["pt"]])
+                        flags["paired_date"] += 1
+                        leads.append(
+                            [
+                                key,
+                                "both",
+                                0,
+                                "paired_date",
+                                starts["cn"] + " / " + starts["pt"],
+                            ]
+                        )
                 if len(row) == 2:
                     stats["paired"] += 1
                 if len(detail) == 2:
@@ -392,6 +420,7 @@ def run(partial):
                         batch,
                         statuses.get(key),
                         classify(statuses[key][3]) if key in statuses else "unknown",
+                        agreed,
                     ]
                 )
             (LOCAL / f"{batch}.js").write_text(

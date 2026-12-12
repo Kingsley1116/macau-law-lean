@@ -386,7 +386,7 @@ async function law(k, params) {
   main.innerHTML = page(
     e(docTitle(k)),
     `<p class="note">${t("按公布版本展示，未確認現行效力。表格、附件和修訂請以公報為準。", "Versão publicada, sem certificação de vigência. Confirme quadros, anexos e alterações no Boletim Oficial.")}</p>
-    <div class="panel">${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + e(r[4][3]) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
+    <div class="panel">${r[6] ? "<p>" + t("中葡文本同見的明示生效日期", "Data expressa coincidente nos dois textos") + " · <strong>" + e(r[6]) + "</strong></p>" : ""}${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + e(r[4][3]) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
     <div class="columns">${(pt ? panes.reverse() : panes).join("")}</div><p class="muted">${t("目錄編號", "Registo")} · ${e(k)}</p>`,
     e(lastSearch),
   );
@@ -510,6 +510,7 @@ function lab() {
 const labels = {
   link: ["文字與連結", "Texto e ligação"],
   "basic-absent": ["基本法條號", "Artigo da Lei Básica"],
+  paired_date: ["生效日期", "Início de vigência"],
   historical: ["失效或廢止標記", "Referência histórica"],
   inactive: ["廢止標記", "Marca de revogação"],
   absent: ["同法查找", "Remissão interna"],
@@ -523,6 +524,14 @@ const labels = {
 };
 function research() {
   const studies = [
+    [
+      "law/47225",
+      t("公布當日就生效？", "Em vigor logo na publicação?"),
+      t(
+        "第 17/2026 號法律於 2026 年 11 月公布。第 64 條中葡文本均列出 2027 年 6 月 1 日為生效日期。",
+        "A Lei n.º 17/2026 foi publicada em Novembro de 2026. O artigo 64.º em ambas as línguas indica 1 de Junho de 2027.",
+      ),
+    ],
     [
       "basic/c10",
       t("人數增加，比例下降", "Mais assinaturas, menor proporção"),

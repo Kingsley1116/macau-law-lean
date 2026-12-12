@@ -1,0 +1,46 @@
+# 澳門法例形式化研究 · Macau Law in Lean
+
+[Português](README.pt.md) · [研究報告](REPORT.md) · [離線閱讀器](site/index.html) · [核查紀錄](results/release.json) · [重現方法](docs/REPRODUCE.md)
+
+**提名人數由 50 增加至 66，比例為甚麼反而下降？**
+
+《澳門基本法》附件一原文以 300 人組成選舉委員會，2012 年修正案列出 400 人。比較兩個版本，50/300 大於 66/400。假設每位委員只提名一人，兩個版本在算術上均最多容納六組達標提名。可查看[原文和修正案](https://bo.dsaj.gov.mo/bo/i/1999/leibasicacn/default.asp#an1)及 [Lean 證明](MacauLaw/Annex.lean)。
+
+本專案參考 [Hong Kong Law in Lean](https://github.com/reowszer/hong-kong-law-lean) 的核查方法，獨立實作澳門公報的中葡文處理器和法律模型。目錄涵蓋回歸前後文書，包括法律、法令、行政法規、批示、公告和歷史紀錄。每項紀錄的現行效力須另行核實。
+
+## 本機使用
+
+直接開啟 [site/index.html](site/index.html)。無需啟動伺服器。建議使用支援 DecompressionStream 的近期瀏覽器。
+
+- 在法例目錄以編號、中葡名稱或關鍵字搜尋，按年份、文書類型、搜法易狀況篩選。
+- [逐條對讀《基本法》](site/index.html#basic/46)，切換規則的事實前提。未推出結論時，仍可能有其他適用規則。
+- [測試表決及任職條件](site/index.html#lab)，或[查閱研究樣本](site/index.html#research)。
+- 儲存庫保留目錄、基本法文字摘錄、規則、證據及重建工具。其他文書的全文搜尋和本機雙欄閱讀依賴自行生成的 `site/local/`。向外連結至法務局需連線。
+
+## 三種不同的核查
+
+1. **檔案完整性**　把快照的原始位元組轉成 Lean 模組，由 Lean 輸出後逐段比對，核對長度和 SHA-256。雜湊一致只證明所存檔案可還原，不認證官方數碼簽名。
+2. **結構及提述**　按官方紀錄編號配對文本。Lean 檢查索引和條文父子層級。Python 對照引用、標記及部分數值，輸出可覆核的候選紀錄。
+3. **法律模型**　《基本法》145 條正文各選取至少一項法律效果，共 220 項明示規則。另用具型別的函數和定理研究居民資格、選舉、期限、法案表決、任期及法律效力。模型限於列明的條件，沒有逐句涵蓋全部法例。
+
+[最新核查數據](results/release.json)由實際執行生成。目錄紀錄、中葡版本、獨立檔案、條號、規則、定理各有不同計數單位。缺少原文和缺少可解析文字亦分開記錄。
+
+## 重現
+
+完整流程使用 Python 3.12、Lean 4.36.0、Node.js 22 或以上版本、curl、zstd 和 tar。先安裝 Python 依賴及在專案內核對、解壓 Lean。
+
+```sh
+python3 -m venv .cache/env
+.cache/env/bin/python -m pip install -r requirements.txt
+scripts/bootstrap-lean.sh
+scripts/check.sh --offline
+scripts/check.sh --proofs
+scripts/check.sh
+python3 scripts/lookup.py BL --article 46
+```
+
+要從政府網站生成本機全文及全部還原證據，使用 `scripts/current.sh --roundtrip`。macOS 亦可使用 [Run-MacauLaw.command](Run-MacauLaw.command)。此操作涉及大量檔案，耗時數小時，請先閱讀[來源、儲存空間、快取與重跑說明](docs/REPRODUCE.md)。
+
+## 資料來源和限制
+
+原始資料來自法務局[中文目錄](https://www.bo.dsaj.gov.mo/cn/legis/list/a/)、[葡文目錄](https://www.bo.dsaj.gov.mo/pt/legis/list/a/)、[搜法易](https://search.bo.dsaj.gov.mo/)及《基本法》[中文](https://bo.dsaj.gov.mo/bo/i/1999/leibasicacn/default.asp)、[葡文](https://bo.dsaj.gov.mo/bo/i/1999/leibasicapt/default.asp)頁面。權利及使用條件以原發布者規定為準。這是獨立研究，未獲政府認證。查明具法律效力的文本請參閱[法務局使用須知](https://www.bo.dsaj.gov.mo/cn/bo/cat/nota)，並核對適用日期、修訂、過渡安排、正式解釋與判例。本專案不提供個案法律意見。

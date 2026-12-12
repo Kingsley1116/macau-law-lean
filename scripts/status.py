@@ -62,10 +62,29 @@ def read_status(b):
     ]
 
 
+def resolve_label(url):
+    # Prefer the Chinese record. Where it is unavailable, consult the official
+    # Portuguese edition of that identifier and retain its label verbatim.
+    other = url.replace("/zh-mo/", "/pt-mo/")
+    order = (
+        (other, url)
+        if file(other).exists() and not file(url).exists()
+        else (url, other)
+    )
+    for candidate in order:
+        if fetch(candidate):
+            fields = read_status(file(candidate).read_bytes())
+            if fields[0] and fields[2]:
+                return [candidate, *fields]
+    return None
+
+
 def run(watch):
     dest = Path(".cache/status")
     dest.mkdir(exist_ok=True)
     harvest.INTERVAL = 0.39
+    previous = {}
+    visited = set()
     with ThreadPoolExecutor(2) as pool:
         while True:
             paths = sorted(
@@ -74,18 +93,15 @@ def run(watch):
             )
             for path in paths:
                 out = dest / path.name
-                if out.exists():
+                if path in visited and out.exists():
                     continue
+                visited.add(path)
                 urls = {r["id"]: linked(r) for r in json.loads(path.read_text())}
                 urls = {k: u for k, u in urls.items() if u}
                 unique = sorted(set(urls.values()))
-                ok = dict(zip(unique, pool.map(fetch, unique)))
-                result = {}
-                for k, u in urls.items():
-                    if ok[u]:
-                        fields = read_status(file(u).read_bytes())
-                        if fields[0] and fields[2]:
-                            result[k] = [u, *fields]
+                missing = [u for u in unique if u not in previous]
+                previous.update(zip(missing, pool.map(resolve_label, missing)))
+                result = {k: previous[u] for k, u in urls.items() if previous[u]}
                 tmp = out.with_suffix(".part")
                 tmp.write_text(json.dumps(result, ensure_ascii=False))
                 tmp.replace(out)
@@ -101,6 +117,23 @@ if __name__ == "__main__":
 
 def classify(label):
     """Classify the publisher's label. No decision about effect on a given day."""
+    if label.startswith("Parcialmente em vigor"):
+        return "partial"
+    if label.startswith(("Revogado", "Revogada")):
+        return "repealed"
+    if label.startswith(
+        (
+            "Não vigente",
+            "Não está em vigor",
+            "Não vigora",
+            "Caducado",
+            "Caducada",
+            "Não em vigor",
+        )
+    ):
+        return "ceased"
+    if label.startswith("Em vigor"):
+        return "in_force_label"
     if label.startswith(("部份", "部分")):
         return "partial"
     if label.startswith(("已廢止", "廢止", "被廢止", "明示廢止", "默示廢止")):
