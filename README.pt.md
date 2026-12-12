@@ -12,6 +12,25 @@
 
 O projecto adapta a metodologia de [Hong Kong Law in Lean](https://github.com/reowszer/hong-kong-law-lean) às fontes e às línguas de Macau. As listas incluem legislação anterior e posterior ao estabelecimento da RAEM, despachos, avisos e outros diplomas. A inclusão no catálogo não determina a vigência.
 
+## Verificação de Dezembro de 2026
+
+Cada catálogo oficial contém 46 121 linhas. As datas de publicação vão de 15 de Abril de 1872 a 9 de Dezembro de 2026. A [vista por ano](site/index.html#research/coverage) permite distinguir as fontes disponíveis.
+
+| Verificação | Resultado | Evidência |
+|---|---:|---|
+| Registos do Boletim | **46 206** | [Correspondência com os catálogos](results/listing.tsv.gz) |
+| Registos com entradas nas duas línguas | 46 033 | [Método de associação](results/coverage.tsv) |
+| Texto legível nas duas páginas electrónicas | **30 351** | [Edições e fontes](data/editions.tsv.gz) |
+| Ficheiros reconstituídos pelo Lean e comparados byte a byte | **123 009 / 123 009** | [Comprimento e SHA-256](results/roundtrip.tsv) |
+| Conteúdos distintos e respectivo volume | 122 991 ficheiros, 32 720 644 894 bytes | [Resultados](results/release.json) |
+| Nós da estrutura verificados pelo Lean | 787 203 | [Árvores](results/trees.tsv.gz) |
+| Remissões internas explícitas e ligações à Lei Básica verificadas | 52 450 | [Resultados individuais](results/addresses.tsv.gz) |
+| Pares de diploma e artigo de destino com localização única nas duas línguas | 25 764 | [53 pesquisas sem destino único](results/lookup-review.tsv) |
+
+Há ainda 1 179 registos com texto electrónico numa língua, 10 797 com PDF individual, 5 com extractos, 1 805 com acesso à edição integral e 2 069 apenas com dados do catálogo. Uma correspondência entre catálogos não garante a existência de duas traduções. A verificação dos bytes abrange os ficheiros guardados, incluindo páginas dos catálogos e fichas LegisMac. Exclui originais que não foi possível obter.
+
+A Lei Básica conta separadamente, com 145 artigos e 220 regras seleccionadas. Incluindo-a, há 30 352 registos com texto nas duas línguas. O repositório inclui [140 registos para leitura e pesquisa locais](site/index.html#home?format=reading). Entre os exemplos encontram-se o [verbete de inscrição](REPORT.md#verbete), a [rectificação do Decreto n.º 58/78](REPORT.md#collision) e a [localização dos títulos impressos](REPORT.md#issue-scans).
+
 ## Utilização
 
 Abra [site/index.html](site/index.html) num navegador recente e seleccione **Português**. Não é necessário servidor. Pesquise por designação, número ou palavra-chave. Filtre por ano, tipo, estado e fonte. Pode consultar apenas os [registos com texto extraído nas duas línguas](site/index.html#home?format=parallel) ou distinguir [PDF de um diploma](site/index.html#home?format=pdf), [extractos](site/index.html#home?format=extract), [edições completas](site/index.html#home?format=volume) e [registos sem texto](site/index.html#home?format=listing). Pode comparar os dois textos da Lei Básica, alterar pressupostos e observar os efeitos nos exemplos sobre votação e exercício de cargos.
