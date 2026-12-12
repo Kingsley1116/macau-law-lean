@@ -106,7 +106,52 @@ def verify_issues():
         ), lang
 
 
+def navigation_and_definitions():
+    from analysis import terms
+    from pdf_sources import original
+
+    ids = {"28258": 231, "28259": 232, "28261": 234, "28262": 235}
+    snapshot = json.loads(Path("results/release.json").read_text())
+    edition = {
+        (r["id"], r["lang"]): r
+        for r in rows("data/editions.tsv.gz")
+        if r["id"] in ids or r["id"] == "32628"
+    }
+    reviewed = {
+        (r["id"], r["lang"], r["kind"], r["observation"])
+        for r in rows("results/review.tsv.gz")
+    }
+    for k, n in ids.items():
+        for lang in ("cn", "pt"):
+            r = edition[k, lang]
+            assert r["source"].endswith("#" + str(n))
+            assert digest(file(r["source"])) == r["sha256"]
+            blocks, refs, _ = document(
+                r["source"], lang, {str(m) for m in range(220, 246)}
+            )
+            label = "第六十四條" if lang == "cn" else "64.º"
+            part = "#a65" if lang == "cn" else "#a64"
+            assert any(label in txt and url.endswith(part) for _, txt, url in refs)
+            if lang == "cn":
+                assert (k, "cn", "link", "64→65") in reviewed
+                if not snapshot["partial"]:
+                    p = file(original(r))
+                    printed = subprocess.check_output(
+                        ["pdftotext", "-layout", str(p), "-"], text=True
+                    )
+                    assert "第六十四條" in re.sub(r"\s+", "", printed)
+    for lang, expected in [
+        ("cn", {"上市公司", "認可的證券交易所"}),
+        ("pt", {"sociedade cotada", "bolsa de valores reconhecida"}),
+    ]:
+        r = edition["32628", lang]
+        assert digest(file(r["source"])) == r["sha256"]
+        blocks, _, _ = document(r["source"], lang, [])
+        assert any({a, b} == expected for a, b, i, j in terms(blocks))
+
+
 if __name__ == "__main__":
     wage_check()
     verify_issues()
+    navigation_and_definitions()
     print("Local studies match the original Gazette sources.")

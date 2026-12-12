@@ -104,6 +104,33 @@
 
 [目錄紀錄 31274](site/index.html#law/31274) · [定位核對表](results/targets.tsv.gz) · [定位規則](scripts/targets.py)
 
+## 十、寫着第六十四條，連結卻指向第六十五條
+
+2009 年第 26 期第二組有四份行政長官批示，首段都提到《基本法》第五十、第六十二及第六十四條。下表核對最後一個提述的可見文字與 HTML 連結結尾。每個連結都可直接查看相應批示。
+
+| 批示 | 中文所寫 | 中文連結 | 葡文所寫 | 葡文連結 |
+|---|---:|---|---:|---|
+| [231/2009](site/index.html#law/28258) | 64 | [#a65](https://bo.dsaj.gov.mo/bo/ii/2009/26/despce_cn.asp#231) | 64 | [#a64](https://bo.dsaj.gov.mo/bo/ii/2009/26/despce.asp#231) |
+| [232/2009](site/index.html#law/28259) | 64 | [#a65](https://bo.dsaj.gov.mo/bo/ii/2009/26/despce_cn.asp#232) | 64 | [#a64](https://bo.dsaj.gov.mo/bo/ii/2009/26/despce.asp#232) |
+| [234/2009](site/index.html#law/28261) | 64 | [#a65](https://bo.dsaj.gov.mo/bo/ii/2009/26/despce_cn.asp#234) | 64 | [#a64](https://bo.dsaj.gov.mo/bo/ii/2009/26/despce.asp#234) |
+| [235/2009](site/index.html#law/28262) | 64 | [#a65](https://bo.dsaj.gov.mo/bo/ii/2009/26/despce_cn.asp#235) | 64 | [#a64](https://bo.dsaj.gov.mo/bo/ii/2009/26/despce.asp#235) |
+
+[該期公報原刊](https://images.bo.dsaj.gov.mo/bo/ii/2009/26/bo-ii-26-2009.pdf#page=9)可用來核對印刷文字。僅檢查「目標是否存在」會錯過此例，因為[第六十四條](site/index.html#basic/64)和[第六十五條](site/index.html#basic/65)都存在。
+
+建議核對中文網頁的連結位置。若希望點擊時打開文字所指的條文，可把連結結尾改為 `#a64`，保留其餘文字。這四筆同在一份 HTML 內，可能共用同一個排版來源。它們不能當作四個不同的法律問題。
+
+[Lean 模型](MacauLaw/Corrections.lean)只在兩個可見條號相同、對照語文連結亦相同、條號在 1 至 145 範圍且待核連結不同時提出建議。模型證明建議滿足這些限制，不判斷授權依據是否充分。[原件測試](tests/official.py)負責核對輸入。
+
+## 十一、上市公司與交易所的定義互相引用
+
+[第 51/2012 號行政長官公告](https://bo.dsaj.gov.mo/bo/i/2012/49/aviso51_cn.asp)公布澳門與牙買加關於稅收信息交換的協定。第四條第一款第（十二）及（十三）項分別定義上市公司和認可的證券交易所。[葡文](https://bo.dsaj.gov.mo/bo/i/2012/49/aviso51.asp)相應條文是 l）及 m）項。
+
+上市公司的定義提到上市地點。交易所的定義則涉及監管規則如何防範企業冒充上市公司。後一處用語出現在防範規定中。只看到兩個方向的提述，不能斷定必須先知道甲才能定義乙，又必須先知道乙才能定義甲。
+
+文字處理器列出候選定義及提述方向。[Lean](MacauLaw/Definitions.lean)重建互相指向的邊，保證每一對都有相反方向的邊。詞形識別和法律語義仍需人工覆核。
+
+[目錄紀錄 32628](site/index.html#law/32628) · [定義關係](results/definitions.tsv.gz)
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -115,3 +142,5 @@ A Lei n.º 26/2024 permite testar a separação entre o diploma e as leis reprod
 O artigo 4.º da [Lei n.º 5/2020](https://images.bo.dsaj.gov.mo/bo/i/2020/17/lei-5-2020.pdf), com as alterações das [Leis n.º 19/2023](https://images.bo.dsaj.gov.mo/bo/i/2023/51/lei-19-2023.pdf) e [n.º 14/2025](https://images.bo.dsaj.gov.mo/bo/i/2025/52/lei-14-2025.pdf), dá outro exemplo. Para o método exclusivo pelo resultado produzido, quando o mês não atinge o limiar, somam-se as remunerações de base desse mês e dos dois anteriores e divide-se pelo total das horas efectivamente trabalhadas. Em Julho de 2026, 14 080 patacas por 400 horas dão 35,2 e 11 040 por 320 horas dão 34,5. A média simples dos três valores horários inverte as duas conclusões nestes exemplos. O [simulador](site/index.html#lab/wage) assinala para revisão os períodos de cálculo que atravessam uma mudança de valor.
 
 No [sumário do Boletim n.º 43 de 2011](https://bo.dsaj.gov.mo/bo/ii/2011/43/bo43.asp), a ligação do Despacho n.º 327/2011 leva ao n.º 326. O índice local conserva o destino observado e permite abrir o [título correspondente](https://bo.dsaj.gov.mo/bo/ii/2011/43/despce.asp#327). A constatação respeita à navegação entre textos.
+
+Nos Despachos n.os 231, 232, 234 e 235 de 2009, ambos os textos mencionam o artigo 64.º da Lei Básica. A página chinesa aponta para `#a65` e a portuguesa para `#a64`. É uma proposta de correcção de navegação. O [Aviso n.º 51/2012](https://bo.dsaj.gov.mo/bo/i/2012/49/aviso51.asp) ilustra a necessidade de interpretar as definições no seu contexto. A remissão recíproca entre sociedade cotada e bolsa de valores reconhecida não demonstra, por si só, um vício lógico.
