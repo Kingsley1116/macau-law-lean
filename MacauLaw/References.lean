@@ -21,4 +21,42 @@ theorem noInventedAbsence (cs : List Status) : resolve false cs ≠ .absent := b
 theorem ambiguousTarget (a b : Status) (xs : List Status) :
     resolve true (a :: b :: xs) = .ambiguous := by cases a <;> rfl
 
+/-- A printed label may name several positions. Keep every hit in source order. -/
+abbrev AddressIndex := List (String × Nat)
+
+def articlePositions (index : AddressIndex) (label : String) : List Nat :=
+  index.filterMap fun (k, pos) => if k = label then some pos else none
+
+/-- Structural address resolution deliberately makes no assertion of legal effect. -/
+def structuralResolution (positions : List Nat) : Resolution :=
+  resolve false (positions.map fun _ => .unknown)
+
+theorem positionIff (index : AddressIndex) (label : String) (pos : Nat) :
+    pos ∈ articlePositions index label ↔ (label, pos) ∈ index := by
+  induction index with
+  | nil => simp [articlePositions]
+  | cons entry rest ih =>
+    obtain ⟨k, n⟩ := entry
+    unfold articlePositions at *
+    by_cases h : k = label
+    · subst k
+      simp [ih]
+    · simp [h, Ne.symm h, ih]
+
+theorem uniqueIsNotEffect (positions : List Nat) :
+    structuralResolution positions = .uncertain ↔ positions.length = 1 := by
+  match positions with
+  | [] => decide
+  | [_] => simp [structuralResolution, resolve]
+  | _ :: _ :: _ => simp [structuralResolution, resolve]
+
+theorem multipleStayAmbiguous (p q : Nat) (rest : List Nat) :
+    structuralResolution (p :: q :: rest) = .ambiguous := rfl
+
+theorem noFalseAbsence (positions : List Nat) :
+    structuralResolution positions ≠ .absent := noInventedAbsence _
+
+#guard articlePositions [("1",3),("2-A",5),("1",7)] "1" == [3,7]
+#guard articlePositions [("1",3)] "1-A" == []
+
 end MacauLaw

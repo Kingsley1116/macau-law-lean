@@ -116,6 +116,16 @@ with sync_playwright() as api:
         assert p.evaluate(
             'document.querySelector("#wage").getBoundingClientRect().top < innerHeight'
         )
+        p.goto(Path("site/index.html").resolve().as_uri() + "#law/31840")
+        for lang, article in [("cn", "第十四條"), ("pt", "Artigo 14.º")]:
+            pane = p.locator("#doc-" + lang)
+            target = (
+                pane.locator(f'a[href^="#law/31840?lang={lang}&pos="]')
+                .filter(has_text="14")
+                .first
+            )
+            target.click()
+            pane.locator(".highlight").filter(has_text=article).wait_for()
         assert not errors, errors
         p.close()
     browser.close()

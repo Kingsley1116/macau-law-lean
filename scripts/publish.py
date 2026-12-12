@@ -13,6 +13,7 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from urllib.parse import urldefrag
 
+from addresses import addresses, article_index
 from analysis import KINDS, compare, definition_edges, metrics
 from basic import BASIC, extract
 from dates import explicit as dates
@@ -232,6 +233,10 @@ def run(partial):
     chunksums = []
     data = extract()
     basicText(data)
+    basic_positions = {
+        lang: article_index(structure(basicBlocks(data[lang]))) for lang in data
+    }
+    shared_addresses = defaultdict(set)
     pairs["BL"] = {
         lang: dict(
             source=url,
@@ -263,6 +268,12 @@ def run(partial):
             )
         )
         observations = stack.enter_context(writer(RESULTS / "comparisons.tsv.gz", None))
+        address_log = stack.enter_context(
+            writer(
+                RESULTS / "addresses.tsv.gz",
+                "id lang block scope target destination blocks resolution",
+            )
+        )
         graphs = stack.enter_context(writer(RESULTS / "definitions.tsv.gz", None))
 
         def record_sets(key, kind, cn, pt):
@@ -416,6 +427,42 @@ def run(partial):
                     targets, mentions, explicit, issues = metrics(
                         blocks, lang, nodes, links, key == "BL", edges
                     )
+                    internal = []
+                    for (
+                        ident,
+                        language,
+                        pos,
+                        scope,
+                        target,
+                        dest,
+                        hits,
+                        decision,
+                    ) in addresses(
+                        key,
+                        lang,
+                        mentions,
+                        explicit,
+                        article_index(nodes),
+                        basic_positions[lang],
+                    ):
+                        address_log(
+                            [
+                                ident,
+                                language,
+                                pos,
+                                scope,
+                                target,
+                                dest,
+                                ",".join(map(str, hits)) or "-",
+                                decision,
+                            ]
+                        )
+                        stats["address_" + decision] += 1
+                        stats["lookups_" + scope] += 1
+                        if len(hits) == 1:
+                            shared_addresses[key, scope, target].add(lang)
+                            if scope == "self":
+                                internal.append([pos, "self", target, hits[0]])
                     stats["mentions"] += len(mentions)
                     stats["explicit"] += len(explicit)
                     for pos, target, scope in mentions:
@@ -437,7 +484,8 @@ def run(partial):
                             detail[lang] = targets
                         bundle[lang] = [
                             blocks,
-                            [[pos, scope, target] for pos, scope, target in explicit],
+                            [[pos, scope, target] for pos, scope, target in explicit]
+                            + internal,
                             [[i, label] for k, label, p, i in nodes if k == "A"],
                             token,
                         ]
@@ -530,6 +578,9 @@ def run(partial):
             )
             if batch % 10 == 0:
                 print("parsed", len(cat), flush=True)
+    stats["paired_addresses"] = sum(
+        len(langs) == 2 for langs in shared_addresses.values()
+    )
     stats["unique_documents"] = len(docs)
     stats["unique_bytes"] = sum(dict((d, n) for n, d in seen.values()).values())
     stats["catalogue_records"] = len(cat) - 1

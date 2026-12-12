@@ -62,6 +62,7 @@ scripts/current.sh --from /path/to/snapshot --roundtrip
 | `results/comparisons.tsv.gz`、`definitions.tsv.gz` | 雙語比較輸入集合和定義提述的有向邊。Lean 從這兩份檔案重算差集及雙向提述，逐項對照覆核表。 |
 | `results/trees.tsv.gz` | 無表頭，依次為 ID、語文、狀態、位元組、雜湊和結構節點。每個節點依次為類型、標記、父節點序號、文字區塊序號，冒號分隔。父序號 0 表示根。 |
 | `results/citations.tsv.gz` | 各次提述及指向的識別碼，同一文字可能既有提述又有連結。 |
+| `results/addresses.tsv.gz` | 逐次核對明示本法提述及基本法連結。包括來源區塊、目的文書、條號、該語文的全部命中位置與狀態。 |
 | `results/review.tsv.gz`、`paired.tsv.gz` | 單一版本及雙語的待覆核線索。 |
 | `results/pdf.tsv.gz`、`status.tsv.gz`、`dates.tsv.gz` | PDF、搜法易標記及獨立明示的生效日期。日期表以 host 及 annex 區分主文和附件，只有主文的單一明示日期用於配對，不推算相對期限。 |
 | `results/roundtrip.tsv` | 完整還原後每一快取路徑、原始 SHA-256、長度、Lean 模組 SHA-256。包含目錄和輔助檔，同一內容可能有多個路徑。 |
@@ -79,6 +80,16 @@ gzip -dc results/citations.tsv.gz | grep '^BL'
 `--lang cn` 或 `--lang pt` 只列一種語文。`--text` 顯示有編號的文字區塊；指定條號時，列出所有同號位置，至下一個條、節、章、編或附件標題之前為止。這是機器辨認的範圍。《基本法》正文可以直接從儲存庫讀取，其他文書須先生成本機全文。
 
 `--files` 列出原始網頁或 PDF、附連的公報原刊及對應的 Lean 模組路徑，方便從審查結果追溯至檔案。只有完成還原的快照才列模組。可在沒有本機快取的儲存庫查路徑。`--verify` 另讀取實際檔案，核對記錄長度和原檔及模組的 SHA-256。缺檔、沒有還原證據或雜湊不同均失敗。需要重跑 Lean 的位元組還原時使用 `--roundtrip --recheck`。
+
+## 逐次追查條號
+
+`addresses.tsv.gz` 和逐檔比較表回答不同問題。前者保留每次出現的來源區塊及命中位置，後者只比較去重後的集合。對於本法提述，主文的編號範圍截至第一個可辨認的附件標題。對於基本法連結，查找對應語文的基本法正文。列舉的條號共用「本法律」或 *da presente lei* 等限定語。以範圍表示的條文只記實際印出的端點。
+
+`mocheck --addresses` 在 Lean 直接讀取結構表，重建每一個目標並逐行與 Python 結果比對。`uncertain` 表示位置唯一，尚未推論法律效力。`ambiguous` 保留所有同號位置。`outside` 表示在這個索引範圍內未命中。「雙語均唯一」按來源文書、引用範圍和目標條號去重，兩個語文都要實際提述並各自唯一命中。它並不表示每次提述都對應同一句。
+
+```sh
+gzip -dc results/addresses.tsv.gz | awk -F '\t' '$1 == "31840" && $4 == "self"'
+```
 
 ## 為指定條號生成 Lean 例子
 

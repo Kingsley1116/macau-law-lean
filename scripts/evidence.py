@@ -11,6 +11,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from addresses import article_index
 from harvest import file
 from legacy import common_pdf, publication, publication_id
 from readback import basic_blocks, text_chunk
@@ -98,6 +99,61 @@ def derived_tables(stats, index, use_lean):
         one,
         len(observed),
     )
+
+
+def verify_addresses(indexes, stats, totals, use_lean):
+    """Check all article lookups, preserving citation order and multiplicity."""
+    expected = []
+    shared = {}
+    internal = {}
+    inputs = []
+    for r in rows(RESULTS / "citations.tsv.gz"):
+        key, lang, pos, scope, label = r.values()
+        totals["explicit" if scope in ("D", "BL") else "mentions"] += 1
+        if scope not in ("self", "BL"):
+            continue
+        dest = key if scope == "self" else "BL"
+        hits = indexes.get((dest, lang), {}).get(label, [])
+        blocks = ",".join(map(str, hits)) or "-"
+        state = (
+            "outside" if not hits else "uncertain" if len(hits) == 1 else "ambiguous"
+        )
+        totals["address_" + state] += 1
+        totals["lookups_" + scope] += 1
+        if len(hits) == 1:
+            shared.setdefault((key, scope, label), set()).add(lang)
+            if scope == "self":
+                internal.setdefault((key, lang), []).append(
+                    [int(pos), scope, label, hits[0]]
+                )
+        inputs.append("\t".join((key, lang, pos, scope, label)))
+        expected.append((key, lang, pos, scope, label, dest, blocks, state))
+    totals["paired_addresses"] = sum(len(langs) == 2 for langs in shared.values())
+    assert [tuple(r.values()) for r in rows(RESULTS / "addresses.tsv.gz")] == expected
+    for state in ["outside", "ambiguous", "uncertain"]:
+        assert totals["address_" + state] == stats.get("address_" + state, 0)
+    if use_lean:
+        trees = gzip.decompress((RESULTS / "trees.tsv.gz").read_bytes())
+        data = (
+            trees
+            + b"--references\n"
+            + ("\n".join(inputs) + "\n" if inputs else "").encode()
+        )
+        proc = subprocess.run(
+            [".lake/build/bin/mocheck", "--addresses"],
+            input=data,
+            stdout=subprocess.PIPE,
+            check=True,
+        )
+        assert [
+            tuple(x.split("\t")) for x in proc.stdout.decode().splitlines()
+        ] == expected
+    print(
+        "Checked explicit article references, paired unique destinations:",
+        len(expected),
+        totals["paired_addresses"],
+    )
+    return internal
 
 
 def check(use_lean=True, update=False, local=False):
@@ -277,6 +333,7 @@ def check(use_lean=True, update=False, local=False):
     assert confirmed == stats.get("paired_dates", 0)
     source = RESULTS / "trees.tsv.gz"
     tree_counts = [0, 0, 0]
+    host_indexes = {}
     sequence = (
         (k, lang)
         for k, cn, pt, *_ in cat
@@ -289,7 +346,10 @@ def check(use_lean=True, update=False, local=False):
         tree_counts[0] += 1
         tree_counts[1] += int(state == "stored")
         tree_counts[2] += len(nodes)
-        totals["articles"] += sum(x.startswith("A:") for x in nodes)
+        total = sum(x.startswith("A:") for x in nodes)
+        totals["articles"] += total
+        if total:
+            host_indexes[key, lang] = article_index(x.split(":") for x in nodes)
     assert next(sequence, None) is None
     assert not expected and tree_counts == [
         sum(counts.values()) + 2,
@@ -308,6 +368,8 @@ def check(use_lean=True, update=False, local=False):
             p.stdin.close()
             actual = list(map(int, p.stdout.read().split()))
             assert p.wait() == 0 and actual == tree_counts
+    internal = verify_addresses(host_indexes, stats, totals, use_lean)
+    del host_indexes
     derived_tables(stats, index, use_lean)
     indicators = Counter(r["kind"] for r in rows(RESULTS / "review.tsv.gz"))
     indicators.update("paired_" + r["kind"] for r in rows(RESULTS / "paired.tsv.gz"))
@@ -331,6 +393,9 @@ def check(use_lean=True, update=False, local=False):
             assert all(index[k][3] == i for k in content)
             for k, record in content.items():
                 for lang, (lines, citations, articles, token) in record.items():
+                    assert [
+                        ref for ref in citations if ref[1] == "self"
+                    ] == internal.pop((k, lang), [])
                     if k == "BL":
                         assert lines == basic_blocks(
                             lang, release, check_file=not update
@@ -345,9 +410,7 @@ def check(use_lean=True, update=False, local=False):
                         0 < pos <= len(lines) for pos, *_ in citations + articles
                     )
 
-        assert not linked_pdfs
-    for r in rows(RESULTS / "citations.tsv.gz"):
-        totals["explicit" if r["scope"] in ("D", "BL") else "mentions"] += 1
+        assert not linked_pdfs and not internal
     for k, n in totals.items():
         assert stats.get(k, 0) == n, (k, stats.get(k), n)
     artifacts = [

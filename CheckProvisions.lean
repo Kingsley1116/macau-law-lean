@@ -60,7 +60,44 @@ def checkDefinitions : IO Unit := do
     for (a,b) in mutualEdges graph do
       if a < b then IO.println s!"{id}\t{lang}\t{a}\t{b}"
 
+/-- Read the checked trees, then follow every explicit local and Basic Law
+    article reference. The first annex ends the host numbering space. -/
+def checkAddresses : IO Unit := do
+  let stdin ← IO.getStdin
+  let mut indexes : Std.HashMap String AddressIndex := {}
+  repeat
+    let line ← stdin.getLine
+    if line.isEmpty then failure "missing reference stream"
+    if line == "--references\n" then break
+    let id :: lang :: _ :: _ :: _ :: tokens := line.trimAsciiEnd.toString.splitOn "\t"
+      | failure "bad edition for article index"
+    let mut index : AddressIndex := []
+    for token in tokens do
+      let [kind, label, _, pos] := token.splitOn ":" | failure "bad structure node"
+      if kind == "X" then break
+      if kind == "A" then
+        let n ← requireSome pos.toNat? token
+        index := (label,n) :: index
+    if !index.isEmpty then indexes := indexes.insert (id ++ ":" ++ lang) index.reverse
+  repeat
+    let line ← stdin.getLine
+    if line.isEmpty then break
+    let [id, lang, pos, scope, label] := line.trimAsciiEnd.toString.splitOn "\t"
+      | failure "bad article reference"
+    if scope != "self" && scope != "BL" then failure "bad reference scope"
+    let dest := if scope == "BL" then "BL" else id
+    let candidates := indexes.getD (dest ++ ":" ++ lang) []
+    let hits := articlePositions candidates label
+    let blocks := if hits.isEmpty then "-" else String.intercalate "," (hits.map toString)
+    let state ← match structuralResolution hits with
+      | .outside => pure "outside"
+      | .uncertain => pure "uncertain"
+      | .ambiguous => pure "ambiguous"
+      | _ => failure "structural lookup cannot infer legal effect"
+    IO.println s!"{id}\t{lang}\t{pos}\t{scope}\t{label}\t{dest}\t{blocks}\t{state}"
+
 def main (args : List String) : IO Unit := do
+  if args == ["--addresses"] then return ← checkAddresses
   if args == ["--pairs"] then return ← checkPairs
   if args == ["--definitions"] then return ← checkDefinitions
   if !args.isEmpty then failure "unknown check"

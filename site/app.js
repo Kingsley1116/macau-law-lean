@@ -452,18 +452,35 @@ async function law(k, params) {
       continue;
     }
     const jumps = new Map();
-    for (const [i, scope, value] of refs) {
-      const target =
-        scope === "BL" && /^\d+$/.test(value)
-          ? "#basic/" + value
-          : lookup.get(value);
+    for (const [i, scope, value, pos] of refs) {
+      let target, title;
+      if (
+        scope === "self" &&
+        Number.isInteger(pos) &&
+        pos > 0 &&
+        pos <= lines.length
+      ) {
+        target =
+          "#law/" + encodeURIComponent(k) + "?lang=" + lang + "&pos=" + pos;
+        title = t(
+          "本法第 " + value + " 條",
+          "Artigo " + value + " deste diploma",
+        );
+      } else if (
+        scope === "BL" &&
+        /^\d+$/.test(value) &&
+        +value >= 1 &&
+        +value <= 145
+      ) {
+        target = "#basic/" + value;
+        title = t("基本法 ", "Lei Básica ") + value;
+      } else if (scope === "D") {
+        target = lookup.get(value);
+        if (target) title = docTitle(target.slice(5));
+      }
       if (!target) continue;
       if (!jumps.has(i)) jumps.set(i, []);
-      jumps
-        .get(i)
-        .push(
-          `<a class="tag" href="${target}">↗ ${scope === "BL" ? t("基本法 ", "Lei Básica ") + value : e(docTitle(target.slice(5)))}</a>`,
-        );
+      jumps.get(i).push(`<a class="tag" href="${e(target)}">↗ ${e(title)}</a>`);
     }
     pane.innerHTML = `<div class="stack">${nodes.length ? `<select aria-label="${t("跳至條文", "Ir para artigo")}">${opt("", "— " + t("條文", "Artigo") + " —")}${nodes.map(([n, v]) => opt(n, lines[n - 1])).join("")}</select>` : ""}
     <div class="scroller paper" tabindex="0">${lines.map((s, i) => `<p>${e(s)} ${(jumps.get(i + 1) || []).join(" ")}</p>`).join("")}</div></div>`;
@@ -813,6 +830,7 @@ function research(params) {
   <div class="cards">${studies.map(([href, title, p], i) => `<a class="panel" href="#${href}"><small>${String(i + 1).padStart(2, "0")}</small><h3>${title} ↗</h3><p>${p}</p></a>`).join("")}</div>
   <h2>${t("核查範圍", "Âmbito da análise")}</h2>
   <div class="panel stack"><p>${t(`中、葡目錄分別有 ${fmt(info.lists.cn)} 及 ${fmt(info.lists.pt)} 筆，另收錄基本法。已取得 ${fmt(stats.stored)} 筆版本的原始文件，當中 ${fmt(stats.with_blocks)} 筆抽取到文字。共識別 ${fmt(stats.mentions)} 次條號提述和 ${fmt(stats.explicit)} 個指定類型連結。`, `Listas com ${fmt(info.lists.cn)} e ${fmt(info.lists.pt)} registos, mais a Lei Básica. ${fmt(stats.stored)} versões com ficheiro e ${fmt(stats.with_blocks)} com blocos de texto. ${fmt(stats.mentions)} remissões textuais e ${fmt(stats.explicit)} ligações seleccionadas.`)}</p>
+  <p>${t(`逐一查找 ${fmt(stats.lookups_self || 0)} 次明示本法提述和 ${fmt(stats.lookups_BL || 0)} 條基本法連結。兩種語文都能唯一定位的文書與目標條號組合有 ${fmt(stats.paired_addresses || 0)} 組。找到位置無法單獨確認法律效力。`, `Foram procuradas ${fmt(stats.lookups_self || 0)} remissões explícitas dentro do diploma e ${fmt(stats.lookups_BL || 0)} ligações à Lei Básica. Em ${fmt(stats.paired_addresses || 0)} combinações de diploma, âmbito e artigo, há um único destino nas duas línguas. A localização não confirma a vigência.`)}</p>
   <p>${info.roundtrip ? t(`Lean 已逐一還原並核對 ${fmt(info.roundtrip.files)} 份檔案，包含目錄及公報索引頁。`, `O Lean reconstituiu ${fmt(info.roundtrip.files)} ficheiros, incluindo índices e sumários.`) : t("全文還原核查尚未完成。", "Verificação integral pendente.")}</p></div>
   <div class="group"><h2>${t("待覆核線索", "Indícios para revisão")}</h2><select id="filter" aria-label="${t("類別", "Categoria")}">${Object.keys(
     labels,

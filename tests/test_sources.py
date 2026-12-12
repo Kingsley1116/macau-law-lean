@@ -202,6 +202,60 @@ class Sources(unittest.TestCase):
         repeated["42"] = dict(repeated["pt1-5"])
         self.assertFalse(align(repeated))
 
+    def test_article_destinations(self):
+        from addresses import addresses, article_index
+
+        nodes = [
+            ("A", "1", 0, 2),
+            ("A", "2", 0, 4),
+            ("A", "2", 0, 6),
+            ("X", "1", 0, 7),
+            ("A", "1", 4, 8),
+            ("A", "3", 4, 10),
+        ]
+        local = article_index(nodes)
+        references = [
+            (1, "1", "self"),
+            (2, "2", "self"),
+            (3, "3", "self"),
+            (4, "9", "quoted"),
+        ]
+        resolved = list(
+            addresses("42", "cn", references, [(9, "BL", "46")], local, {"46": [129]})
+        )
+        self.assertEqual(
+            [row[5:] for row in resolved],
+            [
+                ("42", [2], "uncertain"),
+                ("42", [4, 6], "ambiguous"),
+                ("42", [], "outside"),
+                ("BL", [129], "uncertain"),
+            ],
+        )
+        if os.environ.get("TEST_LEAN"):
+            header = "42\tcn\tstored\t21\t" + "c" * 64
+            tree = (
+                header
+                + "\t"
+                + "\t".join(":".join(map(str, row)) for row in nodes)
+                + "\n"
+            )
+            tree += header.replace("42", "BL") + "\tA:46:0:129\n"
+
+            def send(row):
+                return "\t".join(map(str, row)) + "\n"
+
+            stream = (
+                tree + "--references\n" + "".join(send(row[:5]) for row in resolved)
+            )
+            expected = "".join(
+                send([*r[:6], ",".join(map(str, r[6])) or "-", r[7]]) for r in resolved
+            )
+            got = subprocess.check_output(
+                [".lake/build/bin/mocheck", "--addresses"], input=stream, text=True
+            )
+            self.assertEqual(got, expected)
+
     @unittest.skipUnless(os.environ.get("TEST_LEAN"), "requires built Lean")
     def test_reject_invalid_provisions(self):
         header = "42\tcn\tstored\t21\t" + "c" * 64
