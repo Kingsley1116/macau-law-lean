@@ -53,7 +53,7 @@ def run():
         (cache / "list/complete").touch()
         start("redirects")
         finish("pages", "redirects")
-        for name in ("locations.py", "codes.py"):
+        for name in ("locations.py", "codes.py", "counterparts.py"):
             subprocess.run([sys.executable, "scripts/" + name], check=True)
         (cache / "resolve.done").touch()
         finish("pdf", "status")

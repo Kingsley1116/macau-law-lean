@@ -237,6 +237,12 @@ with sync_playwright() as api:
         p.locator(".comparison").scroll_into_view_if_needed()
         shot("procedure")
 
+        p.goto(url + "#law/20267")
+        p.wait_for_selector(".counterpart")
+        assert p.locator(".counterpart").count() == 1 and p.locator(
+            ".counterpart a"
+        ).get_attribute("href").endswith("bo05_cn.asp")
+        assert "政府" in p.locator("#doc-cn .scroller").first.inner_text()
         p.goto(url + "#home?format=pdf&q=14122")
         p.locator('a[href="#law/14122"]').click()
         p.wait_for_selector(".pdf-notice")

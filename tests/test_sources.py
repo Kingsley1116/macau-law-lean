@@ -355,6 +355,22 @@ class Sources(unittest.TestCase):
             html += f'<p><a href="{PDF}">Boletim Oficial</a></p>'
             self.assertEqual(pdf_index(BASE, html), {norm(title): {PDF}})
 
+    def test_missing_list_row_requires_unique_full_serial_and_link(self):
+        from counterparts import entry
+
+        url = BASE.replace("despce.asp", "lei07.asp")
+        row = '<p><a href="lei07.asp">Lei n.º 7/86/M:</a></p><ul><li>Resumo.</li></ul>'
+        with patch("counterparts.source", return_value=(row, {})):
+            self.assertEqual(
+                entry(BASE, "pt", url, "第7/86/M號法律"),
+                ("Lei n.º 7/86/M", "Lei n.º 7/86/M: Resumo."),
+            )
+            self.assertIsNone(entry(BASE, "pt", url, "第7/86號法律"))
+            self.assertIsNone(entry(BASE, "pt", url + "#one", "第7/86/M號法律"))
+            self.assertIsNone(entry(BASE, "pt", url, "法律"))
+        with patch("counterparts.source", return_value=(row + row, {})):
+            self.assertIsNone(entry(BASE, "pt", url, "第7/86/M號法律"))
+
     def test_overlap_requires_an_identical_numbered_row(self):
         r = dict(
             id="20270",

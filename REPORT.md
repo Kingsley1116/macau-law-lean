@@ -258,6 +258,21 @@
 .cache/env/bin/python scripts/lookup.py 17551 --article 986 --text --files
 ```
 
+<a id="catalogue"></a>
+
+## 二十、兩份目錄行數相同，為何還要補回兩個版本？
+
+每種語文有 462 頁、46,121 行。只比對總數，會漏掉兩種不同的問題。第一，跨頁時最後一行可能在下一頁重現。第二，另一份目錄同一位置可能列了另一份文書。
+
+| 快照中相鄰兩頁的交界 | 重複的文書 | 只出現在另一語文清單的官方編號 |
+| --- | --- | --- |
+| 中文第 260 及 261 頁 | 第 9/2002 號運輸工務司司長批示 | [20267](site/index.html#law/20267) 是第 9/2002 號行政長官批示。相同的數字屬於兩位不同的發文者。 |
+| 葡文第 394 及 395 頁 | 第 7/GM/86 號批示 | [6883](site/index.html#law/6883) 是第 7/86/M 號法律，涉及消費稅。 |
+
+第 20267 號紀錄的[中文](https://bo.dsaj.gov.mo/bo/ii/2002/05/despce_cn.asp#9)和[葡文](https://bo.dsaj.gov.mo/bo/ii/2002/05/despce.asp#9)都刊於 2002 年 1 月 30 日第二組。第 6883 號紀錄的[中文](https://bo.dsaj.gov.mo/bo/i/86/30/lei07_cn.asp)和[葡文](https://bo.dsaj.gov.mo/bo/i/86/30/lei07.asp)都列 1986 年 7 月 26 日。每對頁面的語文按鈕互相連接，標題符合當期目錄，兩邊另有同一個原刊 PDF 連結。因此補回前者的中文、後者的葡文。
+
+這兩例顯示為何要保留[原始行序](results/listing.tsv.gz)。總共五處有編號文書在分頁交界整行重複，中文三處、葡文兩處。每一行都保留原始位置。補回的兩份正文列入版本表，沒有為它們編造目錄位置。這只描述本次收集的分頁狀態，不能確定哪一環節造成差異。網站更新後行序也可能改變。
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -287,3 +302,5 @@ Os dois registos do Despacho do Secretário para a Economia e Finanças n.º 75/
 No [Código Civil](site/index.html#law/17210), cada versão contém 2 116 números apresentados individualmente e três notas colectivas de revogação. O [artigo 72.º da Lei n.º 14/2017](https://images.bo.dsaj.gov.mo/bo/i/2017/34/lei-14-2017.pdf#page=35) abrange os artigos 1327.º a 1336.º e 1338.º a 1372.º. As três notas correspondem exactamente a esses 45 números. O artigo 1337.º aparece em separado e é referido no [artigo 42.º da Lei n.º 18/2022](https://images.bo.dsaj.gov.mo/bo/i/2022/52/lei-18-2022.pdf#page=18). O índice permite encontrar a nota colectiva a partir de qualquer número abrangido, sem reconstruir o texto anterior.
 
 No [artigo 986.º, n.º 3, do Código de Processo Civil](site/index.html#law/17551?article=986), a versão chinesa remete para o artigo 982.º, n.º 2, sobre a numeração separada das dívidas. A portuguesa remete para o artigo 981.º, n.º 2, sobre a indicação das provas e as diligências probatórias. As duas referências já se distinguem nas páginas [4023](https://images.bo.dsaj.gov.mo/bo/i/99/40/dl-55-99.pdf#page=354) e [3814](https://images.bo.dsaj.gov.mo/bo/i/99/40/dl-55-99.pdf#page=145) do suplemento de 8 de Outubro de 1999. Ambos os números existem. Os registos 17551 e 17552 conduzem ao mesmo par de textos e contam aqui como um único exemplo. A comparação não decide qual das disposições se aplica.
+
+As listas recolhidas têm 46 121 linhas cada. Há três repetições entre páginas na lista chinesa e duas na portuguesa. A primeira não contém o registo [20267](site/index.html#law/20267), relativo ao Despacho do Chefe do Executivo n.º 9/2002. A segunda não contém o [6883](site/index.html#law/6883), relativo à Lei n.º 7/86/M. Em ambos os casos os sumários do Boletim, as ligações recíprocas, as datas e o PDF comum confirmam a outra versão. Os dois textos recuperados não acrescentam linhas às listas originais.

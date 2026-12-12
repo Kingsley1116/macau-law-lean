@@ -149,6 +149,10 @@ def main():
     for r in rows:
         key, lang = r["id"], r["lang"]
         print(key, lang, r["title"], r["state"], r["extraction"])
+        if not r["listing_id"]:
+            print(
+                "Recovered from the paired issue. No corresponding catalogue row in the snapshot."
+            )
         print(r["summary"])
         print(r["source"] or r["issue_url"], r["sha256"])
         hits = positions.get((key, lang), [])

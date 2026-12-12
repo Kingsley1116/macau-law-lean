@@ -539,6 +539,27 @@ def issue_originals():
             assert printed.count(number) >= 2
 
 
+def issue_counterparts():
+    from counterparts import recover, listed
+
+    added = {
+        (r["id"], r["lang"]): r
+        for r in rows("data/editions.tsv.gz")
+        if not r["listing_id"]
+    }
+    assert ("20267", "cn") in added
+    if (
+        Path(".cache/resolved/pt395").is_file()
+        and Path(".cache/resolved/cn395").is_file()
+    ):
+        assert ("6883", "pt") in added
+    verified = {(r["id"], r["lang"]): r for r in recover(listed())}
+    assert set(verified) == set(added)
+    for k, entry in added.items():
+        assert verified[k]["source"] == entry["source"]
+        assert entry["extraction"] == "html"
+
+
 def historical_pages():
     from judgments import CASES, reviewed
     from locations import follow
@@ -657,6 +678,7 @@ if __name__ == "__main__":
     grouped_articles()
     procedure()
     historical_pages()
+    issue_counterparts()
     locations_check()
     issue_originals()
     wage_check()

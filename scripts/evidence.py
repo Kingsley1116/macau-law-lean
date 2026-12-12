@@ -11,6 +11,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import counterparts
 import passages
 import instalments
 from addresses import article_index, positions
@@ -364,6 +365,7 @@ def check(use_lean=True, update=False, local=False):
     html_texts = Counter()
     joined = {}
     listing_ids = set()
+    recovered = {}
     originals = {}
     publications = Counter()
     docs = {}
@@ -385,14 +387,20 @@ def check(use_lean=True, update=False, local=False):
             assert key in approvals and len(e) == 12 and set(e[11]) == {"date"}
         assert lang in ("cn", "pt")
         source_id = r["listing_id"]
-        assert (lang, source_id) not in listing_ids
-        listing_ids.add((lang, source_id))
+        if source_id:
+            assert (lang, source_id) not in listing_ids
+            listing_ids.add((lang, source_id))
+        else:
+            assert key.isdigit() and r["state"] == "stored" and not e[8]
+            assert index[key][2 if lang == "cn" else 1][8]
+            recovered[key, lang] = r
+            totals["counterpart_" + lang] += 1
         if entry := publication(r):
             publications[entry] += 1
         if key.startswith(("pdf-", "print-")):
             assert re.fullmatch(lang + r"\d+-\d+", source_id)
             joined.setdefault(key, {})[lang] = r
-        else:
+        elif source_id:
             assert key == source_id
         totals[r["state"]] += 1
         totals["parse_" + r["extraction"]] += 1
@@ -402,7 +410,7 @@ def check(use_lean=True, update=False, local=False):
             totals["with_blocks"] += 1
             if r["extraction"] != "pdf":
                 text_langs[key] += 1
-        if key != "BL":
+        if key != "BL" and source_id:
             counts[lang] += 1
             originals[key, lang] = source_id
         assert index[key][1 if lang == "cn" else 2][:6] == [
@@ -441,12 +449,28 @@ def check(use_lean=True, update=False, local=False):
             totals["paired_print"] += 1
             if entry[0].startswith("number:"):
                 totals["paired_issue_number"] += 1
+    totals["paired_counterpart"] = len(recovered)
     totals["paired_official"] = sum(
-        1 for x in cat if x[0].isdigit() and x[1] is not None and x[2] is not None
+        1 for x in cat if x[0].isdigit() and x[1] and x[2] and x[1][8] and x[2][8]
     )
+    if local:
+        observed = {
+            (x["id"], x["lang"]): x for x in counterparts.recover(counterparts.listed())
+        }
+        assert observed.keys() == recovered.keys()
+        for k, r in recovered.items():
+            assert r["issue_url"] == observed[k]["url"]
+            assert all(
+                r[field] == observed[k][field]
+                for field in ("title", "summary", "issue", "source")
+            )
     assert (
         totals["paired"]
-        == totals["paired_pdf"] + totals["paired_print"] + totals["paired_official"] + 1
+        == totals["paired_pdf"]
+        + totals["paired_print"]
+        + totals["paired_official"]
+        + totals["paired_counterpart"]
+        + 1
     )
     totals["bilingual_text"] = sum(v == 2 for v in text_langs.values())
     assert sum(int(e is not None) for x in cat for e in x[1:3]) == len(expected)
@@ -477,6 +501,13 @@ def check(use_lean=True, update=False, local=False):
     for r in rows(RESULTS / "targets.tsv.gz"):
         k = r["id"], r["lang"]
         official.remove(k)
+        assert (r["via"] == "issue-counterpart") == (k in recovered)
+        if k in recovered:
+            assert index[k[0]][1][6] == index[k[0]][2][6]
+            assert (
+                r["check"] == "matched"
+                and r["source_date"].replace("-", "/") in recovered[k]["issue"]
+            )
         totals["target_" + r["check"]] += 1
         assert (r["check"] != "none") == (expected[k][0] == "stored")
         edition = index[k[0]][1 if k[1] == "cn" else 2]
@@ -684,7 +715,7 @@ def check(use_lean=True, update=False, local=False):
             host_indexes[key, lang] = article_index(x.split(":") for x in nodes)
     assert next(sequence, None) is None
     assert not expected and tree_counts == [
-        sum(counts.values()) + 2,
+        sum(counts.values()) + len(recovered) + 2,
         stats["stored"],
         stats["nodes"],
     ]

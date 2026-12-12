@@ -22,6 +22,7 @@ from catalogue import LIST, ROOT, entries, page, page_overlap
 from harvest import file
 from legacy import align
 from locations import extract_scan, PRINT_PAGE
+import counterparts
 import passages
 import instalments
 from parse import document, structure, annex_start
@@ -266,19 +267,39 @@ def run(partial):
     LOCAL.mkdir(exist_ok=True, parents=True)
     RESULTS.mkdir(exist_ok=True)
     pairs, boundaries, counts, locations, pdf_partitions = collect(partial)
-    aliases = align(pairs)
+    # Preserve the original list counts and all positions. A verified
+    # counterpart has a source but no listing ID or page of its own.
+    recovered = list(
+        counterparts.recover(r for pair in pairs.values() for r in pair.values())
+    )
     stats = Counter()
+    for entry in recovered:
+        k, lang = entry["id"], entry["lang"]
+        assert lang not in pairs[k]
+        pairs[k][lang] = entry
+        base, fragment = urldefrag(entry["source"])
+        if fragment:
+            boundaries[base].add(fragment)
+        stats["counterpart_" + lang] += 1
+    aliases = align(pairs)
     flags = Counter()
     overlaps = set()
     with writer(
         RESULTS / "listing.tsv.gz", "lang page row listing_id id relation"
     ) as output:
-        for lang, number, line, listed, original, relation in locations:
+        for lang, number, line, listed, record_key, relation in locations:
             if relation == "overlap":
                 overlaps.add((lang + str(number), listed))
                 stats["overlap_" + lang] += 1
             output(
-                [lang, number, line, listed, aliases.get(original, original), relation]
+                [
+                    lang,
+                    number,
+                    line,
+                    listed,
+                    aliases.get(record_key, record_key),
+                    relation,
+                ]
             )
     del locations
     with writer(RESULTS / "indexes.tsv.gz", "role url path bytes sha256") as output:
@@ -346,6 +367,13 @@ def run(partial):
                 output(
                     [doc, lang, url, *pdf_files.get(url, (0, "-")), via, unavailable]
                 )
+        for entry in recovered:
+            doc, lang = entry["id"], entry["lang"]
+            url = original(entry)
+            if file(url).is_file():
+                add_pdf(url, pdf_files)
+                pdfs[doc, lang] = url
+            output([doc, lang, url, *pdf_files.get(url, (0, "-")), "metadata", ""])
     stats["pdfs"] = len(pdf_files)
     stats["pdf_records"] = len(pdfs)
     # A code and the adopting instrument keep separate edition identifiers.
@@ -621,7 +649,9 @@ def run(partial):
                             r["title"],
                             r["summary"],
                             parsed,
-                            r.get("id", key),
+                            ""
+                            if r.get("via") == "issue-counterpart"
+                            else r.get("id", key),
                             r.get("issue_fragment", ""),
                         ]
                     )
@@ -747,7 +777,12 @@ def run(partial):
                         if key.startswith("print-") and not row["cn"]["url"]:
                             stats["paired_issue_number"] += 1
                         stats[
-                            "paired_official"
+                            "paired_counterpart"
+                            if any(
+                                v.get("via") == "issue-counterpart"
+                                for v in row.values()
+                            )
+                            else "paired_official"
                             if key.isdigit()
                             else "paired_" + key.split("-")[0]
                         ] += 1
