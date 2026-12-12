@@ -11,6 +11,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import passages
 from addresses import article_index
 from catalogue import LIST, entries, page_overlap
 from codes import code_page
@@ -149,15 +150,58 @@ def verify_listing(release, originals, index, local):
     return overlaps
 
 
-def verify_addresses(indexes, stats, totals, use_lean):
+def verify_passages(indexes, texts, mentions, stats, use_lean):
+    """Trace both sides of every alignment back to the trees and citation stream."""
+    observed = iter(rows(RESULTS / "passages.tsv.gz", False))
+    n = 0
+    differences = []
+    for (key, lang), index in indexes.items():
+        if lang != "cn" or texts[key] != 2:
+            continue
+        left = passages.align(index, mentions.get((key, "cn"), []))
+        right = passages.align(
+            indexes.get((key, "pt"), {}), mentions.get((key, "pt"), [])
+        )
+        for label, cn, pt in passages.comparable(left, right):
+            assert next(observed) == [key, label, cn, pt]
+            n += 1
+            if diff := passages.substitution(cn, pt):
+                differences.append((key, label, *diff))
+    assert next(observed, None) is None and n == stats.get("aligned_articles", 0)
+    expected = [
+        (key, "both", "0", passages.observation(label, a, b))
+        for key, label, a, b in differences
+    ]
+    assert expected == [
+        (r["id"], r["lang"], r["block"], r["observation"])
+        for r in rows(RESULTS / "review.tsv.gz")
+        if r["kind"] == "paired_passage"
+    ]
+    if use_lean:
+        proc = subprocess.run(
+            [".lake/build/bin/mocheck", "--passages"],
+            input=gzip.decompress((RESULTS / "passages.tsv.gz").read_bytes()),
+            stdout=subprocess.PIPE,
+            check=True,
+        )
+        assert [
+            tuple(line.split("\t")) for line in proc.stdout.decode().splitlines()
+        ] == differences
+    print("Checked aligned articles, one changed reference:", n, len(differences))
+
+
+def verify_addresses(indexes, stats, totals, use_lean, texts):
     """Check all article lookups, preserving citation order and multiplicity."""
     expected = []
     shared = {}
     internal = {}
     inputs = []
+    mentions = {}
     for r in rows(RESULTS / "citations.tsv.gz"):
         key, lang, pos, scope, label = r.values()
         totals["explicit" if scope in ("D", "BL") else "mentions"] += 1
+        if scope in ("self", "mention") and texts[key] == 2 and (key, lang) in indexes:
+            mentions.setdefault((key, lang), []).append((int(pos), label, scope))
         if scope not in ("self", "BL"):
             continue
         dest = key if scope == "self" else "BL"
@@ -176,6 +220,8 @@ def verify_addresses(indexes, stats, totals, use_lean):
                 )
         inputs.append("\t".join((key, lang, pos, scope, label)))
         expected.append((key, lang, pos, scope, label, dest, blocks, state))
+    verify_passages(indexes, texts, mentions, stats, use_lean)
+    del mentions
     totals["paired_addresses"] = sum(len(langs) == 2 for langs in shared.values())
     assert [tuple(r.values()) for r in rows(RESULTS / "addresses.tsv.gz")] == expected
     for state in ["outside", "ambiguous", "uncertain"]:
@@ -245,6 +291,7 @@ def check(use_lean=True, update=False, local=False):
     counts = Counter()
     totals = Counter()
     text_langs = Counter()
+    html_texts = Counter()
     joined = {}
     listing_ids = set()
     originals = {}
@@ -265,6 +312,8 @@ def check(use_lean=True, update=False, local=False):
             assert key == source_id
         totals[r["state"]] += 1
         totals["parse_" + r["extraction"]] += 1
+        if r["extraction"] == "html":
+            html_texts[key] += 1
         if r["extraction"] in ("basic", "html", "pdf", "encoding"):
             totals["with_blocks"] += 1
             if r["extraction"] != "pdf":
@@ -437,7 +486,7 @@ def check(use_lean=True, update=False, local=False):
             p.stdin.close()
             actual = list(map(int, p.stdout.read().split()))
             assert p.wait() == 0 and actual == tree_counts
-    internal = verify_addresses(host_indexes, stats, totals, use_lean)
+    internal = verify_addresses(host_indexes, stats, totals, use_lean, html_texts)
     del host_indexes
     derived_tables(stats, index, use_lean)
     indicators = Counter(r["kind"] for r in rows(RESULTS / "review.tsv.gz"))

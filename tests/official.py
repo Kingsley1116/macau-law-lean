@@ -247,6 +247,52 @@ def homonyms():
     assert len(pdfs) == 2
 
 
+def air_agreement():
+    """Verify the two differences in three printed language versions."""
+    from pdf_sources import original
+    from parse import structure
+
+    editions = {
+        r["lang"]: r for r in rows("data/editions.tsv.gz") if r["id"] == "20250"
+    }
+    if (
+        len(editions) < 2
+        and json.loads(Path("results/release.json").read_text())["partial"]
+    ):
+        return
+    cases = [
+        row
+        for row in rows("results/passages.tsv.gz", False)
+        if row[0] == "20250" and row[1] in ("4", "12")
+    ]
+    assert cases == [["20250", "4", "39:2", "39:3"], ["20250", "12", "95:4", "95:6"]]
+    pdf = original(editions["cn"])
+    assert pdf == original(editions["pt"]) and pdf.endswith("/avce-2-2002.pdf")
+    for lang, r in editions.items():
+        blocks, _, _ = document(r["source"], lang, [])
+        nodes = structure(blocks)
+        by_id = {n: i for i, (kind, n, _, _) in enumerate(nodes, 1) if kind == "A"}
+        positions = {(parent, n): pos for kind, n, parent, pos in nodes if kind == "P"}
+        assert (by_id["2"], "2") not in positions
+        assert positions[by_id["3"], "2"] == 31
+        assert positions[by_id["4"], "4"] == 39 and positions[by_id["12"], "3"] == 95
+    pages = subprocess.check_output(
+        ["pdftotext", "-layout", str(file(pdf)), "-"], text=True
+    ).split("\f")
+    for n, phrase in [
+        (3, "本協定第二條第二款"),
+        (6, "根據第四條"),
+        (8, "以英文文本為準"),
+        (9, "número 2 do Artigo 3.º deste Acordo"),
+        (13, "nos termos do Artigo 6.º"),
+        (15, "o texto inglês prevalecerá"),
+        (17, "paragraph 2 of Article 3 of this Agreement"),
+        (21, "pursuant to Article 6"),
+        (23, "the English text shall prevail"),
+    ]:
+        assert phrase in " ".join(pages[n - 1].split()), (n, phrase)
+
+
 def fiscal_code():
     from parse import structure
 
@@ -313,5 +359,6 @@ if __name__ == "__main__":
     amendment_scope()
     supplements()
     homonyms()
+    air_agreement()
     fiscal_code()
     print("Local studies match the original Gazette sources.")

@@ -393,6 +393,33 @@ function basic(path) {
     fs.onchange();
   }
 }
+function casePanel(k) {
+  if (k === "20250") {
+    const pdf = "https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf";
+    const point = (n, p, cn, other, pages) => `<div class="triad">
+      <a href="#law/20250?article=${n}">${t(`第 ${n} 條第 ${p} 款`, `Artigo ${n}.º, n.º ${p}`)} ↘</a>
+      ${[cn, other, other]
+        .map(
+          (
+            value,
+            i,
+          ) => `<div><small>${["中文", "Português", "English"][i]}</small>
+      <strong>${value}</strong>${anchor(pdf + "#page=" + (pages[i] - 48), t(`第 ${pages[i]} 頁`, `p. ${pages[i]}`))}</div>`,
+        )
+        .join("")}
+      </div>`;
+    return `<section class="panel stack comparison"><h2>${t("同一份協定，三種文本指向哪一條？", "Para onde apontam três textos do mesmo acordo?")}</h2>
+      <p>${t("下表列出航班協定兩段文字所引的條號及款號。頁碼連至原刊。", "Os números indicam os artigos e números citados em duas passagens do acordo aéreo. As páginas abrem a publicação original.")}</p>
+      ${point(4, 4, "2 (2)", "3 (2)", [51, 57, 65])}
+      ${point(12, 3, "4", "6", [54, 61, 69])}
+      <p>${t("第二條只有一段，未見編號第二款。第三條第二款列明航班權利。另一處的第四、六條都存在，單查條號未能發現差異。", "O artigo 2.º tem um parágrafo sem numeração. O n.º 2 do artigo 3.º trata dos direitos de exploração. Na outra passagem existem os artigos 4.º e 6.º, pelo que o teste de existência não detecta a diferença.")}</p>
+      <div class="flex"><a href="#law/20250?article=2">${t("核對第二條", "Ver artigo 2.º")} ↘</a>
+      <a href="#law/20250?article=3">${t("核對第三條", "Ver artigo 3.º")} ↘</a>
+      ${anchor(pdf + "#page=23", t("文本解釋條款 · 第 71 頁", "Divergência de interpretação · p. 71"))}</div>
+      <p class="muted">${t("協定末段列明四種文本同等作準，解釋分歧時以英文為準。這裏只比較中、葡、英三種文本，沒有修改原文。", "O acordo declara os quatro textos autênticos e prevê a prevalência do inglês em caso de divergência de interpretação. O estudo compara três deles e conserva a redacção publicada.")}</p></section>`;
+  }
+  return "";
+}
 async function law(k, params) {
   if (k === "BL") return basic("1");
   const r = byID.get(k);
@@ -445,6 +472,7 @@ async function law(k, params) {
     ${k.startsWith("print-") ? `<p class="muted">${t("此本機配對根據兩份目錄中相同且唯一的公報期別、日期、文書種類及完整編號。未取得的原文不予推定。", "Associação local única por edição do Boletim, data, tipo e número completo. A correspondência não supre textos em falta.")}</p>` : ""}
     ${k.startsWith("pdf-") ? `<p class="muted">${t("兩份目錄以同一 PDF、文書編號及公布日期配對，使用本機識別碼。PDF 未按語文分拆。", "Associação local pelo mesmo PDF, número e data de publicação. O PDF não foi separado por língua.")}</p>` : ""}
     <div class="panel">${r[6] ? "<p>" + t("中葡文本同見的明示生效日期", "Data expressa coincidente nos dois textos") + " · <strong>" + e(r[6]) + "</strong></p>" : ""}${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + e(r[4][3]) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
+    ${casePanel(k)}
     ${observations(k)}
     <div id="parallel" hidden></div>
     <div class="columns">${(pt ? panes.reverse() : panes).join("")}</div><p class="muted">${t("目錄編號", "Registo")} · ${e(k)}</p>`,
@@ -554,6 +582,14 @@ async function law(k, params) {
       peer.go(n < 0 ? 0 : peer.nodes[n][0]);
     };
     if (select) select.onchange = () => jump(+select.value);
+    const article = params.get("article");
+    if (article && lang === "cn" && sync) {
+      const entry = nodes.find(([, number]) => number === article);
+      if (entry) {
+        jump(entry[0]);
+        together.scrollIntoView({ block: "start" });
+      }
+    }
     if (params.get("lang") === lang && +params.get("pos") > 0) {
       jump(+params.get("pos"));
       scroll.scrollIntoView({ block: "nearest" });
@@ -741,6 +777,7 @@ const labels = {
   absent: ["同法查找", "Remissão interna"],
   cycle: ["定義互引", "Definições recíprocas"],
   paired_basic: ["基本法連結", "Ligações à Lei Básica"],
+  paired_passage: ["逐條比對引用", "Remissões por artigo"],
   paired_self: ["同法條號", "Artigos internos"],
   paired_diploma: ["文書連結", "Ligações a diplomas"],
   paired_time: ["時間", "Tempo"],
@@ -748,6 +785,9 @@ const labels = {
   paired_money: ["金額", "Montantes"],
 };
 function noteLinks(key, lang, pos, kind, obs) {
+  const article = kind === "paired_passage" && /^§([0-9A-Z-]+) · /.exec(obs);
+  if (article)
+    return `<a href="#law/${e(key)}?article=${article[1]}">${t("對讀", "Comparar")} ↘</a>`;
   const marker = kind === "link" && /^(\d+)→(\d+)$/.exec(obs);
   if (marker)
     return `<div class="flex"><a href="#basic/${marker[1]}">${t("文字所指", "Texto")} · ${marker[1]} ↗</a>
@@ -760,7 +800,7 @@ function noteLinks(key, lang, pos, kind, obs) {
 function observations(key) {
   const rows = REVIEW.filter((x) => x[0] === key);
   if (!rows.length) return "";
-  const high = rows.some((x) => x[3] === "link");
+  const high = rows.some((x) => ["link", "paired_passage"].includes(x[3]));
   return `<details class="panel findings" ${high ? "open" : ""}><summary>${t("待覆核線索", "Indícios para revisão")} · ${fmt(rows.length)}</summary>
     <p class="muted">${t("機器抽取結果，請核對來源。雙語差異依次為中文及葡文各自獨有的值。", "Confira a fonte. As diferenças bilingues mostram os valores exclusivos em chinês e em português, respectivamente.")}</p>
     ${rows
@@ -774,6 +814,14 @@ function observations(key) {
 }
 function research(params) {
   const studies = [
+    [
+      "law/20250",
+      t("第二條有第二款嗎？", "O artigo 2.º tem um n.º 2?"),
+      t(
+        "澳門與柬埔寨的航班協定有兩處引用的條號不同。逐條對照原刊的中文、葡文和英文。",
+        "Duas remissões diferem no acordo aéreo com o Camboja. Confira os textos chinês, português e inglês no Boletim.",
+      ),
+    ],
     [
       "law/28258",
       t("寫着 64，連結卻指向 65", "O texto diz 64, a ligação aponta para 65"),

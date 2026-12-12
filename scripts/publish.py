@@ -21,6 +21,7 @@ from dates import explicit as dates
 from catalogue import LIST, ROOT, entries, page, page_overlap
 from harvest import file
 from legacy import align
+import passages
 from parse import document, structure, annex_start
 from rules import rules
 from status import classify, diploma_code, status_table, linked as linked_status
@@ -51,9 +52,27 @@ def gz(data):
 
 
 @contextmanager
+def replacing(name):
+    """Keep the previous file readable until its replacement is closed."""
+    path = Path(name)
+    temp = path.with_name(f".{path.name}.{os.getpid()}.part")
+    try:
+        yield temp
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def save(name, text):
+    with replacing(name) as tmp:
+        tmp.write_text(text, encoding="utf8")
+
+
+@contextmanager
 def writer(name, headers):
     with (
-        open(name, "wb") as raw,
+        replacing(name) as tmp,
+        tmp.open("wb") as raw,
         gzip.GzipFile(fileobj=raw, mode="wb", mtime=0, compresslevel=6) as g,
         io.TextIOWrapper(g, encoding="utf8", newline="") as f,
     ):
@@ -206,14 +225,15 @@ def basicText(data):
                 refs.setdefault(index[pos], set()).add(int(target))
         references[l] = {k: sorted(v) for k, v in refs.items()}
     assert references["cn"] == references["pt"]
-    (SITE / "basic.js").write_text(
+    save(
+        SITE / "basic.js",
         "window.BASIC="
         + pack(out)
         + ";\nwindow.RULES="
         + pack(rules())
         + ";\nwindow.INTERNAL="
         + pack(references["cn"])
-        + ";\n"
+        + ";\n",
     )
 
 
@@ -344,6 +364,7 @@ def run(partial):
                 "id lang via check issue_problem listed_source listed_sha256 observed source_date contents_url contents_sha256",
             )
         )
+        aligned = stack.enter_context(writer(RESULTS / "passages.tsv.gz", None))
         observations = stack.enter_context(writer(RESULTS / "comparisons.tsv.gz", None))
         address_log = stack.enter_context(
             writer(
@@ -392,6 +413,7 @@ def run(partial):
             texts = {}
             for key, row in records.items():
                 detail = {}
+                sections = {}
                 starts = {}
                 bundle = {}
                 for lang, r in sorted(row.items()):
@@ -511,6 +533,8 @@ def run(partial):
                     targets, mentions, explicit, issues = metrics(
                         blocks, lang, nodes, links, key == "BL", edges
                     )
+                    if parsed == "html":
+                        sections[lang] = passages.align(article_index(nodes), mentions)
                     internal = []
                     for (
                         ident,
@@ -628,6 +652,23 @@ def run(partial):
                                 ", ".join(cn) + " / " + ", ".join(pt),
                             ]
                         )
+                if len(sections) == 2:
+                    for label, cn, pt in passages.comparable(
+                        sections["cn"], sections["pt"]
+                    ):
+                        aligned([key, label, cn, pt])
+                        stats["aligned_articles"] += 1
+                        if delta := passages.substitution(cn, pt):
+                            event = [
+                                key,
+                                "both",
+                                0,
+                                "paired_passage",
+                                passages.observation(label, *delta),
+                            ]
+                            flags["paired_passage"] += 1
+                            finding(event)
+                            leads.append(event)
                 if bundle:
                     texts[key] = bundle
 
@@ -661,9 +702,7 @@ def run(partial):
                 )
             payload = gz(texts)
             chunksums.append(sha(payload.encode()))
-            (LOCAL / f"{batch}.js").write_text(
-                f'window.receive({batch},"{payload}");\n'
-            )
+            save(LOCAL / f"{batch}.js", f'window.receive({batch},"{payload}");\n')
             if batch % 10 == 0:
                 print("parsed", len(cat), flush=True)
     stats["paired_addresses"] = sum(
@@ -684,11 +723,10 @@ def run(partial):
         indicators=dict(flags),
         lean="4.36.0",
     )
-    (RESULTS / "release.json").write_text(
-        json.dumps(release, indent=2, sort_keys=True) + "\n"
-    )
-    (SITE / "catalogue.js").write_text(
-        'window.CATALOGUE="' + gz(cat) + '";\nwindow.REVIEW=' + pack(leads) + ";\n"
+    save(RESULTS / "release.json", json.dumps(release, indent=2, sort_keys=True) + "\n")
+    save(
+        SITE / "catalogue.js",
+        'window.CATALOGUE="' + gz(cat) + '";\nwindow.REVIEW=' + pack(leads) + ";\n",
     )
     print("Catalogue and text chunks:", counts, len(chunksums), flush=True)
     print(dict(stats), flush=True)

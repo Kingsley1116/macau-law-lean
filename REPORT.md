@@ -154,6 +154,27 @@
 
 [修訂批示](site/index.html#law/24098) · [受改規章](site/index.html#law/22423)
 
+<a id="air"></a>
+
+## 十四、航班協定的第二條有第二款嗎？
+
+[第 2/2002 號行政長官公告](https://bo.dsaj.gov.mo/bo/i/2002/03/aviso02_cn.asp)公布澳門與柬埔寨的航班協定。對照[葡文頁面](https://bo.dsaj.gov.mo/bo/i/2002/03/aviso02.asp)後，再從原刊三個語文版本逐頁核對下列兩處。括號內為款號，頁碼均為公報印刷頁碼。
+
+| 協定位置 | 中文所引 | 葡文所引 | 英文所引 |
+|---|---|---|---|
+| [第 4 條第 4 款](site/index.html#law/20250?article=4) | [2(2) · 第 51 頁](https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=3) | [3(2) · 第 57 頁](https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=9) | [3(2) · 第 65 頁](https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=17) |
+| [第 12 條第 3 款](site/index.html#law/20250?article=12) | [4 · 第 54 頁](https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=6) | [6 · 第 61 頁](https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=13) | [6 · 第 69 頁](https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=21) |
+
+第一處討論對行使權利附加條件。中文[第二條及第三條](https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=2)分別處理公約規定和權利的授予。第二條只有一段，未見編號第二款。第三條有第二款，且第六條第一款也引用第三條第二款。核查器需要保留「條」以下的「款」，才能顯示兩個目標的結構差異。
+
+第二處談到經營許可。第四條和第六條都存在，前者關於指定和許可，後者關於撤銷或暫停許可。即使每邊都查到一個條文，仍有必要對照文字。
+
+協定末段的[中文](https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=8)、[葡文](https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=15)及[英文](https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=23)均指明四種文本同等作準，解釋有分歧時以英文文本為準。本研究沒有校勘高棉文。生效日期另見[第 27/2009 號行政長官公告](https://bo.dsaj.gov.mo/bo/ii/2009/41/aviso27_cn.asp#27)。以上只描述原刊的兩處文字差異，未決定任何具體權利，亦沒有更改公報文字。
+
+**可重現的查找方式**　對兩份條號排列相同、每個條號只出現一次的網頁，先按條分組，再比較提述數量相同的段落集合。每個相同條號逐次抵銷，重複引用仍保留次數。兩邊各剩一次且號碼不同才列為線索。語序不同、引用其他法規、印刷格式和解析失誤都可能影響結果，仍須回讀原文。
+
+[比對輸入](results/passages.tsv.gz) · [Lean 檢查](MacauLaw/Paired.lean) · [三語原刊重驗](tests/official.py) · [線索清單](site/index.html#research?kind=paired_passage)
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -171,3 +192,5 @@ Nos Despachos n.os 231, 232, 234 e 235 de 2009, ambos os textos mencionam o arti
 O [sumário do n.º 36 de 2015](https://bo.dsaj.gov.mo/bo/i/2015/36/bo36.asp) contém uma ligação para uma rectificação do n.º 28. O título é o mesmo. A data e o número do despacho permitem distingui-las. Na [página 575](https://images.bo.dsaj.gov.mo/bo/i/2015/28/rectif-1-28-1-2015.pdf) de 13 de Julho, trata-se do Despacho n.º 117/2015. Na [página 771](https://images.bo.dsaj.gov.mo/bo/i/2015/36/rectif-1-36-1-2015.pdf) de 7 de Setembro, trata-se do Despacho n.º 453/2014.
 
 O [Despacho n.º 73/2005](https://bo.dsaj.gov.mo/bo/i/2005/48/despsef.asp#73) reproduz apenas os artigos 18.º e 19.º alterados. Quatro números citados não se encontram nessa página. Os artigos 2.º, 3.º, 7.º e 12.º constam da [página do regulamento aprovado em 2004](https://bo.dsaj.gov.mo/bo/i/2004/20/despsef.asp#55). Uma pesquisa limitada ao diploma de alteração não permite concluir que falte uma disposição.
+
+No [Acordo de Transporte Aéreo com o Camboja](https://bo.dsaj.gov.mo/bo/i/2002/03/aviso02.asp), o n.º 4 do artigo 4.º remete, em chinês, para o n.º 2 do artigo 2.º. Nesse artigo há um parágrafo sem numeração. Os textos português e inglês remetem para o n.º 2 do artigo 3.º. O n.º 3 do artigo 12.º cita o artigo 4.º em chinês e o artigo 6.º nas outras duas versões examinadas. A cláusula final prevê que o texto inglês prevalece em caso de divergência de interpretação. A [tabela de páginas](#air) permite consultar as passagens e a cláusula na publicação original. O estudo não coteja o texto em khmer.

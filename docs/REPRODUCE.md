@@ -62,6 +62,7 @@ scripts/current.sh --from /path/to/snapshot --roundtrip
 | `results/targets.tsv.gz` | 來源選取方法、目標標題檢查、原目錄連結及其雜湊、所見標題或錯誤日期、最終頁面的刊登日期、法典目錄及其雜湊。沒有讀到日期不代表沒有刊登。 |
 | `results/comparisons.tsv.gz`、`definitions.tsv.gz` | 雙語比較輸入集合和定義提述的有向邊。Lean 從這兩份檔案重算差集及雙向提述，逐項對照覆核表。 |
 | `results/trees.tsv.gz` | 無表頭，依次為 ID、語文、狀態、位元組、雜湊和結構節點。每個節點依次為類型、標記、父節點序號、文字區塊序號，冒號分隔。X 是附件，B、T、C、S、U 分別指卷、編、章、節、分節，A、P、I 指條、款、項。父序號 0 表示根。 |
+| `results/passages.tsv.gz` | 無表頭，依次為文書、主文條號、中文及葡文提述。每次提述保存區塊序號及條號，以冒號分隔。只比較兩邊主文條號序列相同且不重複、編碼可讀的網頁。同條的明示條號提述數量相同且大於零才加入。排除辨識到的引文、附件及標題。Lean 逐次抵銷相同號碼，各剩一個不同號碼時輸出 `paired_passage`。未判定各次提述是否屬於同一法規。 |
 | `results/citations.tsv.gz` | 各次提述及指向的識別碼，同一文字可能既有提述又有連結。 |
 | `results/addresses.tsv.gz` | 逐次核對明示本法提述及基本法連結。包括來源區塊、目的文書、條號、該語文的全部命中位置與狀態。 |
 | `results/review.tsv.gz`、`paired.tsv.gz` | 單一版本及雙語的待覆核線索。 |

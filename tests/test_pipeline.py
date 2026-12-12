@@ -209,6 +209,76 @@ class Data(unittest.TestCase):
             sorted(v for _, v in refs("第九十八條和九十九條", "cn")), ["98", "99"]
         )
 
+    def test_equivalent_printed_references(self):
+        for cn, pt, wanted in [
+            ("第四-A條", "o artigo 4.º – A,", ["4-A"]),
+            (
+                "第二十一至第二十三條及第三條",
+                "artigos 21.º a 23.º e o artigo 3 da Tabela",
+                ["21", "23", "3"],
+            ),
+            ("第五和第六條", "Artigos 5.º e 6.º", ["5", "6"]),
+            ("第二條", "Artigo 2.º - A lei", ["2"]),
+        ]:
+            self.assertEqual([v for _, v in refs(cn, "cn")], wanted)
+            self.assertEqual([v for _, v in refs(pt, "pt")], wanted)
+
+    def test_tariff_headings_are_not_references(self):
+        for cn, pt in [
+            ("第十九條：表演", "Artigo19.º — Espectáculos"),
+            ("第十六——A條：戀愛‧電影館*", "Artigo 16.º - A — Cinemateca • Paixão*"),
+        ]:
+            self.assertIsNotNone(heading(cn))
+            self.assertEqual(heading(cn), heading(pt))
+        for texts in [
+            ["第一條", "———", "《收費表》", "第一章：文化中心", "第一條：租金"],
+            [
+                "Artigo 1.º",
+                "———",
+                "Tabela de Preços",
+                "CAPÍTULO I — Centro Cultural",
+                "Artigo 1.º — Rendas",
+            ],
+        ]:
+            nodes = structure(texts)
+            self.assertEqual([k for k, *_ in nodes], ["A", "X", "C", "A"])
+            self.assertEqual(nodes[-1][2], 3)
+        self.assertFalse(heading("Tabela de Preços"))
+
+    def test_comparing_printed_article_numbers(self):
+        from passages import align, comparable, substitution
+
+        cn = align(
+            {"2": [1], "3": [4]},
+            [
+                (1, "2", "mention"),
+                (2, "1", "mention"),
+                (2, "1", "mention"),
+                (3, "4", "quoted"),
+                (5, "2", "self"),
+            ],
+        )
+        pt = align(
+            {"2": [1], "3": [5]},
+            [
+                (2, "1", "mention"),
+                (3, "2", "mention"),
+                (6, "2", "mention"),
+                (7, "9", "annex"),
+            ],
+        )
+        self.assertEqual(
+            list(comparable(cn, pt)), [("2", "2:1,2:1", "2:1,3:2"), ("3", "5:2", "6:2")]
+        )
+        self.assertEqual(substitution("2:1,2:1", "2:1,3:2"), ("1", "2"))
+        self.assertIsNone(substitution("2:1,2:2", "2:2,3:1"))
+        self.assertIsNone(substitution("2:1,2:1", "2:2,3:3"))
+        self.assertFalse(list(comparable(cn, dict(reversed(pt.items())))))
+        self.assertFalse(align({"2": [1, 2]}, [(3, "1", "mention")]))
+        self.assertEqual(
+            structure(["第三條", "一. 條文", "二. 下一款"])[-1], ("P", "2", 1, 3)
+        )
+
     def test_embedded_provisions(self):
         for lang, opening, referral, end in [
             ("cn", "“第二十八-A條", "依據本法律第一百五十一條。", "條文。”"),

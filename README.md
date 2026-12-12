@@ -2,6 +2,10 @@
 
 [Português](README.pt.md) · [研究報告](REPORT.md) · [離線閱讀器](site/index.html) · [核查紀錄](results/release.json) · [重現方法](docs/REPRODUCE.md)
 
+**第二條只有一段，第四條為甚麼引用它的第二款？**
+
+[澳門與柬埔寨的航班協定](site/index.html#law/20250)第四條第四款，中文引用第二條第二款，葡文和英文則引用第三條第二款。翻看[公報原刊](https://images.bo.dsaj.gov.mo/bo/i/2002/03/avce-2-2002.pdf#page=3)，第三條確有編號第二款。同一協定還有另一處，兩個被引用的條號都存在，單靠查找缺號就會漏掉。[對讀六段原文及協定的解釋條款](REPORT.md#air)。
+
 **提名人數由 50 增加至 66，比例為甚麼反而下降？**
 
 《澳門基本法》附件一原文以 300 人組成選舉委員會，2012 年修正案列出 400 人。比較兩個版本，50/300 大於 66/400。假設每位委員只提名一人，兩個版本在算術上均最多容納六組達標提名。可查看[原文和修正案](https://bo.dsaj.gov.mo/bo/i/1999/leibasicacn/default.asp#an1)及 [Lean 證明](MacauLaw/Annex.lean)。

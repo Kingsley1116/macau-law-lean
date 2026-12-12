@@ -193,9 +193,13 @@ PT = re.compile(
     r"^(livro|titulo|capitulo|seccao|secao|subseccao|subsecao|artigo)\s+(\d+|[ivxlcdm]+)(?:[-–]([a-z]+))?(?:\.?[º°o])?(?:[-–]([a-z]+))?$",
     re.I,
 )
-INLINE_CN = re.compile(rf"^第({numerals})條\s+(?=\S)")
-INLINE_PT = re.compile(r"^Artigo\s+(\d+)\.[º°]\s+(?=[A-ZÀ-ÖØ-Þ])")
-PARAGRAPH = re.compile(rf"^(?:([{zhdigits}]+)、|(\d+)\.\s)")
+INLINE_CN = re.compile(
+    rf"^第({numerals})(?:(?:[-－]|——)([A-Za-z]+))?條(?:\s+|[：:]\s*)(?=\S)"
+)
+INLINE_PT = re.compile(
+    r"^Artigo\s*(\d+)\.[º°](?:\s*[-–]\s*([A-Z])(?=\s+—))?\s+(?:—\s*)?(?=[A-ZÀ-ÖØ-Þ])"
+)
+PARAGRAPH = re.compile(rf"^(?:([{zhdigits}]+)(?:、|[.．]\s)|(\d+)\.\s)")
 ITEM = re.compile(rf"^(?:[（(]([{zhdigits}\d]+)[）)]|([a-z]|\d+)\)\s)")
 ANNEX = re.compile(
     r"^附件([一二三四五六七八九十0-9]*)$|^anexo(?:\s+([ivxlcdm]+|\d+))?$"
@@ -204,9 +208,13 @@ ANNEX = re.compile(
 
 def heading(t):
     if m := INLINE_CN.match(t):
-        return "A", str(number(m[1]))
+        return "A", str(number(m[1])) + ("-" + m[2].upper() if m[2] else "")
     if m := INLINE_PT.match(t):
-        return "A", str(int(m[1]))
+        return "A", str(int(m[1])) + ("-" + m[2] if m[2] else "")
+    if m := re.match(rf"^第({numerals})章[：:]\s*\S", t):
+        return "C", str(number(m[1]))
+    if m := re.match(r"^CAPÍTULO ([IVXLCDM]+) — \S", t):
+        return "C", str(roman(m[1]))
     if len(t) > 50:
         return None
     t = fold(t.strip(" \u3000").strip("*").strip())
@@ -272,7 +280,14 @@ def structure(blocks):
         if pos in quoted:
             continue
         h = heading(t)
-        if h:
+        if (
+            t in ("《收費表》", "Tabela de Preços")
+            and 1 < pos < len(blocks)
+            and blocks[pos - 2] == "———"
+            and heading(blocks[pos]) == ("C", "1")
+        ):
+            k, label = "X", "1"
+        elif h:
             k, label = h
         elif "A" in parents and (m := PARAGRAPH.match(t)):
             k, label = "P", str(number(m[1] or m[2]))

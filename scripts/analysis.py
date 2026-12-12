@@ -17,16 +17,21 @@ from parse import (
 # Keep explicit article numbers together so a shared scope binds all of them.
 # In a printed range only the endpoints are mentioned. Never invent inner terms.
 CN_ITEM = rf"({numerals})(?:[-－]([A-Za-z]+))?條(?:之([{zhdigits}]+)|[-－]([A-Za-z]+))?"
-CN_REF = re.compile(CN_ITEM)
+CN_ELIDED = rf"(?:{numerals}[至和及、或]第?)*"
+CN_REF = re.compile(rf"{CN_ITEM}|({numerals})(?=[至和及、或])")
 CN_PART = rf"(?:第{numerals}[款項](?:[及、至或]第{numerals}[款項])*)?"
 CN_SEQUENCE = re.compile(
-    rf"第{CN_ITEM}(?:{CN_PART}(?:[和及、至或與]|，?以及)第?{CN_ITEM})*"
+    rf"第{CN_ELIDED}{CN_ITEM}(?:{CN_PART}(?:[和及、至或與]|，?以及)第?{CN_ELIDED}{CN_ITEM})*"
 )
-PT_ITEM = r"(\d+)(?:[-–]([a-z]+))?\.?[º°o](?:[-–]([a-z]+))?"
+PT_ITEM = (
+    r"(\d+)(?:[-–]([a-z]+))?\.?[º°o]"
+    r"(?:[-–]([a-z]+)|\s+[-–]\s+([a-z])(?=[,;.:)\]]|$))?"
+)
 PT_GROUP = re.compile(PT_ITEM, re.I)
 PT_PART = r"(?:(?:n?os?\s+)?n\.(?:os?|ºs?)\s+\d+(?:\s+(?:a|e)\s+\d+)*\s+do\s+)?"
 PT_SEQUENCE = re.compile(
-    rf"\bartigos?\s+{PT_ITEM}(?:(?:,\s*|\s+(?:e|ou|a)\s+){PT_PART}(?:os?\s+)?(?:artigos?\s+)?{PT_ITEM})*",
+    rf"\bartigos?\s+{PT_ITEM}(?:(?:,\s*|\s+(?:e|ou|a)\s+){PT_PART}(?:os?\s+)?(?:artigos?\s+)?{PT_ITEM})*"
+    r"|\bartigo\s+(?P<plain>\d+)(?=\s+d[ao]\s)",
     re.I,
 )
 TARGET = re.compile(r"#a(\d+)$", re.I)
@@ -139,10 +144,13 @@ def terms(blocks):
 def refs(s, lang):
     sequence, token = (CN_SEQUENCE, CN_REF) if lang == "cn" else (PT_SEQUENCE, PT_GROUP)
     for group in sequence.finditer(s):
+        if lang == "pt" and group["plain"]:
+            yield group, group["plain"]
+            continue
         for m in token.finditer(s, group.start(), group.end()):
             if lang == "cn":
                 letter = m[2] or m[4]
-                target = str(number(m[1])) + (
+                target = str(number(m[1] or m[5])) + (
                     "-" + str(number(m[3]))
                     if m[3]
                     else "-" + letter.upper()
@@ -150,7 +158,7 @@ def refs(s, lang):
                     else ""
                 )
             else:
-                letter = m[2] or m[3]
+                letter = m[2] or m[3] or m[4]
                 target = m[1] + ("-" + letter.upper() if letter else "")
             yield group, target
 

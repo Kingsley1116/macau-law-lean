@@ -44,6 +44,30 @@ def checkPairs : IO Unit := do
     if !a.isEmpty || !b.isEmpty then
       IO.println s!"{id}\t{kind}\t{String.intercalate "," a}\t{String.intercalate "," b}"
 
+def passageLabels (tokens : String) : IO (List String) := do
+  let mut previous := 0
+  let mut labels := []
+  for token in tokens.splitOn "," do
+    let [block, label] := token.splitOn ":" | failure "bad passage target"
+    let n ← requireSome block.toNat? token
+    if n == 0 || n < previous || label.isEmpty then failure token
+    labels := label :: labels
+    previous := n
+  return labels.reverse
+
+def checkPassages : IO Unit := do
+  let stdin ← IO.getStdin
+  repeat
+    let line ← stdin.getLine
+    if line.isEmpty then break
+    let [id, article, cn, pt] := line.trimAsciiEnd.toString.splitOn "\t"
+      | failure "bad passage"
+    let left ← passageLabels cn
+    let right ← passageLabels pt
+    if left.length != right.length then failure "incomparable passages"
+    if let some (a,b) := Paired.substitution left right then
+      IO.println s!"{id}\t{article}\t{a}\t{b}"
+
 /-- Reconstruct the mutual pairs of definition positions for each document. -/
 def checkDefinitions : IO Unit := do
   let stdin ← IO.getStdin
@@ -97,6 +121,7 @@ def checkAddresses : IO Unit := do
     IO.println s!"{id}\t{lang}\t{pos}\t{scope}\t{label}\t{dest}\t{blocks}\t{state}"
 
 def main (args : List String) : IO Unit := do
+  if args == ["--passages"] then return ← checkPassages
   if args == ["--addresses"] then return ← checkAddresses
   if args == ["--pairs"] then return ← checkPairs
   if args == ["--definitions"] then return ← checkDefinitions

@@ -126,6 +126,25 @@ with sync_playwright() as api:
             )
             target.click()
             pane.locator(".highlight").filter(has_text=article).wait_for()
+        p.goto(Path("site/index.html").resolve().as_uri() + "#law/20250")
+        p.wait_for_selector(".comparison .triad")
+        assert p.locator(".triad strong").all_text_contents() == [
+            "2 (2)",
+            "3 (2)",
+            "3 (2)",
+            "4",
+            "6",
+            "6",
+        ]
+        assert p.locator(".comparison a[href*='avce-2-2002.pdf']").count() == 7
+        p.wait_for_selector("#parallel input:checked")
+        shot("agreement")
+        p.locator('.triad > a[href$="article=4"]').click()
+        p.locator("#doc-pt .highlight").filter(has_text="Artigo 4.º").wait_for()
+        assert "第四條" in p.locator("#doc-cn .highlight").inner_text()
+        p.locator('.findings a[href$="article=12"]').click()
+        p.locator("#doc-pt .highlight").filter(has_text="Artigo 12.º").wait_for()
+        assert "第十二條" in p.locator("#doc-cn .highlight").inner_text()
         p.goto(Path("site/index.html").resolve().as_uri() + "#law/47241")
         p.wait_for_selector("#parallel input:checked")
         assert p.locator("#doc-pt select option").count() == 313
