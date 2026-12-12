@@ -6,8 +6,8 @@
     "title": ["身份證法令網頁少了「至」，容易漏讀兩條", "Um «至» em falta na página sobre o BIR pode deixar dois artigos de fora"],
     "summary": ["舊身份證法令的中文網頁把第23條和第26條連寫。原刊用「至」字把兩者連起來，第24條和第25條也在廢止清單內。", "Na página chinesa do diploma de 1992 sobre o bilhete de identidade de residente, os artigos 23.º e 26.º aparecem seguidos. A lista de revogações impressa inclui também os artigos 24.º e 25.º."],
     "body": [
-      ["第6/92/M號法令第三十五條第一款列出廢止第79/84/M號法令的哪些條文。網頁寫「第二十三條第二十六條」，翻到1992年1月27日《公報》第280頁，右欄印的是「第二十三條至二十六條」。葡文第276頁也寫「23.º a 26.º」。", "O n.º 1 do artigo 35.º do Decreto-Lei n.º 6/92/M enumera as disposições revogadas do Decreto-Lei n.º 79/84/M. Na página electrónica lê-se «第二十三條第二十六條». No Boletim de 27 de Janeiro de 1992, a página 280 traz «第二十三條至二十六條» e a página 276 confirma «23.º a 26.º»."],
-      ["前一年也有兩個條號連在一起。第5/91/M號法令第十條的中文網頁寫「第八條第九條」，原刊第268頁卻是「第八條及第九條」。照這個例子給身份證法令補上「及」，就只剩首尾兩條。", "Um ano antes, no artigo 10.º do Decreto-Lei n.º 5/91/M, a página chinesa junta «第八條第九條». Na página 268 do Boletim aparece «及», que significa «e». Usar esse mesmo «e» na lista de 1992 deixaria apenas os dois extremos do intervalo."]
+      ["第6/92/M號法令第三十五條第一款列明，第79/84/M號法令有哪些條文被廢止。中文網頁寫「第二十三條第二十六條」。1992年1月27日《公報》第280頁右欄印的是「第二十三條至二十六條」，葡文第276頁也寫「23.º a 26.º」。", "O n.º 1 do artigo 35.º do Decreto-Lei n.º 6/92/M enumera as disposições revogadas do Decreto-Lei n.º 79/84/M. Na página electrónica lê-se «第二十三條第二十六條». No Boletim de 27 de Janeiro de 1992, a página 280 traz «第二十三條至二十六條» e a página 276 confirma «23.º a 26.º»."],
+      ["前一年也有兩個條號連在一起。第5/91/M號法令第十條的中文網頁寫「第八條第九條」，原刊第268頁卻是「第八條及第九條」。照這個例子給身份證法令補上「及」，就只剩首尾兩條。", "Já no artigo 10.º do Decreto-Lei n.º 5/91/M, os artigos 8.º e 9.º aparecem juntos na página chinesa. Na página 268 do Boletim lê-se «及», que significa «e». Usar esse «e» na lista de 1992 deixaria apenas os dois extremos do intervalo."]
     ],
     "limit": ["這兩例可從原刊讀出連詞。其他連寫的條號單憑字面無法判斷是否漏字。", "Nestes dois casos, a edição impressa permite identificar a palavra em falta. Noutros textos, a simples justaposição de artigos não basta para concluir que houve uma omissão."],
     "sources": [
@@ -23,7 +23,7 @@
     "id": 22,
     "slug": "two-publications",
     "category": "history",
-    "title": ["1990年的目錄連到翌年的更正重刊", "O catálogo de 1990 leva à publicação rectificada de 1991"],
+    "title": ["查1990年的組織章程，連結跳到翌年", "A ligação de 1990 para o Estatuto de Macau abre a versão de 1991"],
     "summary": ["修改《澳門組織章程》的法律，中葡目錄都列作第13-A/90號。1990年副刊印的是第13/90號，目錄連結卻通往1991年的重刊。", "Os dois catálogos identificam a alteração do Estatuto Orgânico de Macau como Lei n.º 13-A/90. O suplemento de 1990 traz o número 13/90 e as ligações levam à nova publicação de 1991."],
     "body": [
       ["兩次刊登從副刊首頁就能分辨。1990年5月15日第20期副刊的目錄和正文都印「Lei n.º 13/90」。同一項在網上總目錄多了一個字母A。", "A primeira página do suplemento ao Boletim n.º 20, de 15 de Maio de 1990, permite conferir o número em dois sítios. Tanto o sumário como o texto da lei dizem «Lei n.º 13/90». Só a entrada do catálogo electrónico acrescenta a letra A."],
@@ -40,12 +40,12 @@
     "id": 23,
     "slug": "two-elevens",
     "category": "languages",
-    "title": ["航空執照的兩個「11」，一個談授予，一個談重新認可", "Licenças de aviação com dois números 11, um para cada fase"],
+    "title": ["航空執照的兩個「11」指向不同條文", "O n.º 11 trata da concessão da licença ou da sua revalidação?"],
     "summary": ["1999年刊出的《澳門空中航行規章》中葡兩版都先寫11、後寫4。中文把正文第11條和附則4並列，葡文指向附則4裏的第11點。", "No Regulamento de Navegação Aérea de Macau publicado em 1999, os números surgem na mesma ordem. O chinês remete para o n.º 11 do regulamento e para o apêndice 4. O português aponta para o n.º 11 desse apêndice."],
     "body": [
       ["第115/GM/99號批示刊出的規章，第9條第3款a項談到航空器維修工程師的執照。1999年8月16日《公報》中文第3035頁寫「第11條和附則4」，葡文第2963頁寫「número 11 do Apêndice 4.º」。", "A alínea a) do n.º 9 (3) do regulamento publicado pelo Despacho n.º 115/GM/99 trata das licenças de engenheiro de manutenção de aeronaves. No Boletim de 16 de Agosto de 1999, lê-se «第11條和附則4» na página 3035 e «número 11 do Apêndice 4.º» na página 2963."],
       ["兩個「11」都找得到。正文第11條講民航局如何授予執照。翻到附則4的B部，第11點列出民航局重新認可維修工程師執照時要考慮的條件。", "Há dois números 11. O do corpo do regulamento trata da concessão de licenças pela Autoridade de Aviação Civil de Macau. O da parte B do apêndice 4 enumera o que a Autoridade deve considerar ao revalidar a licença de um engenheiro de manutenção."],
-      ["把「和」與葡文的「do」拿走，只記下11和4，就無從分辨要查兩處，還是只查附則內的一處。", "Uma lista que guarde apenas 11 e 4 perde a distinção entre «和», que liga dois destinos, e «do», que situa o primeiro número dentro do segundo."]
+      ["把「和」與葡文的「do」拿走，只記下11和4，就無從分辨要查兩處，還是只查附則內的一處。", "O «和» chinês liga duas referências. O «do» português situa o n.º 11 dentro do apêndice 4. Quem guardar só a sequência 11, 4 perde essa distinção."]
     ],
     "limit": ["《公報》網頁註明這份規章已廢止。這次只比較1999年刊出的兩種讀法，沒有判定當時應採哪一種。", "O Boletim assinala a revogação do regulamento. A comparação das duas leituras publicadas em 1999 deixa em aberto qual delas devia prevalecer na época."],
     "sources": [
@@ -64,9 +64,9 @@
     "summary": ["立法會間選要看哪個第四條？選舉法第八條兩個都引用了。一個講哪些職務不得兼任，另一個講哪些人無投票資格。", "Qual dos artigos 4.º se aplica ao sufrágio indirecto? O artigo 8.º da Lei Eleitoral para a Assembleia Legislativa cita os dois. Um trata das funções incompatíveis com o mandato de deputado, o outro de quem não pode votar."],
     "body": [
       ["《公報》的第3/2001號法律網頁先列《澳門特別行政區立法會選舉制度》，第四條題為「不得兼任」。再往下讀，這份法律通過的《澳門特別行政區立法會選舉法》從第一條重新數起，第四條題為「無投票資格」。", "A página da Lei n.º 3/2001 começa pelo Regime Eleitoral da Assembleia Legislativa da RAEM. O artigo 4.º tem por título «Incompatibilidades». Na Lei Eleitoral que vem em anexo, a numeração recomeça e o artigo 4.º intitula-se «Incapacidades eleitorais activas»."],
-      ["選舉法第八條先寫「本法律第四條至第六條」，接着點名《澳門特別行政區立法會選舉制度》第四條。按網頁順序只取第一個「第四條」，第一段引用就會落到「不得兼任」。", "O artigo 8.º cita primeiro os artigos 4.º a 6.º da própria Lei Eleitoral e depois o artigo 4.º do Regime Eleitoral. Quem seguir a primeira ocorrência de «Artigo 4.º» na página vai dar às incompatibilidades logo na primeira remissão."],
-      ["整批文本有35次查找找到多個同號條文，另有18次在本篇找不到。只有三條的第41/78/M號法令就提到第143條。順着第一條讀下去，才知道要到《中葡小學教育章程》查中文教師的特別考試。", "Em toda a recolha, 35 pesquisas devolveram vários resultados para o mesmo número e 18 não encontraram o artigo no próprio texto. O Decreto-Lei n.º 41/78/M tem só três artigos e cita o 143.º. O artigo 1.º indica onde procurar o concurso de professores de língua chinesa, no Regulamento do Ensino Primário Luso-Chinês."],
-      ["1977年原刊把考試列在第143條第1款。1978年加入第136條第2款的引文只提到第143條。1979年刊出的法令廢止了載有引文的一款，到1981年改寫第143條，考試才見於第3款。", "Em 1977, o concurso «ad hoc» figurava no n.º 1 do artigo 143.º. Em 1978, o n.º 2 do artigo 136.º passou a citar esse artigo sem especificar o número. A disposição que continha a remissão foi revogada em 1979. Só na redacção de 1981 é que o concurso aparece no n.º 3."]
+      ["選舉法第八條先寫「本法律第四條至第六條」，再點名《澳門特別行政區立法會選舉制度》第四條。先讀到的那個「第四條」，在這句話裏反而排在後面。", "O artigo 8.º cita os artigos 4.º a 6.º da própria Lei Eleitoral e depois o artigo 4.º do Regime Eleitoral. O primeiro artigo 4.º que se encontra na página é o último a ser citado na frase."],
+      ["在整批文本中，有35次查找遇到同號條文，另有18次在本篇找不到條號。例如第41/78/M號法令只有三條，第一條卻提到第143條。中文教師的特別考試要到《中葡小學教育章程》裏找。", "Em 35 pesquisas surgiu mais de um artigo com o mesmo número. Noutras 18, o artigo não apareceu no próprio texto. O Decreto-Lei n.º 41/78/M tem só três artigos e cita o 143.º do Regulamento do Ensino Primário Luso-Chinês, sobre um concurso para professores de língua chinesa."],
+      ["1977年原刊把考試列在第143條第1款。1978年加入第136條第2款的引文只提到第143條。1979年刊出的法令廢止了載有引文的一款，到1981年改寫第143條，考試才見於第3款。", "Em 1977, o concurso «ad hoc» figurava no n.º 1 do artigo 143.º. Em 1978, o n.º 2 do artigo 136.º passou a citar esse artigo sem indicar o número. A revogação dessa passagem foi publicada em 1979. Só na redacção de 1981 o concurso aparece no n.º 3."]
     ],
     "limit": ["按四份原刊的先後重建章程，舊引文和新第3款從未同時出現。這個次序不能確定各法令的生效日期。", "Na sequência das quatro publicações, a remissão antiga e o novo n.º 3 nunca coexistem no texto reconstituído. Esta sequência não determina as datas de entrada em vigor dos diplomas."],
     "sources": [
@@ -84,9 +84,9 @@
     "slug": "two-january-dates",
     "category": "languages",
     "title": ["墨山巷四平方米土地的法令，附件列了兩個日期", "O diploma sobre 4 m² de terreno tem duas datas no mesmo anexo"],
-    "summary": ["同一份法令，2025年《公報》一行之內中文寫1月3日，葡文寫1月1日。翻回1994年原刊，兩種文字都寫1月3日。", "Na mesma linha do Boletim de 2025, o Decreto-Lei n.º 1/94/M tem a data de 3 de Janeiro em chinês e de 1 de Janeiro em português. Na edição de 1994, as duas línguas coincidem em 3 de Janeiro."],
+    "summary": ["2025年《公報》同一行列出第1/94/M號法令，中文寫1月3日，葡文寫1月1日。翻回1994年原刊，兩種文字都寫1月3日。", "Na mesma linha do Boletim de 2025, o Decreto-Lei n.º 1/94/M tem a data de 3 de Janeiro em chinês e de 1 de Janeiro em português. Na edição de 1994, as duas línguas coincidem em 3 de Janeiro."],
     "body": [
-      ["第1/94/M號法令涉及墨山巷8號旁一幅四平方米的土地。三十一年後，這份法令列入第27/2024號法律附件四。兩個日期就印在2025年1月6日《公報》第567頁第5項，左右兩欄的法令編號完全相同。", "O Decreto-Lei n.º 1/94/M diz respeito a uma parcela de quatro metros quadrados na Travessa de Martinho Montenegro, junto ao n.º 8. Trinta e um anos depois, surge no anexo IV à Lei n.º 27/2024. Na página 567 do Boletim de 6 de Janeiro de 2025, a linha 5 tem o mesmo número de diploma nas duas colunas."],
+      ["第1/94/M號法令涉及墨山巷一幅四平方米的土地。三十一年後，第27/2024號法律附件四列出這份法令。翻到2025年1月6日《公報》第567頁第5項，左右兩欄的法令編號完全相同。", "O Decreto-Lei n.º 1/94/M trata de uma parcela de quatro metros quadrados na Travessa de Martinho Montenegro. Trinta e um anos depois, a linha 5 do anexo IV à Lei n.º 27/2024 repete o mesmo número nas duas colunas da página 567 do Boletim de 6 de Janeiro de 2025."],
       ["這類附件列出獲確認已被默示廢止或失效的法規。比對四份附件和中葡總目錄，831項中有829項的文書種類、完整編號和日期全部吻合。", "Os quatro anexos examinados enumeram leis e decretos-leis cuja revogação tácita ou caducidade foi confirmada. Em 829 das 831 entradas, o tipo de diploma, o número completo e a data coincidem nas duas versões do anexo e nos dois catálogos."],
       ["另一處差異只在編號末尾。第11/2017號法律附件一第93項和1976年原刊都寫第1/76號法令。葡文總目錄也寫「1/76」，中文總目錄多了「/M」。", "A outra diferença está no fim do número. A entrada 93 do anexo I à Lei n.º 11/2017, a edição de 1976 e o catálogo português indicam «1/76». O catálogo geral chinês acrescenta «/M»."]
     ],
@@ -108,7 +108,7 @@
     "summary": ["從中葡總目錄點開設立澳門基本法委員會的決定，網址末尾的「#5」只帶到公告資料框。公告內第五項的連結多了一個A，直達決定標題。", "Nos dois catálogos, a ligação para a decisão sobre a Comissão da Lei Básica termina em «#5» e abre a ficha do aviso. Na lista do próprio aviso, o quinto ponto usa «#A5» e leva ao título da decisão."],
     "body": [
       ["第5/1999號行政長官公告在1999年12月20日刊登。第五項是全國人大於1993年3月31日通過的決定，批准設立澳門特別行政區基本法委員會的建議。", "O Aviso do Chefe do Executivo n.º 5/1999 foi publicado em 20 de Dezembro de 1999. No ponto 5, uma decisão da Assembleia Popular Nacional de 31 de Março de 1993 aprova a proposta de criação da Comissão da Lei Básica da RAEM."],
-      ["公告第一項《基本法》另開一頁。第二至第二十九項共28份文書都在公告同一頁。第四項連到「#4」，第六項連到「#6」，中間的「#A5」把第五項和公告本身的「#5」區分開來。", "O primeiro ponto, a Lei Básica, abre noutra página. Os 28 textos dos pontos 2 a 29 partilham a página do aviso. Entre «#4» e «#6», a letra de «#A5» distingue o quinto texto do próprio aviso, identificado por «#5»."],
+      ["公告第一項《基本法》另有網頁。第二至第二十九項共28份文書都在公告同一頁。第四項連到「#4」，第六項連到「#6」，中間的「#A5」把第五項和公告本身的「#5」區分開來。", "O primeiro ponto, a Lei Básica, abre noutra página. Os 28 textos dos pontos 2 a 29 partilham a página do aviso. Entre «#4» e «#6», a letra de «#A5» distingue o quinto texto do próprio aviso, identificado por «#5»."],
       ["紙本也留有清楚的分界。中文標題在《公報》第390頁右欄下半部，葡文標題在第391頁左欄下半部。兩個標題下方都有同一個通過日期。", "Na edição impressa, o título chinês fica na metade inferior da coluna direita da página 390. O português surge na metade inferior da coluna esquerda da página 391. A data de aprovação repete-se por baixo dos dois títulos."]
     ],
     "limit": ["「A5」只用來定位這份公告的第五項，不能據此推算其他公告的連結。", "A correspondência entre o quinto texto e «A5» foi verificada neste aviso. Outras páginas podem usar identificadores diferentes."],
@@ -130,7 +130,7 @@
     "summary": ["從葡文目錄點開第15、16、17/SACTC/99號批示，三次都看到第14號。從中文目錄翻到下一頁，三個標題由上到下排在一起。", "No sumário português, as ligações dos despachos n.os 15, 16 e 17/SACTC/99 mostram todas o n.º 14. Pelo sumário chinês chega-se à página seguinte, onde se lêem os três títulos."],
     "body": [
       ["1999年8月18日《公報》第二組第33期，這幾份批示都涉及澳門廣播電視有限公司。只看公司名稱，很容易把第4804頁的第14號當成要找的第15號。", "No Boletim n.º 33, II Série, de 18 de Agosto de 1999, os quatro despachos dizem respeito à Teledifusão de Macau. O nome da empresa surge logo no n.º 14, na página 4804, e volta a aparecer no n.º 15."],
-      ["第14、15號分別為兩名成員續任，起算日也不同。第14號寫9月15日，第15號寫9月1日。第15號的中葡標題在第4805頁頂端，往下就是第16和17號。", "Os despachos n.os 14 e 15 renovam as nomeações de dois membros do Conselho de Administração a partir de datas diferentes, 15 e 1 de Setembro, respectivamente. O n.º 15 começa no alto da página 4805, seguido dos n.os 16 e 17."]
+      ["兩份批示讓不同成員續任，起算日也不同。第14號寫9月15日，第15號寫9月1日。第15號的中葡標題在第4805頁頂端，往下就是第16和17號。", "O n.º 14 renova uma nomeação para o Conselho de Administração a partir de 15 de Setembro. O n.º 15 renova a de outro membro a partir de 1 de Setembro. O título deste último surge no alto da página 4805, seguido dos n.os 16 e 17."]
     ],
     "limit": ["三個標題都在原刊第4805頁。這次抽查針對可疑連結，不能用來估算整份《公報》的連結出錯率。", "Os três títulos constam da página 4805. A verificação incidiu em ligações que suscitaram dúvidas e não permite estimar a taxa de erro de todas as ligações do Boletim."],
     "sources": [
@@ -165,10 +165,10 @@
     "slug": "two-may-dates",
     "category": "records",
     "title": ["1935年同一份訓令，刊登日期相差四天", "A mesma portaria aparece com duas datas separadas por quatro dias"],
-    "summary": ["第8046號訓令在中葡總目錄都列作1935年5月15日。《公報》兩種語文的資料框和搜法易卻都列作5月11日，連期號和頁碼也吻合。", "Os catálogos chinês e português datam a Portaria n.º 8046 de 15 de Maio de 1935. As fichas nas duas línguas e o LegisMac coincidem em 11 de Maio e indicam o mesmo local, a página 473 do Boletim n.º 19."],
+    "summary": ["第8046號訓令在中葡總目錄都列作1935年5月15日。《公報》中葡網頁的資料框和搜法易卻都寫5月11日，第19期第473頁。", "Os catálogos chinês e português datam a Portaria n.º 8046 de 15 de Maio de 1935. As fichas nas duas línguas e o LegisMac coincidem em 11 de Maio e indicam o mesmo local, a página 473 do Boletim n.º 19."],
     "body": [
       ["這份訓令要求刊登兩份1910年在布魯塞爾簽訂的海事公約。從中文轉到葡文，日期疑問仍在。兩份總目錄都寫15日，兩個正文網頁上方的刊登資料都寫11日。", "A portaria mandava publicar duas convenções marítimas celebradas em Bruxelas em 1910. Mudar de língua não resolve a dúvida sobre o dia da publicação em Macau. A data muda ao passar do catálogo para a ficha que precede o texto."],
-      ["同一期還有兩個標題完全相同的目錄項目，網頁都列第473頁。讀到葡文公約標題才分得清，一份談船舶碰撞，另一份談海上救助。只按標題和頁碼合併紀錄，便會漏掉一份公約。", "Na mesma edição, duas entradas têm títulos idênticos e as respectivas fichas indicam a página 473. Os títulos das convenções em português distinguem os assuntos. Uma trata de abalroação, a outra de assistência e salvação marítimas. Fundir as entradas pelo título e pela página faria desaparecer uma das convenções."]
+      ["同一期還有兩個標題完全相同的目錄項目，網頁都列第473頁。讀到葡文公約標題才分得清，一份談船舶碰撞，另一份談海上救助。只按標題和頁碼合併紀錄，便會漏掉一份公約。", "Na mesma edição, duas entradas têm título idêntico e indicam a página 473. Juntá-las apagaria uma convenção. O texto português de uma trata de abalroação e o da outra de assistência e salvação marítimas."]
     ],
     "limit": ["這些網上紀錄顯示兩個日期，尚不足以確定1935年原刊第473頁的頁眉印了哪一天。", "Os registos electrónicos deixam em aberto qual das duas datas figura no cabeçalho da página 473 da edição impressa de 1935."],
     "sources": [
@@ -189,7 +189,7 @@
     "body": [
       ["1979年6月2日《公報》第737頁左欄印着「Decreto n.º 55/78」。同一命令的葡文網頁標題是「Decreto n.º 58/78」。兩處的獨一條都提到1972年在倫敦訂立的《國際海上避碰規則公約》。", "Na coluna esquerda da página 737 do Boletim de 2 de Junho de 1979 lê-se «Decreto n.º 55/78». Na página electrónica lê-se «Decreto n.º 58/78». Em ambos, o artigo único identifica a convenção sobre o Regulamento Internacional para Evitar Abalroamentos no Mar, celebrada em Londres em 1972."],
       ["葡萄牙《共和國日報》在1978年7月19日刊出更正。翌年4月28日的第93/79號規範性批示已要求在澳門刊登第58/78號命令及該更正。葡萄牙第22/2017號命令的資料頁也明確說明兩個編號的關係。", "O Diário da República publicou a rectificação em 19 de Julho de 1978. O Despacho Normativo n.º 93/79, de 28 de Abril, mandou publicar em Macau o Decreto n.º 58/78 e a rectificação. A nota ao Decreto n.º 22/2017 explica expressamente a mudança de número."],
-      ["只搜58/78，會漏掉1999年12月6日在澳門刊登的第56/91號命令。它的中葡目錄摘要都用55/78提述原來的命令。", "Uma pesquisa por «58/78» deixa de fora os sumários do Decreto n.º 56/91, publicado em Macau em 6 de Dezembro de 1999. Tanto o chinês como o português citam o decreto anterior pelo número 55/78."]
+      ["只搜58/78，會漏掉1999年12月6日《公報》的一則摘要。中葡目錄都用55/78提述原來的命令，二十年前的印刷編號又出現了。", "Uma pesquisa por «58/78» deixa de fora uma referência no Boletim de Macau de 6 de Dezembro de 1999. Em ambas as línguas, o sumário cita o decreto anterior pelo número impresso vinte anos antes, 55/78."]
     ],
     "limit": ["1999年查到的55/78出現在目錄摘要。該次刊登的命令本身編號為56/91。", "Em 1999, a referência a 55/78 consta do sumário. O decreto publicado nessa ocasião tem o número 56/91."],
     "sources": [
@@ -212,7 +212,7 @@
       ["第168/91/M號訓令的連結打開第3896頁。左上角的獨一條提到「刊印在本訓令附件內的圖案」。翻到1991年9月16日整期《公報》第3895頁右欄，葡文正文下方就是圖案和部門的中葡名稱。", "A ligação da Portaria n.º 168/91/M abre na página 3896. No alto, à esquerda, o artigo único remete para o desenho em anexo. Na edição de 16 de Setembro de 1991, o desenho e o nome do serviço nas duas línguas estão na coluna direita da página 3895, sob o texto português."],
       ["1994年的司法援助法令則連到另兩份文書。第41/94/M號法令的單篇連結打開第813頁，印着第165及166號訓令。整期《公報》裏，法令葡文從第803頁開始，中文從第808頁開始。", "No caso do Decreto-Lei n.º 41/94/M, sobre apoio judiciário, a ligação individual abre na página 813, com as Portarias n.os 165/94/M e 166/94/M. Na edição completa, o decreto-lei começa na página 803 em português e na página 808 em chinês."]
     ],
-    "limit": ["第3895頁顯示的是1991年刊出的徽號。《公報》網頁另有註記，指圖案在1999年經修訂。", "A página 3895 mostra o logótipo publicado em 1991. Uma nota na página electrónica da portaria assinala a alteração do desenho em 1999."],
+    "limit": ["第3895頁可核對1991年刊出的徽號。這次沒有比對《公報》網頁註明的後續修訂。", "A página 3895 permite conferir o logótipo publicado em 1991. A comparação não abrange a alteração posterior assinalada na página electrónica da portaria."],
     "sources": [
       {"label": ["第168/91/M號訓令單篇連結，第3896頁", "Ligação individual da Portaria n.º 168/91/M, p. 3896"], "url": "https://images.bo.dsaj.gov.mo/bo/i/91/37/pt-170-91.pdf#page=1"},
       {"label": ["1991年第37期第3895頁，訓令標題及徽號", "Boletim n.º 37 de 1991, título e logótipo, p. 3895"], "url": "https://images.bo.dsaj.gov.mo/bo/i/91/37/bo-i-37-91.pdf#page=9", "doc": "10643"},
