@@ -671,7 +671,52 @@ function publicationIndex(record) {
   });
   return `<details class="panel publication-index"><summary>${t("同一原刊內的文書", "Textos na mesma publicação")} · ${lines.length}</summary><ul>${lines.join("")}</ul></details>`;
 }
+const teaching = [
+  ["2854", "1977-06-25", 192, 782, 8],
+  ["3455", "1978-12-30", 6, 1640, 2],
+  ["3688", "1979-09-08", 4, 1241, 1],
+  ["4499", "1981-09-19", 9, 1359, 1],
+];
+const teachingReviewed = info.lookup_reviews?.some(
+  (r) =>
+    r[0] === "3455" &&
+    r[6] === "amendment" &&
+    r[8] === "2854" &&
+    r[10] === "192",
+);
+function teachingCase(k) {
+  const facts = [
+    t(
+      "原刊第 143 條第 1 款提到特別考試。",
+      "O concurso «ad hoc» consta do n.º 1 do artigo 143.º na publicação inicial.",
+    ),
+    t(
+      "新訂第 136 條第 2 款引用第 143 條，沒有指明款號。",
+      "O novo n.º 2 do artigo 136.º remete para o artigo 143.º sem indicar um número.",
+    ),
+    t(
+      "法令明文廢止載有這項引用的第 136 條第 2 款。",
+      "Revoga-se o n.º 2 do artigo 136.º que continha a remissão.",
+    ),
+    t(
+      "第 143 條改寫，特別考試見第 3 款。",
+      "A nova redacção do artigo 143.º trata do concurso «ad hoc» no n.º 3.",
+    ),
+  ];
+  return `<section class="panel stack teaching">
+  <h2>${t("第 143 條的考試在第幾款？", "Em que número do artigo 143.º se encontra o concurso?")}</h2>
+  <p>${t("對讀《中葡小學教育章程》的四次刊登。公報網頁已載入 1981 年修訂，回查 1978 年的引用時，請先看 1977 年的原刊。", "Compare quatro publicações do Regulamento do Ensino Primário Luso-Chinês. A página do Boletim já incorpora a alteração de 1981. Para ler a remissão de 1978, consulte a impressão de 1977.")}</p>
+  <ol>${teaching
+    .map(
+      ([id, date, pos, printed, page], i) =>
+        `<li${k === id ? ' aria-current="step"' : ""}><a href="#law/${id}?lang=pt&amp;pos=${pos}">${date} · ${e(docTitle(id))}</a><p>${facts[i]} ${anchor(byID.get(id)?.[2]?.[6] + "#page=" + page, t("原刊第 " + printed + " 頁", "Boletim, p. " + printed))}</p></li>`,
+    )
+    .join("")}</ol>
+  <small class="muted">${t("只按刊登日期排列，沒有推定生效日期或個案適用的版本。", "A ordem de publicação não determina a entrada em vigor nem a versão aplicável a um caso.")}</small></section>`;
+}
 function casePanel(k) {
+  if (teachingReviewed && teaching.some(([id]) => k === id))
+    return teachingCase(k);
   if (k === "18364" && byID.get(k)[1]?.[11]?.parent === "18319")
     return `<section class="panel stack comparison">
     <h2>${t("第五份決定在哪裏？", "Onde começa o quinto texto?")}</h2>
@@ -770,6 +815,9 @@ function statusLabel(row) {
   return `${e(group)} <small class="muted">(${t("原標記", "Original")} · ${raw})</small>`;
 }
 const checkedPages = new Map([
+  ...(teachingReviewed
+    ? teaching.map(([id, , , p, n]) => [id + "/", [p, n]])
+    : []),
   ["45420/5", [567, 80]],
   ["38946/93", [1073, 5]],
   ["38946/374", [1079, 11]],
@@ -1602,6 +1650,17 @@ function research(params) {
       t(
         "同一行兩個日期。由第 27/2024 號法律附件四第 5 項，追溯至 1994 年的中葡公報。",
         "A linha 5 do anexo IV à Lei n.º 27/2024 contém duas datas. Compare as duas colunas com o Boletim de 1994.",
+      ),
+    ],
+    [
+      "law/3455",
+      t(
+        "1978 年的引用，可以用 1981 年的條文核對嗎？",
+        "Pode ler-se uma remissão de 1978 com o texto de 1981?",
+      ),
+      t(
+        "四份公報記錄了第 136 條與第 143 條先後的變化。",
+        "Quatro edições do Boletim mostram as alterações aos artigos 136.º e 143.º.",
       ),
     ],
     [

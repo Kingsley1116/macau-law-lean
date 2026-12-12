@@ -342,10 +342,11 @@
 
 [第 3/2001 號法律的中文頁](https://bo.dsaj.gov.mo/bo/i/2001/10/lei03_cn.asp)先列核准法律，再列《澳門特別行政區立法會選舉法》。[前一個第四條](site/index.html#law/19401?lang=cn&pos=15)題為「不得兼任」，[後一個第四條](site/index.html#law/19401?lang=cn&pos=54)題為「無投票資格」。讀到[第六條的提述](site/index.html#law/19401?lang=cn&pos=70)時，後一個標題與上下文吻合。[第八條](site/index.html#law/19401?lang=cn&pos=83)甚至在同一句寫出兩個第四條。只取全頁第一個同號條題會遺失這項區別。
 
-[同號清單](site/index.html#research?kind=ambiguous)保留 34 次查找的所有位置，沒有替讀者選定一個。另有 [16 次在本篇索引查不到的條號](site/index.html#research?kind=absent)。以下逐項說明可以去哪裏覆核。同一處同時列舉三個號碼便計三次，中葡文各自計數。
+[同號清單](site/index.html#research?kind=ambiguous)保留 34 次查找的所有位置，沒有替讀者選定一個。另有 [17 次在本篇索引查不到的條號](site/index.html#research?kind=absent)。以下逐項說明可以去哪裏覆核。同一處同時列舉三個號碼便計三次，中葡文各自計數。
 
 | 出現提述的文本 | 提述的號碼 | 另行覆核的位置 |
 | --- | --- | --- |
+| [第 41/78/M 號法令](site/index.html#law/3455?lang=pt&pos=6) | 143 | 第一條改寫《中葡小學教育章程》第 136 條。考試見[1977 年原刊第 782 頁](https://images.bo.dsaj.gov.mo/bo/i/77/26/dl-22-77.pdf#page=8)第 143 條第 1 款。[網頁上的第 143 條](site/index.html#law/2854?lang=pt&pos=192)已載入後來的修訂。 |
 | [第 66/89/M 號法令](site/index.html#law/9018?lang=cn&pos=14) | 10 | 修訂第 102/88/M 號法令第二十條。中文網頁提示讀取 PDF，可對照[葡文第十條](https://bo.dsaj.gov.mo/bo/i/88/52/declei102.asp)的甄選標題。 |
 | [第 2/90 號法律](https://bo.dsaj.gov.mo/bo/i/90/08/leiar02.asp) | 75、78、80 | 第二條改寫第 47/86 號法律第七十三及七十四條。原刊[第 3290 頁](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=14)印有第七十五至七十八條，[第 3291 頁](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=15)印有第八十條。只記範圍的兩個端點及另列的號碼。 |
 | [第 21/90/M 號法令](site/index.html#law/9550?lang=cn&pos=14) | 34 | [第 56/85/M 號法令](https://bo.dsaj.gov.mo/bo/i/85/26/declei56_cn.asp)把第三十至三十四條合列在一則廢止註記，不能據此讀回當時條文。 |
@@ -357,6 +358,23 @@
 | [第 73/2005 號批示](site/index.html#law/24098) | 2、3、7、12 | 回到[第 55/2004 號批示](site/index.html#law/22423)，見第十三節。 |
 
 [首次查找](results/addresses.tsv.gz)由 Lean 重算。[覆核表](results/lookup-review.tsv)另列候選文書、語文、文字區塊或 PDF 頁碼。只有兩邊的原件雜湊相符才會沿用[人工標註](data/scope-checks.tsv)。這一步沒有將廢止註記、另一語文或整期掃描算作本篇條文，也不判斷引用是否恰當或當時適用哪個版本。
+
+<a id="teaching"></a>
+
+### 找到了第 143 條，還要問是哪一年的版本
+
+[第 41/78/M 號法令](site/index.html#law/3455)只有三條。第一條寫入《中葡小學教育章程》的第 136 條第 2 款，提到按「本章程第 143 條」進行的考試。原句只列條號，沒有指定款號。
+
+| 刊登日期 | 原刊 | 可核對的文字 |
+| --- | --- | --- |
+| 1977-06-25 | [第 22/77/M 號法令，第 782 頁](https://images.bo.dsaj.gov.mo/bo/i/77/26/dl-22-77.pdf#page=8) | 章程第 143 條只有兩款。第 1 款出現 `concurso «ad hoc»`，第 2 款說明期限。 |
+| 1978-12-30 | [第 41/78/M 號法令，第 1640 頁](https://images.bo.dsaj.gov.mo/bo/i/78/52/dl-41-78.pdf#page=2) | 新訂第 136 條第 2 款提述第 143 條及這項考試。 |
+| 1979-09-08 | [第 25/79/M 號法令，第 1241 頁](https://images.bo.dsaj.gov.mo/bo/i/79/36/dl-25-79.pdf#page=1) | 第一條明示廢止第 136 條第 2 款，同時列出前兩份法令。 |
+| 1981-09-19 | [第 34/81/M 號法令，第 1359 頁](https://images.bo.dsaj.gov.mo/bo/i/81/38/dl-34-81.pdf#page=1) | 第 143 條改寫為六款。考試見第 3 款。 |
+
+[章程的網頁](https://bo.dsaj.gov.mo/bo/i/77/26/declei22.asp)保留第 136 條第 2 款的廢止註記，並已載入第 143 條的新版本。[1978 年的舊引用](site/index.html#law/3455?lang=pt&pos=6)和[1981 年的第 3 款](site/index.html#law/4499?lang=pt&pos=9)都找到相近字眼，卻屬不同時間的文字。
+
+[Lean 模型](MacauLaw/VersionedReference.lean)只按刊登次序套用上述四項文字變化。假設原條文、加入引用、刪除引用及改寫目標的時間都已知，而同一詞組所在的款號有變。新款號和舊引用能夠在同一階段出現，當且僅當首次刊登、加入引用及改寫目標都早於刪除引用。四份原刊的次序不符合這個條件。這項檢查沒有推定各法令的生效日期，也沒有處理過渡規定。
 
 <a id="confirmation"></a>
 
@@ -457,7 +475,9 @@ O [registo de 15 de Maio de 1990](site/index.html#law/28713) indica 13-A/90, mas
 
 No [n.º 9 (3) (a) do Regulamento de Navegação Aérea de Macau](site/index.html#law/17332?passage=reference), o texto chinês impresso na [página 3035](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=78) coordena o [n.º 11 do regulamento](site/index.html#law/17332?article=11) e o apêndice 4. A [página 2963](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=6) indica o [n.º 11 dentro do apêndice 4](site/index.html#law/17332?passage=appendix). Ambos os locais existem. Um trata da concessão de licenças e o outro da revalidação. [A prova em Lean](MacauLaw/Paired.lean) mostra por que razão a sequência 11, 4 não permite reconstruir a relação entre os números. É um exemplo histórico, assinalado como revogado. O índice distingue 89 números do corpo do regulamento e 16 apêndices. A leitura de «7.3» na página chinesa como n.º 73 limita-se ao trecho conferido nas páginas 3048 e 2977.
 
-Na página da [Lei n.º 3/2001](https://bo.dsaj.gov.mo/bo/i/2001/10/lei03.asp) há dois artigos 4.º, um na lei de aprovação e outro na lei eleitoral. A primeira pesquisa conserva todos os destinos em [34 ocorrências com números repetidos](site/index.html#research?kind=ambiguous). Para as [16 ocorrências sem correspondência](site/index.html#research?kind=absent), o [quadro de revisão](results/lookup-review.tsv) indica onde prosseguir a leitura. Entre os exemplos estão o diploma alterado, um anexo, uma nota de revogação e a outra língua. Na [Lei n.º 2/90](https://bo.dsaj.gov.mo/bo/i/90/08/leiar02.asp), a redacção do artigo 74.º da Lei n.º 47/86 remete para os artigos 75.º a 78.º e 80.º. Conferiram-se os extremos e o n.º 80 nas páginas [3290](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=14) e [3291](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=15) do Boletim. A revisão fica condicionada à identidade dos ficheiros de origem e de destino. Não altera o resultado inicial nem decide sobre a vigência.
+Na página da [Lei n.º 3/2001](https://bo.dsaj.gov.mo/bo/i/2001/10/lei03.asp) há dois artigos 4.º, um na lei de aprovação e outro na lei eleitoral. A primeira pesquisa conserva todos os destinos em [34 ocorrências com números repetidos](site/index.html#research?kind=ambiguous). Para as [17 ocorrências sem correspondência](site/index.html#research?kind=absent), o [quadro de revisão](results/lookup-review.tsv) indica onde prosseguir a leitura. Entre os exemplos estão o diploma alterado, um anexo, uma nota de revogação e a outra língua. Na [Lei n.º 2/90](https://bo.dsaj.gov.mo/bo/i/90/08/leiar02.asp), a redacção do artigo 74.º da Lei n.º 47/86 remete para os artigos 75.º a 78.º e 80.º. Conferiram-se os extremos e o n.º 80 nas páginas [3290](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=14) e [3291](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=15) do Boletim. A revisão fica condicionada à identidade dos ficheiros de origem e de destino. Não altera o resultado inicial nem decide sobre a vigência.
+
+Há ainda um problema de versão. O [Decreto-Lei n.º 41/78/M](https://images.bo.dsaj.gov.mo/bo/i/78/52/dl-41-78.pdf#page=2) inseriu no n.º 2 do artigo 136.º do Regulamento do Ensino Primário Luso-Chinês uma remissão para o artigo 143.º. Na [publicação de 1977](https://images.bo.dsaj.gov.mo/bo/i/77/26/dl-22-77.pdf#page=8), o concurso «ad hoc» figura no n.º 1. O [Decreto-Lei n.º 25/79/M](https://images.bo.dsaj.gov.mo/bo/i/79/36/dl-25-79.pdf#page=1) revogou o número que continha a remissão. Só depois, na [redacção de 1981](https://images.bo.dsaj.gov.mo/bo/i/81/38/dl-34-81.pdf#page=1), o concurso aparece no n.º 3. O [modelo em Lean](MacauLaw/VersionedReference.lean) mostra que, aplicando as quatro alterações pela ordem das publicações, a remissão e o novo n.º 3 nunca coexistem. Esta reconstituição textual não fixa datas de entrada em vigor.
 
 Na [linha 5 do anexo IV à Lei n.º 27/2024](site/index.html#law/45420?item=5), a data do Decreto-Lei n.º 1/94/M é 3 de Janeiro em chinês e 1 de Janeiro em português. A diferença consta da [página 567 de 2025](https://images.bo.dsaj.gov.mo/bo/i/2025/01/lei-27-2024.pdf#page=80). Ambas as colunas da [publicação de 1994](https://images.bo.dsaj.gov.mo/bo/i/94/01/dl-1-94.pdf#page=1) indicam 3 de Janeiro. Foram confrontadas 831 entradas de quatro anexos relativos à confirmação da revogação tácita ou caducidade de diplomas inteiros. Em 829 entradas, o tipo, o número completo e a data coincidem nas duas línguas do anexo e do catálogo. O outro caso é o [n.º 93 do anexo I à Lei n.º 11/2017](site/index.html#law/38946?item=93). O sufixo `/M` figura na lista geral chinesa mas não no título [publicado em 1976](https://images.bo.dsaj.gov.mo/bo/i/76/10/dl-1-76.pdf#page=1).
 

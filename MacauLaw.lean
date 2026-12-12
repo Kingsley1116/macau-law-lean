@@ -10,3 +10,4 @@ import MacauLaw.Continuity
 import MacauLaw.MinimumWage
 import MacauLaw.Instalments
 import MacauLaw.Confirmations
+import MacauLaw.VersionedReference

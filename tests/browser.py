@@ -332,6 +332,18 @@ with sync_playwright() as api:
             ).first.click()
             p.locator("#doc-cn .highlight").filter(has_text="第四條").wait_for()
             assert p.locator("#doc-cn .highlight").count() == 1
+        p.goto(url + "#law/3455?lang=pt&pos=6")
+        p.locator("#doc-pt .highlight").filter(has_text="143.º").wait_for()
+        assert p.locator(".teaching li").count() == 4
+        p.locator('.teaching a[href^="#law/2854?"]').click()
+        p.locator("#doc-pt .highlight").filter(has_text="duas vias").wait_for()
+        assert p.locator('.teaching [aria-current] a[href$="#page=8"]').count() == 1
+        p.wait_for_selector('.localPdf[href$="#page=8"]')
+        p.locator(".teaching").scroll_into_view_if_needed()
+        shot("teaching")
+        p.locator('.teaching a[href^="#law/4499?"]').click()
+        p.locator("#doc-pt .highlight").filter(has_text="ad hoc").wait_for()
+        assert p.locator('.teaching [aria-current] a[href$="#page=1"]').count() == 1
         p.goto(url + "#law/24098")
         p.wait_for_selector(".scope-links")
         p.locator(".findings").scroll_into_view_if_needed()

@@ -421,6 +421,49 @@ def reviewed_scopes():
     )
 
 
+def teaching_publications():
+    """Inputs to the publication-order example in VersionedReference.lean."""
+    from pdf_sources import original
+
+    checks = {
+        "2854": (
+            "1977/06/25",
+            "c5c22ea3739396ed1757179d2dd22aa237d731ab5311df6c1c30513b00b5ba11",
+        ),
+        "3455": (
+            "1978/12/30",
+            "3044fe5c911a48a74f413470390e982ef5656f3fd563652c4b3c90ff9249b0d9",
+        ),
+        "3688": (
+            "1979/09/08",
+            "4f43e8a31f0daca24b92af64ab19f987106dfaabfe4adf002f07fe9fe0911d68",
+        ),
+        "4499": (
+            "1981/09/19",
+            "e21653eb87259d21259afba057bd936e33a6f3398df7790f5372e7a1bb38a00c",
+        ),
+    }
+    texts = {}
+    for r in rows("data/editions.tsv.gz"):
+        k = r["id"]
+        if k not in checks or r["lang"] != "pt":
+            continue
+        day, seal = checks[k]
+        assert day in r["issue"] and digest(file(original(r))) == seal
+        texts[k] = document(r["source"], "pt", [])[0]
+    current = texts["2854"]
+    assert current[191].startswith("Art. 143.º") and "duas vias" in current[191]
+    assert "34/81/M" in current[199] and "25/79/M" in current[173]
+    assert "artigo 143.º do presente regulamento" in texts["3455"][5]
+    repeal = texts["3688"][3]
+    assert all(
+        f in repeal
+        for f in ("É revogado o n.º 2 do artigo 136.º", "22/77/M", "41/78/M")
+    )
+    new = texts["4499"][8]
+    assert new.startswith("3.") and '"ad hoc"' in new and new in current[195]
+
+
 def amendment_scope():
     """An amending publication can refer to articles in another document."""
     from addresses import article_index
@@ -1185,6 +1228,7 @@ if __name__ == "__main__":
     navigation_and_definitions()
     rectification_check()
     amendment_scope()
+    teaching_publications()
     reviewed_scopes()
     confirmation_check()
     printed_periods()
