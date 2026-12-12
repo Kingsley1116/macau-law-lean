@@ -5,11 +5,21 @@ from collections import Counter, defaultdict
 
 from parse import INLINE_PT, annex_start, fold, number, numerals, quotations, zhdigits
 
-CN_REF = re.compile(
-    rf"第({numerals})(?:[-－]([A-Za-z]+))?條(?:之([{zhdigits}]+)|[-－]([A-Za-z]+))?"
+# Keep explicit article numbers together so a shared scope binds all of them.
+# In a printed range only the endpoints are mentioned. Never invent inner terms.
+CN_ITEM = rf"({numerals})(?:[-－]([A-Za-z]+))?條(?:之([{zhdigits}]+)|[-－]([A-Za-z]+))?"
+CN_REF = re.compile(CN_ITEM)
+CN_PART = rf"(?:第{numerals}[款項](?:[及、至或]第{numerals}[款項])*)?"
+CN_SEQUENCE = re.compile(
+    rf"第{CN_ITEM}(?:{CN_PART}(?:[和及、至或與]|，?以及)第?{CN_ITEM})*"
 )
-PT_GROUP = re.compile(r"(\d+)\.?[º°o]", re.I)
-PT_REF = re.compile(r"\bartigo\s+(\d+)(?:[-–]([a-z]+))?\.?[º°o](?:[-–]([a-z]+))?", re.I)
+PT_ITEM = r"(\d+)(?:[-–]([a-z]+))?\.?[º°o](?:[-–]([a-z]+))?"
+PT_GROUP = re.compile(PT_ITEM, re.I)
+PT_PART = r"(?:(?:n?os?\s+)?n\.(?:os?|ºs?)\s+\d+(?:\s+(?:a|e)\s+\d+)*\s+do\s+)?"
+PT_SEQUENCE = re.compile(
+    rf"\bartigos?\s+{PT_ITEM}(?:(?:,\s*|\s+(?:e|ou|a)\s+){PT_PART}(?:os?\s+)?(?:artigos?\s+)?{PT_ITEM})*",
+    re.I,
+)
 TARGET = re.compile(r"#a(\d+)$", re.I)
 TERM = re.compile(
     r"^[（(]?[^“「«]{0,12}[“「«]([^”」»]{2,60})[”」»]\s*(?:[，,：:]|是指|指|significa\b|designa\b)"
@@ -42,13 +52,20 @@ UNITS = {
 }
 
 
+def decimal_token(s):
+    integer, _, fraction = s.replace(",", ".").partition(".")
+    tail = fraction.rstrip("0")
+    return (integer.lstrip("0") or "0") + (("." + tail) if tail else "")
+
+
 def rates(t):
     for m in RATE.finditer(t):
-        yield m[1].replace(",", ".").removesuffix(".0")
+        yield decimal_token(m[1])
     for m in CN_RATE.finditer(t):
         whole, _, frac = m[1].partition("點")
-        yield str(number(whole)) + (
-            "." + "".join(str(number(x)) for x in frac) if frac else ""
+        yield decimal_token(
+            str(number(whole))
+            + ("." + "".join(str(number(x)) for x in frac) if frac else "")
         )
 
 
@@ -111,29 +128,22 @@ def terms(blocks):
 
 
 def refs(s, lang):
-    if lang == "pt":
-        for group in re.finditer(
-            r"\bartigos\s+\d+\.?[º°o](?:(?:,\s*|\s+(?:e|ou|a)\s+)\d+\.?[º°o])*", s, re.I
-        ):
-            for sub in PT_GROUP.finditer(s, group.start(), group.end()):
-                yield sub, sub[1]
-    elif lang == "cn":
-        for group in re.finditer(rf"第{numerals}條(?:和|及|、)({numerals})條", s):
-            yield group, str(number(group[1]))
-    for m in (CN_REF if lang == "cn" else PT_REF).finditer(s):
-        if lang == "cn":
-            letter = m[2] or m[4]
-            target = str(number(m[1])) + (
-                "-" + str(number(m[3]))
-                if m[3]
-                else "-" + letter.upper()
-                if letter
-                else ""
-            )
-        else:
-            letter = m[2] or m[3]
-            target = m[1] + ("-" + letter.upper() if letter else "")
-        yield m, target
+    sequence, token = (CN_SEQUENCE, CN_REF) if lang == "cn" else (PT_SEQUENCE, PT_GROUP)
+    for group in sequence.finditer(s):
+        for m in token.finditer(s, group.start(), group.end()):
+            if lang == "cn":
+                letter = m[2] or m[4]
+                target = str(number(m[1])) + (
+                    "-" + str(number(m[3]))
+                    if m[3]
+                    else "-" + letter.upper()
+                    if letter
+                    else ""
+                )
+            else:
+                letter = m[2] or m[3]
+                target = m[1] + ("-" + letter.upper() if letter else "")
+            yield group, target
 
 
 def metrics(blocks, lang, nodes, links, basic=False, edges=None):
@@ -176,7 +186,7 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
                     else "external"
                 )
             elif lang == "cn" and re.search(
-                r"本(?:法律|法令|行政法規|規章|法典)$", t[: m.start()]
+                r"(?<!基)本(?:法[律令典]?|行政法規|規章)$", t[: m.start()]
             ):
                 scope = "self"
             elif lang == "pt" and re.match(

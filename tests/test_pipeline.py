@@ -199,6 +199,60 @@ class Data(unittest.TestCase):
         b["rate"] = ["16"]
         self.assertEqual(list(compare(a, b)), [("rate", ["15"], ["16"])])
 
+    def test_scope_shared_by_an_article_list(self):
+        for cn, pt, wanted in [
+            ("本法第十六條第三款", "n.º 3 do artigo 16.º da presente lei", ["16"]),
+            (
+                "本法律第一條第二款、第三條第一款及第二款，以及第四條第一款",
+                "n.º 2 do artigo 1.º, nos n.os 1 e 2 do artigo 3.º e no n.º 1 do artigo 4.º da presente lei",
+                ["1", "3", "4"],
+            ),
+            (
+                "本法律第十四條及第十六條",
+                "artigos 14.º e 16.º da presente lei",
+                ["14", "16"],
+            ),
+            (
+                "本法律第四條、第六條至第九條",
+                "artigos 4.º, 6.º a 9.º da presente lei",
+                ["4", "6", "9"],
+            ),
+            (
+                "本行政法規第七條至第十條及第十二條至第十五條",
+                "artigos 7.º a 10.º e 12.º a 15.º do presente regulamento administrativo",
+                ["7", "10", "12", "15"],
+            ),
+            (
+                "本法律第七條第一款至第六款、第八條及第十條",
+                "n.os 1 a 6 do artigo 7.º, os artigos 8.º e 10.º da presente lei",
+                ["7", "8", "10"],
+            ),
+            (
+                "本法律第二-A條及第三條-B",
+                "artigos 2-A.º e 3.º-B da presente lei",
+                ["2-A", "3-B"],
+            ),
+        ]:
+            for lang, text in [("cn", cn), ("pt", pt)]:
+                results = metrics([text], lang, [], [])[0]
+                self.assertEqual(results["self"], wanted, text)
+        for lang, text in [
+            ("cn", "本法律第二條及第3/2000號法律第一條。"),
+            ("pt", "artigo 2.º da presente lei e artigo 1.º da Lei n.º 3/2000."),
+        ]:
+            self.assertEqual(metrics([text], lang, [], [])[0]["self"], ["2"])
+
+        self.assertEqual(metrics(["基本法第八條"], "cn", [], [])[0].get("self", []), [])
+
+    def test_decimal_normalisation(self):
+        from analysis import rates
+
+        self.assertEqual(
+            list(rates("百分之零點一零、百分之十、百分之零點零五")),
+            ["0.1", "10", "0.05"],
+        )
+        self.assertEqual(list(rates("0,10% 10.00% 0.050%")), ["0.1", "10", "0.05"])
+
     def test_definitions(self):
         self.assertEqual(
             terms(["“甲項”：包括乙項", "“乙項”：不含甲項"]), [("乙項", "甲項", 2, 1)]
