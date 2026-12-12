@@ -31,6 +31,7 @@ def safe(url):
 local=threading.local()
 lock=threading.Lock()
 last=0
+INTERVAL=.23
 def fetch(url):
     global last
     url=urldefrag(url).url
@@ -40,7 +41,7 @@ def fetch(url):
     if not hasattr(local,'http'): local.http=requests.Session()
     for attempt in range(3):
         with lock:
-            time.sleep(max(0,last+.23-time.monotonic()))
+            time.sleep(max(0,last+INTERVAL-time.monotonic()))
             last=time.monotonic()
         try:
             r=local.http.get(url,timeout=35)
