@@ -1,6 +1,8 @@
 # 澳門法例形式化研究 · Macau Law in Lean
 
-[Português](README.pt.md) · [研究報告](REPORT.md) · [離線閱讀器](site/index.html) · [核查紀錄](results/release.json) · [重現方法](docs/REPRODUCE.md)
+[Português](README.pt.md) · [公眾網頁版](web/README.md) · [研究報告](REPORT.md) · [離線閱讀器](site/index.html) · [核查紀錄](results/release.json) · [重現方法](docs/REPRODUCE.md)
+
+[公眾網頁版](web/README.md)以繁體中文和葡文介紹 31 個研究發現。讀者可以逐筆核對分期款項、試算時薪和提名比例，再跳到《基本法》或公報文書對讀。網頁可在本機預覽，也可部署到 Cloudflare Workers。
 
 **第二條只有一段，第四條為甚麼引用它的第二款？**
 

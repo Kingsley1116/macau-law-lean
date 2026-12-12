@@ -1,6 +1,8 @@
 # Direito de Macau em Lean
 
-[繁體中文](README.md) · [Estudos](REPORT.md) · [Leitor local](site/index.html) · [Resultados](results/release.json)
+[繁體中文](README.md) · [Portal público](web/README.md#português) · [Estudos](REPORT.md) · [Leitor local](site/index.html) · [Resultados](results/release.json)
+
+O [portal público](web/README.md#português) apresenta 31 estudos em chinês tradicional e português. Permite conferir as parcelas, experimentar os cálculos da remuneração e das propostas de candidatura e comparar os textos da Lei Básica e do Boletim Oficial. Pode ser consultado localmente ou publicado em Cloudflare Workers.
 
 **O artigo 2.º tem um n.º 2?** No [acordo aéreo com o Camboja](site/index.html#law/20250), a remissão no n.º 4 do artigo 4.º conduz ao artigo 2.º em chinês e ao artigo 3.º em português e inglês. Só o segundo destino tem um n.º 2. Veja [as duas remissões e a cláusula de interpretação](REPORT.md#air).
 
