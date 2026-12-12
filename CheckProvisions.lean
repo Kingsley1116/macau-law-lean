@@ -26,7 +26,40 @@ def checkTree (tokens : List String) : IO Nat := do
     line := n
   return levels.size
 
-def main : IO Unit := do
+def values (s : String) := if s == "-" then [] else s.splitOn ","
+
+/-- Independently compute both set differences for every comparison row. -/
+def checkPairs : IO Unit := do
+  let stdin ← IO.getStdin
+  repeat
+    let line ← stdin.getLine
+    if line.isEmpty then break
+    let [id, kind, cn, pt] := line.trimAsciiEnd.toString.splitOn "\t"
+      | failure "bad comparison row"
+    let (a,b) := differences (values cn) (values pt)
+    if !a.isEmpty || !b.isEmpty then
+      IO.println s!"{id}\t{kind}\t{String.intercalate "," a}\t{String.intercalate "," b}"
+
+/-- Reconstruct the mutual pairs of definition positions for each document. -/
+def checkDefinitions : IO Unit := do
+  let stdin ← IO.getStdin
+  repeat
+    let line ← stdin.getLine
+    if line.isEmpty then break
+    let id :: lang :: tokens := line.trimAsciiEnd.toString.splitOn "\t"
+      | failure "bad definition row"
+    let mut graph : Graph := []
+    for edge in tokens do
+      let [a,b] := edge.splitOn ":" | failure "bad edge"
+      if a.toNat?.isNone || b.toNat?.isNone || a == b then failure "bad vertex"
+      graph := (a,b) :: graph
+    for (a,b) in mutualEdges graph do
+      if a < b then IO.println s!"{id}\t{lang}\t{a}\t{b}"
+
+def main (args : List String) : IO Unit := do
+  if args == ["--pairs"] then return ← checkPairs
+  if args == ["--definitions"] then return ← checkDefinitions
+  if !args.isEmpty then failure "unknown check"
   let stdin ← IO.getStdin
   let mut ids : Std.HashSet String := {}
   let mut structureCount := 0

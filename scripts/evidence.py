@@ -30,6 +30,75 @@ def rows(name, headers=True):
         yield from (csv.DictReader if headers else csv.reader)(f, delimiter="\t")
 
 
+def derived_tables(stats, index, use_lean):
+    """Recompute differences and reciprocal definition edges from saved inputs."""
+
+    def replay(source, arg):
+        data = gzip.decompress((RESULTS / source).read_bytes())
+        proc = subprocess.run(
+            [".lake/build/bin/mocheck", arg],
+            input=data,
+            stdout=subprocess.PIPE,
+            check=True,
+        )
+        return [tuple(s.split("\t")) for s in proc.stdout.decode().splitlines()]
+
+    source = "comparisons.tsv.gz"
+    pairs = []
+    seen = set()
+    full = one = 0
+    for key, kind, cn, pt in rows(RESULTS / source, False):
+        assert (
+            key in index and (key, kind) not in seen and index[key][1] and index[key][2]
+        )
+        seen.add((key, kind))
+        assert kind in ("self", "basic", "diploma", "time", "rate", "money", "date")
+        if "-" in (cn, pt):
+            assert cn != pt
+            one += 1
+            continue
+        full += 1
+        a, b = set(cn.split(",")), set(pt.split(","))
+        assert cn == ",".join(sorted(a)) and pt == ",".join(sorted(b))
+        if a != b:
+            pairs.append((key, kind, ",".join(sorted(a - b)), ",".join(sorted(b - a))))
+    assert full == stats.get("comparisons", 0)
+    assert one == stats.get("only_one_side", 0)
+    expected = [tuple(x.values()) for x in rows(RESULTS / "paired.tsv.gz")]
+    assert pairs == expected
+    if use_lean:
+        assert replay(source, "--pairs") == expected
+
+    source = "definitions.tsv.gz"
+    cycles = []
+    edge_count = 0
+    for key, lang, *edges in rows(RESULTS / source, False):
+        assert key in index and lang in ("cn", "pt")
+        edges = [tuple(e.split(":")) for e in edges]
+        graph = set(edges)
+        assert len(graph) == len(edges)
+        edge_count += len(graph)
+        for i, j in graph:
+            assert int(i) > 0 and int(j) > 0 and i != j
+            if i < j and (j, i) in graph:
+                cycles.append((key, lang, i, j))
+    observed = []
+    for r in rows(RESULTS / "review.tsv.gz"):
+        if r["kind"] == "cycle":
+            a, b = sorted((r["block"], r["observation"].rsplit("@", 1)[1]))
+            observed.append((r["id"], r["lang"], a, b))
+    assert edge_count == stats.get("definition_edges", 0)
+    assert sorted(cycles) == sorted(observed)
+    if use_lean:
+        assert sorted(replay(source, "--definitions")) == sorted(observed)
+    print(
+        "Checked comparable sets, single-sided sets, reciprocal pairs:",
+        full,
+        one,
+        len(observed),
+    )
+
+
 def check(use_lean=True, update=False, local=False):
     release = json.loads((RESULTS / "release.json").read_text())
     stats = release["stats"]
@@ -205,6 +274,7 @@ def check(use_lean=True, update=False, local=False):
             p.stdin.close()
             actual = list(map(int, p.stdout.read().split()))
             assert p.wait() == 0 and actual == tree_counts
+    derived_tables(stats, index, use_lean)
     indicators = Counter(r["kind"] for r in rows(RESULTS / "review.tsv.gz"))
     indicators.update("paired_" + r["kind"] for r in rows(RESULTS / "paired.tsv.gz"))
     assert indicators == release["indicators"]

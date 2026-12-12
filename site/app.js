@@ -132,6 +132,7 @@ const groupsByState = {
   repealed: ["廢止", "Revogado"],
   ceased: ["失效或不生效", "Cessado"],
   pending: ["待生效", "Pendente"],
+  time_bound: ["具時效性", "Vigência limitada"],
   other: ["其他標記", "Outros"],
   unknown: ["未核實", "Sem verificação"],
 };

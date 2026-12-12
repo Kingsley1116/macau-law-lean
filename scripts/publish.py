@@ -12,7 +12,7 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from urllib.parse import urldefrag
 
-from analysis import compare, metrics
+from analysis import KINDS, compare, definition_edges, metrics
 from basic import BASIC, extract
 from dates import explicit as dates
 from catalogue import LIST, ROOT, entries, page
@@ -244,6 +244,25 @@ def run(partial):
                 "id lang via check issue_problem listed_source listed_sha256 observed",
             )
         )
+        observations = stack.enter_context(writer(RESULTS / "comparisons.tsv.gz", None))
+        graphs = stack.enter_context(writer(RESULTS / "definitions.tsv.gz", None))
+
+        def record_sets(key, kind, cn, pt):
+            if not cn and not pt:
+                return
+            for value in [*cn, *pt]:
+                if not value or value == "-" or any(c in value for c in ',\t\n"'):
+                    raise ValueError(("invalid token", key, kind, value))
+            observations(
+                [
+                    key,
+                    kind,
+                    ",".join(sorted(set(cn))) or "-",
+                    ",".join(sorted(set(pt))) or "-",
+                ]
+            )
+            stats["comparisons" if cn and pt else "only_one_side"] += 1
+
         commencement = stack.enter_context(
             writer(RESULTS / "dates.tsv.gz", "id lang block date scope")
         )
@@ -363,8 +382,12 @@ def run(partial):
                     )
                     stats["nodes"] += len(nodes)
                     stats["articles"] += sum(node[0] == "A" for node in nodes)
+                    edges = definition_edges(blocks)
+                    if edges:
+                        graphs([key, lang, *[f"{i}:{j}" for _, _, i, j in edges]])
+                        stats["definition_edges"] += len(edges)
                     targets, mentions, explicit, issues = metrics(
-                        blocks, lang, nodes, links, key == "BL"
+                        blocks, lang, nodes, links, key == "BL", edges
                     )
                     stats["mentions"] += len(mentions)
                     stats["explicit"] += len(explicit)
@@ -402,6 +425,13 @@ def run(partial):
                             [[i, label] for k, label, p, i in nodes if k == "A"],
                         ]
                 agreed = None
+                if starts and len(row) == 2:
+                    record_sets(
+                        key,
+                        "date",
+                        [starts["cn"]] if "cn" in starts else [],
+                        [starts["pt"]] if "pt" in starts else [],
+                    )
                 if len(starts) == 2:
                     if starts["cn"] == starts["pt"]:
                         agreed = starts["cn"]
@@ -424,6 +454,13 @@ def run(partial):
                         stats["paired_official" if key.isdigit() else "paired_pdf"] += 1
                 if len(detail) == 2:
                     stats["bilingual_text"] += 1
+                    for kind in KINDS:
+                        record_sets(
+                            key,
+                            kind,
+                            detail["cn"].get(kind, []),
+                            detail["pt"].get(kind, []),
+                        )
                     for kind, cn, pt in compare(detail["cn"], detail["pt"]):
                         paired([key, kind, ",".join(cn), ",".join(pt)])
                         flags["paired_" + kind] += 1

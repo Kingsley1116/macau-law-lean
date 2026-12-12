@@ -138,6 +138,7 @@ def fetch(url):
 
 
 def norm(s):
+    s = s.replace("°", "º")
     return re.sub(
         r"[^a-z0-9\u3400-\u9fff]", "", unicodedata.normalize("NFKD", s.lower())
     )

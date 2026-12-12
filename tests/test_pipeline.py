@@ -49,6 +49,8 @@ class Data(unittest.TestCase):
         )
         self.assertEqual(norm("Portaria n.º 2/2022"), norm("PORTARIA N.o 2 / 2022"))
 
+        self.assertEqual(norm("Despacho n.° 399/2009"), norm("Despacho n.º 399/2009"))
+
     def test_headings(self):
         self.assertEqual(number("一百零二"), 102)
         self.assertEqual(number("十五萬"), 150000)
@@ -166,6 +168,17 @@ class Data(unittest.TestCase):
     def test_definitions(self):
         self.assertEqual(
             terms(["“甲項”：包括乙項", "“乙項”：不含甲項"]), [("乙項", "甲項", 2, 1)]
+        )
+
+        self.assertEqual(terms(["«1C» significa 1C4", "«1C4» significa 1C45"]), [])
+        self.assertEqual(
+            terms(
+                [
+                    "O termo «sociedade cotada» significa bolsa de valores reconhecida",
+                    "O termo «bolsa de valores reconhecida» significa sociedades cotadas",
+                ]
+            ),
+            [("bolsa de valores reconhecida", "sociedade cotada", 2, 1)],
         )
 
     def test_dates_and_status(self):

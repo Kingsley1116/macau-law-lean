@@ -8,14 +8,17 @@ import json
 import sys
 import time
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit
+from functools import lru_cache
+from urllib.parse import urljoin, urlsplit, urldefrag
 
 import requests
 import harvest
 from catalogue import ROOT
-from harvest import LIST, clean, fetch, safe
+from harvest import LIST, clean, fetch, safe, links, norm, file
+from parse import source
+from lxml import html
 from legacy import linked_pdf, short_title
-from targets import check_row, inspect
+from targets import check_row, inspect, index
 
 
 def redirect(session, lang, key):
@@ -35,6 +38,85 @@ def redirect(session, lang, key):
     return ""
 
 
+def counterparts(paths):
+    available = {}
+    for p in paths:
+        if not p.name[2:].isdigit():
+            continue
+        for r in json.loads(p.read_text()):
+            if (
+                r["id"].isdigit()
+                and r["state"] == "stored"
+                and not r["source"].lower().endswith(".pdf")
+            ):
+                available[r["id"], r["lang"]] = r["source"]
+    return available
+
+
+@lru_cache(maxsize=16)
+def other_language(base, lang):
+    """Only follow the explicit language link on the paired official page."""
+    content, _ = source(base, lang)
+    names = {"cn": {"portugues", "葡文版本"}, "pt": {"中文", "中文版", "versaochinesa"}}
+    urls = set()
+    for link in html.fromstring(content).xpath("//a[@href]"):
+        if norm(link.text_content()) not in names[lang]:
+            continue
+        target = clean(urljoin(base, link.get("href").strip()))
+        if (
+            safe(target)
+            and urldefrag(target).url != base
+            and urlsplit(target).path.endswith(".asp")
+        ):
+            urls.add(urldefrag(target).url)
+    return next(iter(urls)) if len(urls) == 1 else ""
+
+
+@lru_cache(maxsize=16)
+def issue_links(base, lang):
+    return links(base, lang) if base and file(base).exists() else {}
+
+
+def linked_title(r, available):
+    """Recheck normalised issue titles, then try the paired language button."""
+    title, lang = r["title"], r["lang"]
+    if not r.get("listed_source"):
+        choices = issue_links(r["url"], lang).get(norm(title), set())
+        if len(choices) == 1:
+            url = next(iter(choices))
+            if fetch(url):
+                decision, dest, _ = inspect(url, lang, title)
+                if decision == "matched":
+                    r.update(state="stored", source=dest, via="issue")
+                    return True
+    # A generic label (e.g. Rectificação) is insufficient to disambiguate a file.
+    if not any(c.isdigit() for c in title):
+        return False
+    other = "pt" if lang == "cn" else "cn"
+    paired = available.get((r["id"], other))
+    if not paired:
+        return False
+    base = other_language(urldefrag(paired).url, other)
+    if not base or not fetch(base):
+        return False
+    anchors, positions, labels = index(base, lang)
+    hits = [h for h in labels if h[3] == norm(title)]
+    if len(hits) != 1:
+        return False
+    marker = next((a for i, a in reversed(positions) if i < hits[0][1]), None)
+    url = base
+    if marker:
+        if len(anchors[marker]) != 1:
+            return False
+        url += "#" + marker
+    elif len([h for h in labels if any(c.isdigit() for c in h[3])]) > 1:
+        return False
+    if inspect(url, lang, title)[0] != "matched":
+        return False
+    r.update(state="stored", source=url, via="language-link")
+    return True
+
+
 def pdf_only(r):
     url = linked_pdf(r)
     if url and fetch(url):
@@ -48,9 +130,12 @@ def repair(watch=False):
     todo = Path(".cache/resolved")
     session = requests.Session()
     done = set()
+    available = {}
     last = time.monotonic()
     while True:
-        for p in sorted(todo.glob("*")):
+        pages = {p for p in todo.glob("*") if p.name[2:].isdigit()}
+        available.update(counterparts(pages - done))
+        for p in sorted(pages - done, key=lambda p: (int(p.name[2:]), p.name[:2])):
             if not p.name[2:].isdigit() or p in done:
                 continue
             rows = json.loads(p.read_text())
@@ -75,6 +160,9 @@ def repair(watch=False):
                     continue
                 if not r["id"].isdigit():
                     changed |= pdf_only(r)
+                    continue
+                if linked_title(r, available):
+                    changed = True
                     continue
                 for attempt in range(3):
                     time.sleep(max(0, last + 10.2 - time.monotonic()))

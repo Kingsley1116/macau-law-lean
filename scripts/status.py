@@ -144,6 +144,8 @@ def classify(label):
         return "in_force_label"
     if label.startswith(("尚未", "未生效")):
         return "pending"
+    if label == "具時效性":
+        return "time_bound"
     return "other" if label else "unknown"
 
 

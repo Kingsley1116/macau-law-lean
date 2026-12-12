@@ -12,7 +12,7 @@ PT_GROUP = re.compile(r"(\d+)\.?[º°o]", re.I)
 PT_REF = re.compile(r"\bartigo\s+(\d+)(?:[-–]([a-z]+))?\.?[º°o](?:[-–]([a-z]+))?", re.I)
 TARGET = re.compile(r"#a(\d+)$", re.I)
 TERM = re.compile(
-    r"^[（(]?[^“「«]{0,12}[“「«]([^”」»]{2,60})[”」»]\s*(?:[，,：:]|是指|指)"
+    r"^[（(]?[^“「«]{0,12}[“「«]([^”」»]{2,60})[”」»]\s*(?:[，,：:]|是指|指|significa\b|designa\b)"
 )
 CN_TIME = re.compile(
     rf"({numerals})(?:個)?(工作日|小時|日|天|月|年)(?:以?內|前|後|屆滿|為限)"
@@ -64,23 +64,50 @@ def cash(t, lang):
                 yield re.sub(r"\D", "", m[1])
 
 
-def terms(blocks):
+def contains_term(label, body):
+    if re.search(r"[\u3400-\u9fff]", label):
+        return label in body
+    # Avoid treating a code such as 1C as a mention inside the longer code 1C4.
+    # A simple final -s is allowed in Portuguese words, without stemming.
+    words = [
+        re.escape(w)
+        + (r"s?" if w.isalpha() and len(w) > 3 and not w.endswith("s") else "")
+        for w in label.split()
+    ]
+    return bool(words) and bool(
+        re.search(r"(?<!\w)" + r"\s+".join(words) + r"(?!\w)", body, re.I)
+    )
+
+
+def definition_edges(blocks):
     defs = {}
+    ambiguous = set()
     for i, t in enumerate(blocks, 1):
         if m := TERM.match(t):
-            defs[m[1]] = (i, t[m.end() :])
-    # Only explicit defined labels in the same instrument. Avoid quadratic work on annexes.
+            label = m[1].strip()
+            if label in defs:
+                ambiguous.add(label)
+            defs[label] = (i, t[m.end() :])
+    # A repeated definition may have changed scope in a treaty or annex.
+    for k in ambiguous:
+        del defs[k]
     if len(defs) > 500:
         return []
-    edges = {
-        a: [b for b in defs if b != a and b in body] for a, (_, body) in defs.items()
-    }
     return [
-        (a, b, defs[a][0], defs[b][0])
-        for a in defs
-        for b in edges[a]
-        if a < b and a in edges[b]
+        (a, b, i, j)
+        for a, (i, text) in defs.items()
+        for b, (j, _) in defs.items()
+        if a != b and contains_term(b, text)
     ]
+
+
+def mutual(edges):
+    pairs = {(i, j) for a, b, i, j in edges}
+    return [(a, b, i, j) for a, b, i, j in edges if a < b and (j, i) in pairs]
+
+
+def terms(blocks):
+    return mutual(definition_edges(blocks))
 
 
 def refs(s, lang):
@@ -109,7 +136,7 @@ def refs(s, lang):
         yield m, target
 
 
-def metrics(blocks, lang, nodes, links, basic=False):
+def metrics(blocks, lang, nodes, links, basic=False, edges=None):
     quoted = set(quotations(blocks))
     targets = defaultdict(list)
     limit = annex_start(nodes, blocks)
@@ -199,13 +226,16 @@ def metrics(blocks, lang, nodes, links, basic=False):
             )
             explicit.append((i, "D", ref))
             targets["diploma"].append(ref)
-    for a, b, i, j in terms(blocks):
+    for a, b, i, j in mutual(edges if edges is not None else definition_edges(blocks)):
         issues.append(("cycle", i, f"{a}↔{b} @{j}"))
     return targets, addresses, explicit, issues
 
 
+KINDS = ("self", "basic", "diploma", "time", "rate", "money")
+
+
 def compare(a, b):
-    for kind in ("self", "basic", "diploma", "time", "rate", "money"):
+    for kind in KINDS:
         left, right = set(a.get(kind, [])), set(b.get(kind, []))
         if left and right and left != right:
             yield kind, sorted(left - right), sorted(right - left)
