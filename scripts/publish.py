@@ -22,6 +22,7 @@ from catalogue import LIST, ROOT, entries, page, page_overlap
 from harvest import file
 from legacy import align
 from locations import extract_scan, PRINT_PAGE
+import confirmations
 import counterparts
 import passages
 import instalments
@@ -431,6 +432,7 @@ def run(partial):
     docs = set()
     seen = {}
     cat = []
+    annex_tables = {}
     leads = []
     chunksums = []
     data = extract()
@@ -636,6 +638,10 @@ def run(partial):
                         r["no_text"] = parsed
                     if blocks:
                         stats["with_blocks"] += 1
+                    if key in confirmations.LAWS and parsed == "html":
+                        annex_tables[key, lang] = confirmations.table(
+                            blocks, lang, confirmations.LAWS[key][1]
+                        )
                     edition(
                         [
                             key,
@@ -887,6 +893,11 @@ def run(partial):
             save(LOCAL / f"{batch}.js", f'window.receive({batch},"{payload}");\n')
             if batch % 10 == 0:
                 print("parsed", len(cat), flush=True)
+    confirmation_rows = list(confirmations.joined({r[0]: r for r in cat}, annex_tables))
+    with writer(RESULTS / "confirmations.tsv.gz", confirmations.FIELDS) as output:
+        for item in confirmation_rows:
+            output(item)
+    stats.update(confirmations.summary(confirmation_rows))
     stats["paired_addresses"] = sum(
         len(langs) == 2 for langs in shared_addresses.values()
     )
@@ -908,7 +919,13 @@ def run(partial):
     save(RESULTS / "release.json", json.dumps(release, indent=2, sort_keys=True) + "\n")
     save(
         SITE / "catalogue.js",
-        'window.CATALOGUE="' + gz(cat) + '";\nwindow.REVIEW=' + pack(leads) + ";\n",
+        'window.CATALOGUE="'
+        + gz(cat)
+        + '";\nwindow.CONFIRMATIONS='
+        + pack(confirmation_rows)
+        + ";\nwindow.REVIEW="
+        + pack(leads)
+        + ";\n",
     )
     print("Catalogue and text chunks:", counts, len(chunksums), flush=True)
     print(dict(stats), flush=True)

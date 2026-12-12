@@ -344,6 +344,41 @@
 
 [首次查找](results/addresses.tsv.gz)由 Lean 重算。[覆核表](results/lookup-review.tsv)另列候選文書、語文、文字區塊或 PDF 頁碼。只有兩邊的原件雜湊相符才會沿用[人工標註](data/scope-checks.tsv)。這一步沒有將廢止註記、另一語文或整期掃描算作本篇條文，也不判斷引用是否恰當或當時適用哪個版本。
 
+<a id="confirmation"></a>
+
+## 二十五、同一項法令，一月一日還是一月三日？
+
+[第 27/2024 號法律附件四第 5 項](site/index.html#law/45420?item=5)中葡兩欄都指第 1/94/M 號法令。[中文網頁](https://bo.dsaj.gov.mo/bo/i/2025/01/lei27_cn.asp)寫一月三日，[葡文網頁](https://bo.dsaj.gov.mo/bo/i/2025/01/lei27.asp)寫一月一日。差異在網頁和印刷版都看得到。
+
+| 核對位置 | 中文 | 葡文 |
+| --- | --- | --- |
+| [2025 年第 1 期第 567 頁](https://images.bo.dsaj.gov.mo/bo/i/2025/01/lei-27-2024.pdf#page=80)，附件四第 5 項 | 一月三日 | 1 de Janeiro |
+| [1994 年第 1 期第 2 頁](https://images.bo.dsaj.gov.mo/bo/i/94/01/dl-1-94.pdf#page=1)，法令標題 | 一月三日 | 3 de Janeiro |
+| [法令網頁](site/index.html#law/12301)及兩份公報目錄 | 1994-01-03 | 1994-01-03 |
+
+兩個網頁的日期可以各自完整還原。要發現這個差異，還須知道它們屬於同一附件的同一項，再把兩邊分別對回原來的文書。這裏記錄本次所見版本，沒有代為訂正日期。
+
+### 對讀四份列載整份法規的附件
+
+| 確認法律 | 核對範圍 | 項數 | 用以區分「確認」和原先終止生效時間的條文 |
+| --- | --- | ---: | --- |
+| [第 11/2017 號](https://bo.dsaj.gov.mo/bo/i/2017/34/lei11_cn.asp) | [附件一](site/index.html#law/38946?item=1) | 472 | 第三條 |
+| [第 20/2019 號](https://bo.dsaj.gov.mo/bo/i/2019/48/lei20_cn.asp) | [附件一](site/index.html#law/41368?item=1) | 274 | 第三條 |
+| [第 26/2024 號](https://bo.dsaj.gov.mo/bo/i/2025/01/lei26_cn.asp) | [附件三](site/index.html#law/45419?item=1) | 49 | 第十四條第二款 |
+| [第 27/2024 號](https://bo.dsaj.gov.mo/bo/i/2025/01/lei27_cn.asp) | [附件四](site/index.html#law/45420?item=1) | 36 | 第二十二條第二款 |
+
+選取的四份清單都列出獲確認已被默示廢止或失效的整份法律或法令。部分條文的確認、另行明示廢止以及重新公布的附件不在此表內。所有 831 項都可按文書種類和完整編號，在至少一種語文的目錄找到唯一候選。當中 **829 項**的類別、完整編號及日期，在附件中葡文和兩份目錄全數一致。另兩項各有一種差異。
+
+除上列日期外，[第 11/2017 號法律附件一第 93 項](site/index.html#law/38946?item=93)還涉及一個後綴。[原刊第 1073 頁](https://images.bo.dsaj.gov.mo/bo/i/2017/34/lei-11-2017.pdf#page=5)兩欄都寫 `1/76`。[1976 年 3 月 8 日副刊](https://images.bo.dsaj.gov.mo/bo/i/76/10/dl-1-76.pdf#page=1)的葡文目錄與法令標題都寫 `1/76`，公報[中文分期目錄](https://bo.dsaj.gov.mo/bo/i/76/10/bo10_cn.asp#sup)也沒有 `/M`。但在[總目錄紀錄 2365](site/index.html#law/2365)，中文列 `1/76/M`，葡文列 `1/76`。程式保留兩種寫法。只用數字還會把法律和法令混在一起，同年另有[第 1/76 號法律](site/index.html#law/2352)。
+
+### 「第xxx號法律」可以怎樣覆核？
+
+[第 89/84/M 號法令的搜法易頁](https://search.bo.dsaj.gov.mo/zh-mo/legismac/type/DL/number/89/84/M)在本次快照中顯示「經第xxx號法律確定不生效」。同頁註記及[葡文公報網頁](https://bo.dsaj.gov.mo/bo/i/84/33/declei89.asp)另列第 11/2017 號法律。[該法附件一第 374 項](site/index.html#law/38946?item=374)及[原刊第 1079 頁](https://images.bo.dsaj.gov.mo/bo/i/2017/34/lei-11-2017.pdf#page=11)兩欄都載有這份法令。狀況欄原樣保留，連結來自附件的獨立比對。搜法易並非每項都附有該類標記，沒有取得標記不能反推該法規生效。
+
+[第 11/2017 號法律第三條](site/index.html#law/38946?article=3)保留原先終止生效的時間及效力。即使已知某法規在確認之前結束效力，同一天確認的兩份法規也可以在不同日子終止生效。[Lean 定理](MacauLaw/Confirmations.lean)給出反例，說明無法只靠確認日期還原原先日期。這項定理沒有判定個別法規何時失效。
+
+[逐項比對資料](results/confirmations.tsv.gz) · [抽取和配對](scripts/confirmations.py) · [原刊及標記覆核](tests/official.py)
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -383,3 +418,7 @@ O [registo de 15 de Maio de 1990](site/index.html#law/28713) indica 13-A/90, mas
 No [n.º 9 (3) (a) do Regulamento de Navegação Aérea de Macau](site/index.html#law/17332?passage=reference), o texto chinês impresso na [página 3035](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=78) coordena o [n.º 11 do regulamento](site/index.html#law/17332?article=11) e o apêndice 4. A [página 2963](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=6) indica o [n.º 11 dentro do apêndice 4](site/index.html#law/17332?passage=appendix). Ambos os locais existem. Um trata da concessão de licenças e o outro da revalidação. [A prova em Lean](MacauLaw/Paired.lean) mostra por que razão a sequência 11, 4 não permite reconstruir a relação entre os números. É um exemplo histórico, assinalado como revogado. O índice distingue 89 números do corpo do regulamento e 16 apêndices. A leitura de «7.3» na página chinesa como n.º 73 limita-se ao trecho conferido nas páginas 3048 e 2977.
 
 Na página da [Lei n.º 3/2001](https://bo.dsaj.gov.mo/bo/i/2001/10/lei03.asp) há dois artigos 4.º, um na lei de aprovação e outro na lei eleitoral. A primeira pesquisa conserva todos os destinos em [34 ocorrências com números repetidos](site/index.html#research?kind=ambiguous). Para as [16 ocorrências sem correspondência](site/index.html#research?kind=absent), o [quadro de revisão](results/lookup-review.tsv) indica onde prosseguir a leitura. Entre os exemplos estão o diploma alterado, um anexo, uma nota de revogação e a outra língua. Na [Lei n.º 2/90](https://bo.dsaj.gov.mo/bo/i/90/08/leiar02.asp), a redacção do artigo 74.º da Lei n.º 47/86 remete para os artigos 75.º a 78.º e 80.º. Conferiram-se os extremos e o n.º 80 nas páginas [3290](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=14) e [3291](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=15) do Boletim. A revisão fica condicionada à identidade dos ficheiros de origem e de destino. Não altera o resultado inicial nem decide sobre a vigência.
+
+Na [linha 5 do anexo IV à Lei n.º 27/2024](site/index.html#law/45420?item=5), a data do Decreto-Lei n.º 1/94/M é 3 de Janeiro em chinês e 1 de Janeiro em português. A diferença consta da [página 567 de 2025](https://images.bo.dsaj.gov.mo/bo/i/2025/01/lei-27-2024.pdf#page=80). Ambas as colunas da [publicação de 1994](https://images.bo.dsaj.gov.mo/bo/i/94/01/dl-1-94.pdf#page=1) indicam 3 de Janeiro. Foram confrontadas 831 entradas de quatro anexos relativos à confirmação da revogação tácita ou caducidade de diplomas inteiros. Em 829 entradas, o tipo, o número completo e a data coincidem nas duas línguas do anexo e do catálogo. O outro caso é o [n.º 93 do anexo I à Lei n.º 11/2017](site/index.html#law/38946?item=93). O sufixo `/M` figura na lista geral chinesa mas não no título [publicado em 1976](https://images.bo.dsaj.gov.mo/bo/i/76/10/dl-1-76.pdf#page=1).
+
+O rótulo do [Decreto-Lei n.º 89/84/M](site/index.html#law/5770) conserva «xxx» no lugar do número da lei. A nota do registo, a página portuguesa e a [entrada 374 do anexo I](https://images.bo.dsaj.gov.mo/bo/i/2017/34/lei-11-2017.pdf#page=11) permitem identificar a Lei n.º 11/2017. O artigo 3.º preserva o momento e os efeitos da cessação original. Como mostra o [contra-exemplo em Lean](MacauLaw/Confirmations.lean), saber quando foi feita a confirmação não basta para reconstruir essa data.

@@ -11,6 +11,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import confirmations
 import counterparts
 import scopes
 import passages
@@ -340,6 +341,13 @@ def check(use_lean=True, update=False, local=False):
     assert all(c and p for _, _, _, _, _, c, p, *_ in basic)
     reader = Path("site/catalogue.js").read_text()
     catalogue = reader.split('"', 2)[1]
+    confirmation_rows = [
+        list(r.values()) for r in rows(RESULTS / "confirmations.tsv.gz")
+    ]
+    assert (
+        json.loads(reader.split("window.CONFIRMATIONS=", 1)[1].split(";\n", 1)[0])
+        == confirmation_rows
+    )
     leads = json.loads(reader.split("window.REVIEW=", 1)[1].strip().removesuffix(";"))
     cat = json.loads(gzip.decompress(base64.b64decode(catalogue)))
     assert len(cat) == stats["catalogue_records"] + 1
@@ -756,6 +764,7 @@ def check(use_lean=True, update=False, local=False):
     hashes = release["text_chunks"]
     assert len(hashes) == (len(cat) + 199) // 200
     assert all(r[3] == i // 200 for i, r in enumerate(cat))
+    annex_tables = {} if local else None
     if local:
         for i in range(len(hashes)):
             content = text_chunk(i, release)
@@ -771,6 +780,10 @@ def check(use_lean=True, update=False, local=False):
                 else:
                     assert not index[k][7]
                 for lang, (lines, citations, articles, token) in record.items():
+                    if k in confirmations.LAWS:
+                        annex_tables[k, lang] = confirmations.table(
+                            lines, lang, confirmations.LAWS[k][1]
+                        )
                     assert [
                         ref for ref in citations if ref[1] == "self"
                     ] == internal.pop((k, lang), [])
@@ -795,6 +808,7 @@ def check(use_lean=True, update=False, local=False):
         assert not linked_pdfs and not internal
     for k, n in totals.items():
         assert stats.get(k, 0) == n, (k, stats.get(k), n)
+    confirmations.audit(index, confirmation_rows, stats, use_lean, annex_tables)
     scopes.review(rows, release, index, update, local)
     artifacts = [
         str(scopes.INPUT),

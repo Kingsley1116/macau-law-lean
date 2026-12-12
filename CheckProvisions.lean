@@ -151,7 +151,55 @@ def checkInstalments : IO Unit := do
     let sums := Instalments.totals parts
     IO.println s!"{id}\t{parts.length}\t{declared.cn}\t{declared.pt}\t{sums.cn}\t{sums.pt}\t{Instalments.differences parts}"
 
+/-- Compare the two numbered annexes with the catalogue and enforce the
+    printed sequence and block order independently in each language. -/
+def checkConfirmations : IO Unit := do
+  let stdin ← IO.getStdin
+  let mut previous := ""
+  let mut seen : List String := []
+  let mut lastNumber := 0
+  let mut lastCN := 0
+  let mut lastPT := 0
+  repeat
+    let line ← stdin.getLine
+    if line.isEmpty then break
+    let [law, annex, seq, i, cn, d, j, pt, e, target, left, right, stamp] :=
+        line.trimAsciiEnd.toString.splitOn "\t" | failure "bad confirmation row"
+    if law.isEmpty || annex.isEmpty then failure "missing law or annex"
+    if law != previous then
+      if seen.contains law then failure "repeated law group"
+      seen := law :: seen
+      previous := law
+      lastNumber := 0
+      lastCN := 0
+      lastPT := 0
+    let n ← requireSome seq.toNat? seq
+    let cnPos ← requireSome i.toNat? i
+    let ptPos ← requireSome j.toNat? j
+    if n != lastNumber + 1 || cnPos ≤ lastCN || ptPos ≤ lastPT then
+      failure "broken confirmation sequence"
+    lastNumber := n
+    lastCN := cnPos
+    lastPT := ptPos
+    let mut pair : Option (Confirmations.Reference × Confirmations.Reference) := none
+    if target != "-" then
+      let day ← requireSome stamp.toNat? stamp
+      pair := some (⟨left, day⟩, ⟨right, day⟩)
+    else if left != "-" || right != "-" || stamp != "-" then
+      failure "unexpected catalogue fields"
+    let result := Confirmations.compareRow ⟨cn, ← requireSome d.toNat? d⟩
+      ⟨pt, ← requireSome e.toNat? e⟩ pair
+    let tag := match result with
+      | .serial => "serial"
+      | .date => "date"
+      | .missing => "missing"
+      | .catalogueSerial => "catalogue-serial"
+      | .catalogueDate => "catalogue-date"
+      | .aligned => "aligned"
+    IO.println s!"{law}\t{seq}\t{target}\t{tag}"
+
 def main (args : List String) : IO Unit := do
+  if args == ["--confirmations"] then return ← checkConfirmations
   if args == ["--instalments"] then return ← checkInstalments
   if args == ["--passages"] then return ← checkPassages
   if args == ["--addresses"] then return ← checkAddresses

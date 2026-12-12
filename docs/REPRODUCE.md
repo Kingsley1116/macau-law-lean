@@ -93,6 +93,16 @@ gzip -dc results/citations.tsv.gz | grep '^BL'
 
 `--files` 列出原始網頁或 PDF、附連的公報原刊及對應的 Lean 模組路徑，方便從審查結果追溯至檔案。只有完成還原的快照才列模組。可在沒有本機快取的儲存庫查路徑。`--verify` 另讀取實際檔案，核對記錄長度和原檔及模組的 SHA-256。缺檔、沒有還原證據或雜湊不同均失敗。需要重跑 Lean 的位元組還原時使用 `--roundtrip --recheck`。
 
+## Cotejo das confirmações · 逐項核對確認清單
+
+[`scripts/confirmations.py`](../scripts/confirmations.py)按兩個相鄰的附件標題圈定[四份清單](../REPORT.md#confirmation)。每一語文分別讀取連續項次、法規類別及完整編號、月日和文字區塊。這四份清單中的兩位年份均在 1976 至 1999 年內。用日曆驗證日期，保留 `/M`，必須區分 `lei` 與 `dl`。兩欄的編號相同時，找出兩份目錄中符合該種類及完整編號的識別碼聯集。候選文書要有兩份可辨識編號的目錄紀錄及相同公布日期，聯集必須只剩一個識別碼。
+
+`results/confirmations.tsv.gz` 保留附件兩欄的日期、目錄兩個編號及共同日期。`mocheck --confirmations` 重算項次順序、兩邊文字區塊的遞增次序和比對結果。`comparison` 按以下先後報告第一個差異。`serial`、`date` 比較附件兩欄，`missing` 表示沒有唯一候選，`catalogue-serial`、`catalogue-date` 比較目錄，`aligned` 表示全部符合。`label_check` 另比較搜法易標記是否明示同一部確認法律，`same`、`different`、`placeholder`、`other`、`unknown` 分別代表相同、不同、佔位文字、其他標記和未核實。`scripts/evidence.py --local` 還會重讀中葡正文，對照每一項的原始文字位置。
+
+```sh
+gzip -dc results/confirmations.tsv.gz | awk -F '\t' '$14 != "aligned" || $15 == "placeholder"'
+```
+
 ## 逐次追查條號
 
 `addresses.tsv.gz` 和逐檔比較表回答不同問題。前者保留每次出現的來源區塊及命中位置，後者只比較去重後的集合。對於本法提述，主文的編號範圍截至第一個可辨認的附件標題。對於基本法連結，查找對應語文的基本法正文。列舉的條號共用「本法律」或 *da presente lei* 等限定語。以範圍表示的條文只記實際印出的端點。中文舊式編號「第十五條A」可在獨立條題及列舉等明確位置對應 `15-A`，但「第三條C及D項」仍只指條號 3。另以 `adjacent` 記錄同一中文區塊內直接相連的兩個或以上「第⋯條」，連續一串只列一項。這項檢查不推定連詞、範圍或款號，也不更改原文。

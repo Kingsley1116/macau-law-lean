@@ -154,6 +154,99 @@ def rectification_check():
         assert audit["source_date"] == "2015-09-07"
 
 
+def confirmation_check():
+    """Re-read the annexes, original dates and deliberately uncorrected labels."""
+    import confirmations
+
+    saved = list(rows("results/confirmations.tsv.gz"))
+    target = {r["target"]: r for r in saved}
+    assert len(saved) == len(target) == 831
+    assert {
+        k: r["comparison"] for k, r in target.items() if r["comparison"] != "aligned"
+    } == {"12301": "date", "2365": "catalogue-serial"}
+    assert target["12301"]["ordinal"] == "5"
+    assert target["2365"]["ordinal"] == "93"
+    assert target["5770"]["ordinal"] == "374"
+    assert target["5770"]["label_check"] == "placeholder"
+    labels = [
+        r
+        for r in rows("results/status.tsv.gz")
+        if confirmations.LABEL.fullmatch(r["label"])
+    ]
+    assert all(
+        target[r["id"]]["label_check"]
+        == ("placeholder" if r["id"] == "5770" else "same")
+        for r in labels
+    )
+    raw = next(r for r in labels if r["id"] == "5770")
+    assert raw["label"] == "不生效 經第xxx號法律確定不生效"
+    assert (
+        digest(file("https://images.bo.dsaj.gov.mo/bo/i/76/10/dl-1-76.pdf"))
+        == "02e8341c9e0c223c138744911d2eb6757071239ed2cfe53bff78b56ac6b9b637"
+    )
+    assert "第11/2017號法律確認" in file(raw["source"]).read_text(encoding="utf8")
+    for r in rows("data/editions.tsv.gz"):
+        k, l = r["id"], r["lang"]
+        if k in confirmations.LAWS:
+            tx = document(r["source"], l, [])[0]
+            tab = confirmations.table(tx, l, confirmations.LAWS[k][1])
+            assert tab == [
+                (s[l + "_block"], s[l + "_ref"], s[l + "_date"])
+                for s in saved
+                if s["law"] == k
+            ]
+        elif k == "12301":
+            assert document(r["source"], l, [])[0][2] == (
+                "一月三日" if l == "cn" else "de 3 de Janeiro"
+            )
+        elif k == "5770" and l == "pt":
+            assert "11/2017" in document(r["source"], l, [])[0][0]
+    scans = {
+        r["id"]: file(r["url"])
+        for r in rows("results/pdf.tsv.gz")
+        if r["lang"] == "pt" and r["id"] in ("12301", "45420", "38946")
+    }
+    assert (
+        digest(scans["12301"])
+        == "771b0bb282c934159d5386a29d0b76f076a38737bb88bb5ceb6cb58838bb7ece"
+    )
+    assert (
+        digest(scans["45420"])
+        == "f4d46b8fc4caf2b29f1567d66be56c3597986a0aae8408382bfd9b49ed7a7749"
+    )
+    assert (
+        digest(scans["38946"])
+        == "39b08a56f88b2f5b1ca4e9966e59ce5d436b3ed2f50f06483fd4d75faddfde60"
+    )
+    for k, p, folio, cn, pt in [
+        (
+            "45420",
+            "80",
+            "567",
+            "一月三日第1/94/M號法令",
+            "Decreto-Lei n.º 1/94/M, de 1 de Janeiro",
+        ),
+        (
+            "38946",
+            "5",
+            "1073",
+            "三月八日第1/76號法令",
+            "Decreto-Lei n.º 1/76, de 8 de Março",
+        ),
+        (
+            "38946",
+            "11",
+            "1079",
+            "八月十一日第89/84/M號法令",
+            "Decreto-Lei n.º 89/84/M, de 11 de Agosto",
+        ),
+    ]:
+        lines = subprocess.check_output(
+            ["pdftotext", "-layout", "-f", p, "-l", p, str(scans[k]), "-"], text=True
+        ).splitlines()
+        assert folio in lines[0] and any(cn in s and pt in s for s in lines)
+
+
 def reviewed_scopes():
     """Retain every raw lookup result and follow the reviewed contexts separately."""
     import csv
@@ -992,6 +1085,7 @@ if __name__ == "__main__":
     rectification_check()
     amendment_scope()
     reviewed_scopes()
+    confirmation_check()
     supplements()
     homonyms()
     air_agreement()

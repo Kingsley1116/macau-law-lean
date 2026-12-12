@@ -283,6 +283,8 @@ with sync_playwright() as api:
         p.goto(url + "#law/24098")
         p.wait_for_selector(".scope-links")
         p.locator(".findings").scroll_into_view_if_needed()
+        assert "Revogado" in p.locator("main").inner_text()
+        assert "廢止" in p.locator("main").inner_text()
         shot("scopes")
         p.locator('.scope-links a[href="#law/22423?lang=cn&pos=20"]').click()
         p.locator("#doc-cn .highlight").filter(has_text="第二條").wait_for()
@@ -295,6 +297,45 @@ with sync_playwright() as api:
         p.goto(url + "#law/9018")
         p.locator('.scope-links a[href="#law/8477?lang=pt&pos=65"]').click()
         p.locator("#doc-pt .highlight").filter(has_text="Artigo 10.º").wait_for()
+        p.goto(url + "#law/45420?item=5")
+        p.locator("#doc-cn .highlight").filter(
+            has_text="一月三日第1/94/M號法令"
+        ).wait_for()
+        p.locator("#doc-pt .highlight").filter(
+            has_text="1/94/M, de 1 de Janeiro"
+        ).wait_for()
+        assert p.locator(".annex-grid strong").all_text_contents() == [
+            "1994-01-03",
+            "1994-01-01",
+            "1994-01-03",
+        ]
+        assert p.locator("#annex-row option").count() == 37
+        assert p.locator('.localPdf[href$="#page=80"]').count() == 2
+        assert p.locator('.confirmation a[href$="#page=1"]').count() == 1
+        p.locator(".confirmation").scroll_into_view_if_needed()
+        shot("annex")
+        p.locator('.confirmation a[href="#law/12301"]').click()
+        p.wait_for_selector('.localPdf[href$="#page=1"]')
+        p.locator('.confirmed-by a[href="#law/45420?item=5"]').click()
+        p.wait_for_selector("#annex-row")
+        p.select_option("#annex-row", "6")
+        p.locator("#doc-pt .highlight").filter(has_text="2/94/M").wait_for()
+        assert p.locator('.localPdf[href$="#page=80"]').count() == 0
+        p.goto(url + "#law/5770")
+        p.locator(".confirmed-by .note").filter(has_text="xxx").wait_for()
+        p.locator('.confirmed-by a[href="#law/38946?item=374"]').click()
+        p.locator("#doc-pt .highlight").filter(has_text="89/84/M").wait_for()
+        assert p.locator('.localPdf[href$="#page=11"]').count() == 2
+        assert p.locator("#annex-row option").count() == 473
+        p.select_option("#annex-row", "93")
+        p.locator("#doc-cn .highlight").filter(
+            has_text="三月八日第1/76號法令"
+        ).wait_for()
+        assert "1/76/M" in p.locator(".annex-grid").inner_text()
+        assert p.locator('.confirmation a[href$="/dl-1-76.pdf#page=1"]').count() == 1
+        assert p.locator('.localPdf[href$="#page=5"]').count() == 2
+        p.locator('.confirmation a[href="#law/38946?article=3"]').click()
+        p.locator("#doc-pt .highlight").filter(has_text="Artigo 3.º").wait_for()
         p.goto(url + "#research?kind=adjacent")
         p.locator('#leads a[href^="#law/41847?"]').click()
         p.locator("#doc-cn .highlight").filter(has_text="第五十四條第四條").wait_for()

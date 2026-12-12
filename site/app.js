@@ -685,11 +685,136 @@ function casePanel(k) {
   }
   return "";
 }
+function statusLabel(row) {
+  const [, , , original] = row[4];
+  const group = groupsByState[row[5]]?.[+pt];
+  const rawLang = /[\u3400-\u9fff]/u.test(original) ? "zh-Hant" : "pt";
+  const raw = `<span lang="${rawLang}">${e(original)}</span>`;
+  if (!group || rawLang === t("zh-Hant", "pt")) return raw;
+  return `${e(group)} <small class="muted">(${t("原標記", "Original")} · ${raw})</small>`;
+}
+const checkedPages = new Map([
+  ["45420/5", [567, 80]],
+  ["38946/93", [1073, 5]],
+  ["38946/374", [1079, 11]],
+  ["12301/", [2, 1]],
+]);
+const annexName = (n) =>
+  t("附件" + "〇一二三四"[n], "Anexo " + ["", "I", "II", "III", "IV"][n]);
+function citedInAnnex(k) {
+  const rows = (window.CONFIRMATIONS || []).filter((r) => r[9] === k);
+  return rows
+    .map(
+      ({
+        0: law,
+        1: a,
+        2: n,
+        13: result,
+        14: label,
+      }) => `<div class="panel stack confirmed-by">
+  <strong>${t("確認默示廢止或失效的清單", "Lista de confirmação da revogação tácita ou caducidade")}</strong>
+  <a href="#law/${law}?item=${n}">${e(docTitle(law))} · ${annexName(a)} · ${t("第 " + n + " 項", "N.º " + n)} ↗</a>
+  ${result !== "aligned" ? `<span>${t("附件和目錄的資料有差異，請對讀兩種文本。", "Há uma divergência nos dados. Compare o anexo com o catálogo.")}</span>` : ""}
+  ${label === "placeholder" ? `<p class="note">${t("搜法易標記用「xxx」代替法律編號。註記和葡文公報頁列明第 11/2017 號法律。", "No rótulo do LegisMac o número aparece como «xxx». A nota do registo e a página portuguesa do Boletim indicam a Lei n.º 11/2017.")}</p>` : ""}
+  <small>${t("不能用確認當日推定原先的終止生效日期。", "A data de confirmação não determina a data original da cessação da vigência.")}</small>
+  </div>`,
+    )
+    .join("");
+}
+function serialName(s) {
+  if (s === "-") return "—";
+  const [kind, number] = s.split("-");
+  return t(
+    "第" + number + "號" + (kind === "dl" ? "法令" : "法律"),
+    (kind === "dl" ? "Decreto-Lei" : "Lei") + " n.º " + number,
+  );
+}
+function confirmationPanel(k, rows, current, scan) {
+  if (!rows.length) return "";
+  const annex = annexName(rows[0][1]);
+  const select = `<div class="group"><strong>${annex} · ${t("確認默示廢止或失效", "Confirmação de revogação tácita ou caducidade")}</strong>
+  <select id="annex-row" aria-label="${t("附件項目", "Entrada do anexo")}">${opt("", t(`比較全部 ${rows.length} 項`, `Consultar ${rows.length} entradas`), current?.[2] || "")}
+  ${rows.map((row) => opt(row[2], row[2] + " · " + serialName(row[4]), current?.[2])).join("")}</select></div>`;
+  if (!current)
+    return `<section class="panel stack confirmation">${select}</section>`;
+  const [
+    ,
+    ,
+    ordinal,
+    ,
+    cn,
+    cnDay,
+    ,
+    ptKey,
+    ptDay,
+    target,
+    left,
+    right,
+    day,
+    result,
+    label,
+  ] = current;
+  const listed =
+    left === right
+      ? serialName(left)
+      : t("中", "ZH") +
+        " " +
+        left.split("-")[1] +
+        " / PT " +
+        right.split("-")[1];
+  const note = {
+    aligned: t(
+      "附件兩欄與目錄的文書種類、完整編號和日期一致。",
+      "Tipo, número completo e data coincidem nas duas versões do anexo e no catálogo.",
+    ),
+    date: t(
+      "附件兩欄日期不同。請核對較早的原刊。",
+      "As datas no anexo diferem. Consulte a publicação original.",
+    ),
+    serial: t("附件兩欄的文書編號不同。", "Os números no anexo diferem."),
+    "catalogue-serial": t(
+      "附件和目錄的文書編號有差異。保留各自寫法。",
+      "O número no anexo difere do registado no catálogo. Mantêm-se as grafias originais.",
+    ),
+    "catalogue-date": t(
+      "附件日期與目錄不同。",
+      "A data no anexo diverge do catálogo.",
+    ),
+    missing: t("無法唯一配對目錄。", "Sem correspondência única no catálogo."),
+  }[result];
+  const cell = (name, s, stamp) =>
+    `<div><small>${name}</small><strong>${e(stamp)}</strong><span>${e(s)}</span></div>`;
+  const pageLink = (id, ref) =>
+    ref
+      ? anchor(
+          byID.get(id)?.[1]?.[6] + "#page=" + ref[1],
+          t(`原刊第 ${ref[0]} 頁`, `Boletim, p. ${ref[0]}`),
+        )
+      : "";
+  const act = { 38946: 3, 41368: 3, 45419: 14, 45420: 22 }[k];
+  return `<section class="panel stack confirmation">${select}
+    <div class="annex-grid">
+      ${cell(t("中文附件", "Anexo em chinês"), serialName(cn), cnDay)}
+      ${cell(t("葡文附件", "Anexo em português"), serialName(ptKey), ptDay)}
+      ${cell(t("公報目錄", "Catálogo"), listed, day)}
+    </div>
+    <p class="${result === "aligned" ? "muted" : "note"}">${note} ${k === "45420" && ordinal === "5" ? t("1994 年原刊中葡文均寫一月三日。", "As duas colunas de 1994 indicam 3 de Janeiro.") : ""}
+    ${label === "placeholder" ? t("搜法易標記仍顯示「第xxx號法律」。", "O número da lei no rótulo original do LegisMac aparece como «xxx».") : ""}</p>
+    <div class="flex">${pageLink(k, scan)}
+      ${byID.has(target) ? `<a href="#law/${target}">${e(docTitle(target))} ↗</a>` : ""}
+      ${pageLink(target, checkedPages.get(target + "/"))}
+      ${target === "2365" ? anchor("https://images.bo.dsaj.gov.mo/bo/i/76/10/dl-1-76.pdf#page=1", t("1976 年副刊首頁", "Suplemento de 1976, primeira página")) : ""}
+      <a href="#law/${k}?article=${act}">${t("確認的效力 · 第 " + act + " 條", "Efeitos · Artigo " + act + ".º")} ↘</a>
+    </div></section>`;
+}
 async function law(k, params) {
   if (k === "BL") return basic("1");
   const r = byID.get(k);
   if (!r) return missing();
   const seq = revision;
+  const annexRows = (window.CONFIRMATIONS || []).filter((r) => r[0] === k);
+  const current = annexRows.find((r) => r[2] === params.get("item"));
+  const printPage = checkedPages.get(k + "/" + (current?.[2] || ""));
   const pages =
     info.lookup_reviews?.filter((row) => row[6] === "volume" && row[8] === k) ||
     [];
@@ -757,7 +882,9 @@ async function law(k, params) {
     `<p class="note">${t("公報網站文字可能已整合後續修訂。核對原刊請查看 PDF。現行效力須另行確認。", "O texto em linha pode incorporar alterações posteriores. Consulte o PDF para conferir a publicação original e verifique a vigência.")}</p>
     ${k.startsWith("print-") ? `<p class="muted">${t("此本機配對根據兩份目錄中相同且唯一的公報期別、日期、文書種類及完整編號。未取得的原文不予推定。", "Associação local única por edição do Boletim, data, tipo e número completo. A correspondência não supre textos em falta.")}</p>` : ""}
     ${k.startsWith("pdf-") ? `<p class="muted">${t("兩份目錄以同一 PDF、文書編號及公布日期配對，使用本機識別碼。PDF 未按語文分拆。", "Associação local pelo mesmo PDF, número e data de publicação. O PDF não foi separado por língua.")}</p>` : ""}
-    <div class="panel">${r[6] ? "<p>" + t("中葡文本同見的明示生效日期", "Data expressa coincidente nos dois textos") + " · <strong>" + e(r[6]) + "</strong></p>" : ""}${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + e(r[4][3]) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
+    <div class="panel">${r[6] ? "<p>" + t("中葡文本同見的明示生效日期", "Data expressa coincidente nos dois textos") + " · <strong>" + e(r[6]) + "</strong></p>" : ""}${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + statusLabel(r) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
+    ${confirmationPanel(k, annexRows, current, printPage)}
+    ${citedInAnnex(k)}
     ${casePanel(k)}
     ${priceTable(k, r[7])}
     ${observations(k)}
@@ -765,6 +892,12 @@ async function law(k, params) {
     <div class="columns">${(pt ? panes.reverse() : panes).join("")}</div><p class="muted">${t("目錄編號", "Registo")} · ${e(k)}</p>`,
     e(lastSearch),
   );
+  const rowChoice = $("#annex-row");
+  if (rowChoice)
+    rowChoice.onchange = () => {
+      location.hash =
+        "law/" + k + (rowChoice.value ? "?item=" + rowChoice.value : "");
+    };
   let data;
   try {
     data = (await chunk(r[3]))[k];
@@ -814,7 +947,9 @@ async function law(k, params) {
             ? navigationPages.get(
                 params.get("passage") || params.get("article"),
               ) || navigationPages.get("reference")
-            : adjoining.get(k)?.slice(4);
+            : printPage
+              ? [printPage, printPage]
+              : adjoining.get(k)?.slice(4);
       if (pages) {
         const [printed, pdfPage] = pages[lang === "cn" ? 0 : 1];
         link.hash = "page=" + pdfPage;
@@ -962,6 +1097,7 @@ async function law(k, params) {
         }
       }
     }
+    if (current) jump(+current[lang === "cn" ? 3 : 6]);
     if (params.get("lang") === lang && +params.get("pos") > 0) {
       jump(+params.get("pos"));
       scroll.scrollIntoView({ block: "nearest" });
@@ -1266,6 +1402,22 @@ function research(params) {
       t(
         "原刊中葡總額相同。用整數逐筆相加，對照兩欄的 2016 年分期。",
         "O total declarado coincide nas duas línguas. Some cada coluna e compare os valores de 2016.",
+      ),
+    ],
+    [
+      "law/45420?item=5",
+      t("一月一日，還是一月三日？", "Um ou três de Janeiro?"),
+      t(
+        "同一行兩個日期。由第 27/2024 號法律附件四第 5 項，追溯至 1994 年的中葡公報。",
+        "A linha 5 do anexo IV à Lei n.º 27/2024 contém duas datas. Compare as duas colunas com o Boletim de 1994.",
+      ),
+    ],
+    [
+      "law/5770",
+      t("「第xxx號法律」指哪一份？", "Que lei está por trás de «xxx»?"),
+      t(
+        "從搜法易的標記和註記，找到第 11/2017 號法律附件一第 374 項及其原刊。",
+        "Siga a nota do LegisMac até ao n.º 374 do anexo I à Lei n.º 11/2017 e à página impressa.",
       ),
     ],
     [
