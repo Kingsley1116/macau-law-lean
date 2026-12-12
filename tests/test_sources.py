@@ -228,6 +228,29 @@ class Sources(unittest.TestCase):
             self.assertEqual(document(row["source"], "pt", [])[0], [full, "Fifth"])
             self.assertEqual(inspect(BASE + "#5", "pt", title)[1], BASE + "#5")
 
+    def test_shared_scan_decoded_once_per_snapshot(self):
+        from parse import pdf_text, source
+
+        for fn in (source, pdf_text):
+            fn.cache_clear()
+            self.addCleanup(fn.cache_clear)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "file"
+            path.write_bytes(b"%PDF scan A")
+            with (
+                patch("parse.file", return_value=path),
+                patch("parse.subprocess.run") as run,
+            ):
+                run.return_value.stdout = b"first"
+                for lang in ("cn", "pt"):
+                    self.assertEqual(source(PDF, lang), ("first", {}))
+                self.assertEqual(run.call_count, 1)
+                source.cache_clear()
+                path.write_bytes(b"%PDF scan B")
+                run.return_value.stdout = b"second"
+                self.assertEqual(source(PDF, "pt"), ("second", {}))
+                self.assertEqual(run.call_count, 2)
+
     def test_shared_scan_requires_reviewed_page_and_both_digests(self):
         from shared import HTML_SHA256, PDF_SHA256, references
 

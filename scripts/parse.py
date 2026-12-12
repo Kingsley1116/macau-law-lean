@@ -53,18 +53,25 @@ def fold(s):
     )
 
 
+@lru_cache(16)
+def pdf_text(path, content_sha):
+    """A shared scan has one text layer. Bind the cached result to its bytes."""
+    p = subprocess.run(
+        ["pdftotext", "-layout", str(path), "-"],
+        capture_output=True,
+        timeout=40,
+        check=True,
+    )
+    return p.stdout.decode("utf8", "replace")
+
+
 @lru_cache(40)
 def source(url, lang):
-    raw = file(url).read_bytes()
+    path = file(url)
+    raw = path.read_bytes()
     if raw.startswith(b"%PDF"):
         try:
-            p = subprocess.run(
-                ["pdftotext", "-layout", str(file(url)), "-"],
-                capture_output=True,
-                timeout=40,
-                check=True,
-            )
-            return p.stdout.decode("utf8", "replace"), {}
+            return pdf_text(path, sha256(raw).digest()), {}
         except (OSError, subprocess.SubprocessError):
             return "", {}
     s = decode(raw, lang)
