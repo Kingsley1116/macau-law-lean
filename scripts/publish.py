@@ -15,6 +15,7 @@ from urllib.parse import urldefrag
 
 import readings
 import shared
+import scan_checks
 import periods
 from addresses import addresses, article_index
 from analysis import KINDS, compare, definition_edges, metrics
@@ -174,6 +175,8 @@ def collect(partial):
                 assert orig["lang"] == r["lang"] == lang and orig["issue"] == r["issue"]
                 r["issue_fragment"] = urldefrag(orig["url"]).fragment
                 record = r["id"]
+                if scan_checks.apply(r):
+                    del pdf_partitions[path][record]
                 count += 1
                 if (
                     line == 1
@@ -441,7 +444,7 @@ def run(partial):
     volume_files = {}
     extract_files = {}
     with writer(
-        RESULTS / "volumes.tsv.gz", "id lang url bytes sha256 scope printed_page"
+        RESULTS / "volumes.tsv.gz", "id lang url bytes sha256 scope printed_page page"
     ) as output:
         for doc, pair in sorted(pairs.items()):
             for lang, r in sorted(pair.items()):
@@ -450,7 +453,15 @@ def run(partial):
                     add_pdf(scan, extract_files)
                     stats["extract_records"] += 1
                     output(
-                        [doc, lang, scan, *extract_files[scan], "extract", PRINT_PAGE]
+                        [
+                            doc,
+                            lang,
+                            scan,
+                            *extract_files[scan],
+                            "extract",
+                            PRINT_PAGE,
+                            scan.split("#page=")[1],
+                        ]
                     )
                     continue
                 url = volume(r)
@@ -460,7 +471,23 @@ def run(partial):
                 if file(url).is_file():
                     add_pdf(url, volume_files)
                     stats["volume_records"] += 1
-                output([doc, lang, url, *volume_files.get(url, (0, "-")), "issue", ""])
+                size, volume_hash = volume_files.get(url, (0, "-"))
+                start = scan_checks.start(doc, url, volume_hash)
+                if start:
+                    r.setdefault("scan", {})["start"] = start
+                    stats["volume_starts"] += 1
+                output(
+                    [
+                        doc,
+                        lang,
+                        url,
+                        size,
+                        volume_hash,
+                        "issue",
+                        start["printed"] if start else "",
+                        start["page"] if start else "",
+                    ]
+                )
     stats["volumes"] = len(volume_files)
     stats["extracts"] = len(extract_files)
     stats["volume_links"] = len(volumes) - stats["extract_records"]
@@ -665,6 +692,8 @@ def run(partial):
                         ds = [x for x in ds if x[0] < limit]
                         if len(ds) == 1:
                             starts[lang] = ds[0][1]
+                    if "scan" in r.get("scan", {}):
+                        stats["scan_" + r["scan"]["scan"]] += 1
                     stats[state] += 1
                     stats["parse_" + parsed] += 1
                     if (
@@ -822,8 +851,20 @@ def run(partial):
                 if len(row) == 2:
                     stats["paired"] += 1
                     if key != "BL":
-                        if key.startswith("print-") and not row["cn"]["url"]:
-                            stats["paired_issue_number"] += 1
+                        if key.startswith("print-"):
+                            if not row["cn"]["url"]:
+                                stats["paired_issue_number"] += 1
+                            if (
+                                len(
+                                    {
+                                        v["source"]
+                                        for v in row.values()
+                                        if v["source"].lower().endswith(".pdf")
+                                    }
+                                )
+                                == 2
+                            ):
+                                stats["paired_checked_scans"] += 1
                         stats[
                             "paired_counterpart"
                             if any(
@@ -917,6 +958,8 @@ def run(partial):
                         *(
                             [shared_pages[key, lang].display()]
                             if (key, lang) in shared_pages
+                            else [r["scan"]]
+                            if "scan" in r
                             else [{"date": r["approval_date"]}]
                             if "approval_date" in r
                             else [{"empty": r["no_text"]}]

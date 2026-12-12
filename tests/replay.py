@@ -46,7 +46,12 @@ def run():
                 ),
             )
         (wd / "data").mkdir()
-        for name in ("rules.psv", "scope-checks.tsv"):
+        for name in (
+            "rules.psv",
+            "scope-checks.tsv",
+            "scan-checks.tsv",
+            "issue-pages.tsv",
+        ):
             shutil.copy(here / "data" / name, wd / "data")
         for folder in ("env", "lean"):
             (wd / ".cache").mkdir(exist_ok=True)

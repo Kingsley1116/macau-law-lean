@@ -18,13 +18,14 @@ import passages
 import instalments
 import readings
 import shared
+import scan_checks
 import periods
 from addresses import article_index, positions
 from catalogue import LIST, entries, page_overlap
 from codes import adoptions, code_page, paired_body, same_supplement
 from targets import inspect, published
 from harvest import file
-from legacy import common_pdf, publication, publication_id
+from legacy import common_pdf, linked_pdf, publication, publication_id
 from judgments import reviewed as judgment
 from readback import basic_blocks, text_chunk
 from rules import lean, rules
@@ -412,6 +413,10 @@ def check(use_lean=True, update=False, local=False):
             and r["extraction"] not in ("html", "basic", "encoding")
         ):
             assert e[11:] == [{"empty": r["extraction"]}]
+        elif len(e) == 12 and ("scan" in e[11] or "start" in e[11]):
+            assert not key.isdigit() and key not in approvals
+            if "start" in e[11]:
+                assert e[10] and e[11]["start"]
         elif len(e) == 12 and "parent" in e[11]:
             assert key not in approvals and not e[6] and r["extraction"] == "html"
             displayed_pages[key, lang] = e[11]
@@ -482,6 +487,21 @@ def check(use_lean=True, update=False, local=False):
             )
             assert key == publication_id(entry)
             totals["paired_print"] += 1
+            if (
+                len(
+                    {
+                        v["source"]
+                        for v in row.values()
+                        if v["source"].lower().endswith(".pdf")
+                    }
+                )
+                == 2
+            ):
+                one, two = index[key][1:3]
+                assert len(one) == len(two) == 12 and scan_checks.same_heading(
+                    one[11], two[11]
+                )
+                totals["paired_checked_scans"] += 1
             if entry[0].startswith("number:"):
                 totals["paired_issue_number"] += 1
     totals["paired_counterpart"] = len(recovered)
@@ -628,6 +648,32 @@ def check(use_lean=True, update=False, local=False):
                 and re.search(r"\d{4}/\d{2}/\d{2}", edition[2])
             ):
                 assert r["source_date"].replace("-", "/") in edition[2], k
+        scan = None
+        if len(edition) == 12 and ("scan" in edition[11] or "start" in edition[11]):
+            scan = {f: v for f, v in edition[11].items() if f != "start"}
+        link = edition[3] or r["listed_source"]
+        record = scan_checks.checks().get(
+            ((k[1], edition[5], edition[2], edition[0]), link)
+        )
+        if record and not k[0].isdigit():
+            rejected = not edition[3]
+            sha = r["listed_sha256"] if rejected else expected[k][2]
+            assert scan == scan_checks.location(record, sha)
+            totals["scan_" + scan["scan"]] += 1
+            assert rejected == (scan["scan"] not in scan_checks.ACCEPTED)
+            if rejected:
+                assert not edition[6] and r["via"] == "scan-review"
+                assert r["issue_problem"] == "scan-" + scan["scan"]
+                assert r["observed"] == scan.get("heading", "")
+            else:
+                assert link == edition[6] and r["check"] == "pdf"
+            if local:
+                assert (
+                    linked_pdf(dict(url=edition[5], lang=k[1], title=edition[0]))
+                    == link
+                )
+        else:
+            assert not scan and r["via"] != "scan-review"
         if r["issue_problem"] == "wrong-date":
             assert r["observed"].replace("-", "/") not in edition[2], k
         assert r["listed_source"] == edition[7]
@@ -724,11 +770,19 @@ def check(use_lean=True, update=False, local=False):
         assert key not in editions and volume_urls.pop(key) == r["url"]
         if r["scope"] == "extract":
             assert r["id"] in EXTRACTS and r["sha256"] == SCAN_SHA
+            assert r["page"] == str(SCAN_PAGE)
             assert r["url"] == SCAN + f"#page={SCAN_PAGE}" and r["printed_page"] == str(
                 PRINT_PAGE
             )
         else:
-            assert r["scope"] == "issue" and not r["printed_page"]
+            assert r["scope"] == "issue"
+            e = index[key[0]][1 if key[1] == "cn" else 2]
+            start = scan_checks.start(key[0], r["url"], r["sha256"])
+            assert (e[11].get("start") if len(e) == 12 else None) == start
+            assert r["page"] == (str(start["page"]) if start else "")
+            assert r["printed_page"] == (start["printed"] if start else "")
+            if start:
+                totals["volume_starts"] += 1
             totals["volume_links"] += 1
         if r["sha256"] == "-":
             assert r["bytes"] == "0"
@@ -884,6 +938,8 @@ def check(use_lean=True, update=False, local=False):
     scopes.review(rows, release, index, update, local)
     artifacts = [
         str(scopes.INPUT),
+        str(scan_checks.INPUT),
+        str(scan_checks.STARTS),
         str(scopes.OUTPUT),
         str(readings.PATH),
         "data/editions.tsv.gz",

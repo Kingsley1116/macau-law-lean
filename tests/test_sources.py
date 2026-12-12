@@ -382,6 +382,74 @@ class Sources(unittest.TestCase):
         self.assertFalse(by_abstract(BASE, a, "更正", summary))
         self.assertFalse(by_abstract(BASE, a + b, "更正", "更正"))
 
+    def test_scan_decision_depends_on_link_and_bytes(self):
+        import hashlib
+        import scan_checks
+
+        r = dict(
+            id="pt1-1",
+            lang="pt",
+            issue="1999/12/17",
+            title="Despacho n.º 1/99",
+            url=BASE,
+            state="stored",
+            source=PDF,
+        )
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "source"
+            p.write_bytes(b"reviewed scan")
+            decision = dict(
+                sha256=hashlib.sha256(p.read_bytes()).hexdigest(),
+                page="3",
+                printed_page="42",
+                heading="Despacho n.º 1/99",
+                decision="match",
+            )
+            key = scan_checks.key(r), PDF
+            with (
+                patch("scan_checks.file", return_value=p),
+                patch("scan_checks.checks", return_value={key: decision}),
+            ):
+                for change in (
+                    dict(id="99"),
+                    dict(title="Despacho n.º 11/99"),
+                    dict(source=PDF + "#other"),
+                    dict(lang="cn"),
+                    dict(issue="1999/12/18"),
+                ):
+                    other = dict(r, **change)
+                    self.assertFalse(scan_checks.apply(other))
+                    self.assertNotIn("scan", other)
+                good = dict(r)
+                self.assertFalse(scan_checks.apply(good))
+                self.assertEqual((good["scan"]["page"], good["source"]), (3, PDF))
+                decision.update(decision="mismatch", heading="Despacho n.º 2/99")
+                wrong = dict(r)
+                self.assertTrue(scan_checks.apply(wrong))
+                self.assertEqual(
+                    (
+                        wrong["state"],
+                        wrong["source"],
+                        wrong["listed_source"],
+                        wrong["observed"],
+                    ),
+                    ("unlinked", "", PDF, "Despacho n.º 2/99"),
+                )
+                decision.update(decision="match")
+                p.write_bytes(b"replacement scan")
+                self.assertTrue(scan_checks.apply(r))
+                self.assertEqual(r["scan"], {"scan": "changed"})
+                self.assertFalse(r["source"] or r["observed"])
+
+    def test_issue_page_is_specific_to_document_url_and_bytes(self):
+        from scan_checks import starts, start
+
+        (doc, url, digest), mark = next(iter(starts().items()))
+        self.assertTrue(start(doc, url, digest) == mark and mark["page"] >= 1)
+        self.assertIsNone(start("not-this-document", url, digest))
+        self.assertIsNone(start(doc, PDF, digest))
+        self.assertIsNone(start(doc, url, "0" * 64))
+
     def test_volume_requires_link_and_exact_supplement(self):
         from volumes import select
 
@@ -598,6 +666,25 @@ class Sources(unittest.TestCase):
             conflict = versions()
             conflict["pt1-5"]["pt"][field] = value
             self.assertFalse(align(conflict), field)
+        # Different files require the same independently checked printed
+        # heading and page, in addition to all the publication tests above.
+        for changes, accepted in [
+            ({}, True),
+            ({"heading": "another"}, False),
+            ({"scan": "changed"}, False),
+            ({"printed": "41"}, False),
+            ({"printed": "-"}, False),
+        ]:
+            scans = versions()
+            a = dict(
+                scan="match", heading="Despacho n.º 6/1.1/99", printed="42", page=1
+            )
+            b = dict(a, page=3, **changes)
+            scans["cn1-7"]["cn"].update(source=PDF, state="stored", scan=a)
+            scans["pt1-5"]["pt"].update(
+                source=PDF.replace(".pdf", "-pt.pdf"), state="stored", scan=b
+            )
+            self.assertEqual(bool(align(scans)), accepted)
         repeated = versions()
         repeated["42"] = dict(repeated["pt1-5"])
         self.assertFalse(align(repeated))

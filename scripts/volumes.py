@@ -13,6 +13,7 @@ from urllib.parse import urldefrag, urlsplit
 from lxml import html
 from catalogue import LIST, entries
 from harvest import fetch, file, norm
+import scan_checks
 from legacy import pdf_url
 from parse import source
 from locations import extract_scan
@@ -107,6 +108,8 @@ def collect(parts):
     found = set()
     for part in sorted(parts):
         records = json.loads(part.read_text())
+        for r in records:
+            scan_checks.apply(r)
         if all(r["state"] == "stored" for r in records):
             continue
         for r, o in zip(records, entries(LIST / part.name), strict=True):

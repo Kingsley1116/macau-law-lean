@@ -43,6 +43,8 @@ def replay(cache, offline=False):
         for name in (
             "data/rules.psv",
             "data/scope-checks.tsv",
+            "data/scan-checks.tsv",
+            "data/issue-pages.tsv",
             "results/roundtrip.tsv",
         ):
             shutil.copyfile(ROOT / name, work / name)

@@ -9,6 +9,7 @@ from lxml import html
 from catalogue import short_title
 from harvest import file, key, norm, safe
 from parse import source
+from scan_checks import same_heading
 
 
 def pdf_url(base, href):
@@ -218,7 +219,9 @@ def align_printed(pairs, aliases):
             for r in entries.values()
             if r["state"] == "stored" and r["source"].lower().endswith(".pdf")
         }
-        if len(documents) > 1:
+        if len(documents) > 1 and not same_heading(
+            entries["cn"].get("scan"), entries["pt"].get("scan")
+        ):
             continue
         paired_id = publication_id(parts)
         if paired_id in pairs:

@@ -199,6 +199,24 @@ with sync_playwright() as api:
         with Path(unquote(urlsplit(volumes[0]).path)).open("rb") as f:
             assert f.read(4) == b"%PDF"
         shot("volume")
+        p.goto(url + "#home?format=scans&q=4208")
+        p.locator('a[href="#law/print-4d2d05576f184efc"]').click()
+        p.wait_for_selector('.group .localPdf[href$="#page=3"]')
+        assert p.locator('.group a[href$="pt-126-88-cn.pdf#page=3"]').count() == 1
+        assert p.locator('.group .localPdf[href$="#page=1"]').count() == 1
+        assert p.locator(".scan-note").filter(has_text="4208").count() == 2
+        p.goto(url + "#law/print-e7cfc393a760a05e")
+        p.locator(".scan-note").filter(has_text="suplemento").first.wait_for()
+        p.goto(url + "#law/print-8f5ce124dceadfa1")
+        p.wait_for_selector('.scan-note a[href$="sactc-14-99.pdf#page=1"]')
+        assert p.locator('.scan-note a[href$="sactc-15-99.pdf#page=1"]').count() == 1
+        assert p.locator('.group a[href*="sactc-14-99.pdf"]').count() == 0
+        p.goto(url + "#law/print-2b3ff730977e6b0a")
+        p.wait_for_selector('.volume .localPdf[href$="#page=9"]')
+        assert p.locator('.volume a[href$="bo-ii-48-97.pdf#page=9"]').count() == 2
+        assert p.locator(".scan-note").filter(has_text="147/SATOP/97").count() == 2
+        assert "148/SATOP/97" in p.locator("#doc-pt").inner_text()
+        shot("print-scan")
         p.goto(url + "#law/20126")
         p.locator(".comparison").filter(has_text="2364").wait_for()
         p.wait_for_selector("#doc-pt .scroller")

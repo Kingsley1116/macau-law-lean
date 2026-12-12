@@ -437,6 +437,25 @@
 
 第一項差異出現在網頁轉錄。第二項在澳門紙本已可見，網頁照錄了紙本落款。保留這些字樣，才能區分兩種情況。葡萄牙《共和國日報》只作外部對讀，未計入澳門快照或 Lean 還原數。
 
+<a id="scans"></a>
+
+## 二十七、三個批示編號，為何打開同一頁？
+
+1999 年 8 月 18 日《公報》第二組第 33 期，[葡文目錄](https://bo.dsaj.gov.mo/bo/ii/99/33/bo33.asp)第 15、16、17/SACTC/99 號批示的 PDF 圖示都連到[第 4804 頁](https://images.bo.dsaj.gov.mo/bo/ii/99/33/sactc-14-99.pdf#page=1)，頁內可見第 **14** 號。從[中文目錄](https://bo.dsaj.gov.mo/bo/ii/99/33/bo33_cn.asp)打開[下一頁](https://images.bo.dsaj.gov.mo/bo/ii/99/33/sactc-15-99.pdf#page=1)，三個標題都在第 **4805** 頁。[對照兩個目錄的連結](site/index.html#law/print-8f5ce124dceadfa1)。這裏能確認的是連結和印刷標題不符，不能據此推論公報漏刊。
+
+檔名不同也可能載有同一篇。[第 110/GM/88 號批示](site/index.html#law/print-4d2d05576f184efc)在葡文目錄連到 [`ds-110-88.pdf` 第 1 頁](https://images.bo.dsaj.gov.mo/bo/i/88/43/ds-110-88.pdf#page=1)，中文目錄連到 [`pt-126-88-cn.pdf` 第 3 頁](https://images.bo.dsaj.gov.mo/bo/i/88/43/pt-126-88-cn.pdf#page=3)。翻到兩份掃描的印刷頁碼 **4208**，都能讀到該批示的標題。閱讀器保留兩個檔案、兩個 PDF 頁序和一個印刷頁碼。
+
+另有四篇可以從整期或副刊找回。表中連結可跳至標題所在頁。整期掃描沒有分拆成獨立文書，也沒有假設掃描包含兩種語文的全文。
+
+| 批示 | 目錄圖示連到的標題 | 核對的印刷頁 | PDF 頁序 |
+| --- | --- | ---: | ---: |
+| [100/GM/89](site/index.html#law/print-dcb76d5f4fd4a711) | 第 159/89/M 號訓令 | [4938](https://images.bo.dsaj.gov.mo/bo/i/89/36/bo-i-36-89.pdf#page=60) | 60 |
+| [9/SASAS/90](site/index.html#law/print-6d4e0a5fb437ee28) | 第 7/SASAS/90 號批示 | [1060](https://images.bo.dsaj.gov.mo/bo/i/90/11/bo-i-11-sup-90.pdf#page=6) | 6 |
+| [1/SAJ/97](site/index.html#law/print-0ebd1e60636b9166) | 中文目錄指向第 11/GM/97 號批示 | [724](https://images.bo.dsaj.gov.mo/bo/ii/97/08/bo-ii-8-97.pdf#page=12) | 12 |
+| [148/SATOP/97](site/index.html#law/print-2b3ff730977e6b0a) | 第 147/SATOP/97 號批示 | [4985](https://images.bo.dsaj.gov.mo/bo/ii/97/48/bo-ii-48-97.pdf#page=9) | 9 |
+
+**覆核範圍。** 從中葡連結不同、多篇共用一檔、檔名與編號或文書類型不同的紀錄抽查，逐頁比對標題及頁碼。相同的目錄文字和網址只記一次判斷，目錄中重複出現的紀錄仍分別保留。詳見[連結覆核表](data/scan-checks.tsv)及[整期頁碼表](data/issue-pages.tsv)。同一檔可對一篇相符、對另一篇不符。檔案雜湊改變時，舊頁碼和結論不會沿用。這是針對異常的抽查，結果不能用來估算整份公報的錯誤率。
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -490,3 +509,9 @@ A [comparação de períodos do LegisMac](site/index.html#research/periods) cons
 No [Aviso n.º 5/1999](site/index.html#law/18319), o destino [`#5`](https://bo.dsaj.gov.mo/bo/i/1999/01/aviso05.asp#5) abre a ficha do aviso. A [decisão sobre a Comissão da Lei Básica](site/index.html#law/18364) tem o seu próprio título em [`#A5`](https://bo.dsaj.gov.mo/bo/i/1999/01/aviso05.asp#A5), entre os textos 4 e 6. Começa na [página 390 em chinês](https://images.bo.dsaj.gov.mo/bo/i/1999/01/avce-5-1999.pdf#page=40) e na [391 em português](https://images.bo.dsaj.gov.mo/bo/i/1999/01/avce-5-1999.pdf#page=41). A expansão da sigla RAEM em quatro títulos portugueses permite localizar, em cada língua, os 28 textos por um título único. A [tabela de localizações](results/shared.tsv.gz) distingue 33 textos e 64 versões linguísticas em cinco PDF já contabilizados.
 
 O [Despacho n.º 17/GM/95](site/index.html#law/13217) mandou publicar dois despachos. A [transcrição](https://bo.dsaj.gov.mo/bo/i/95/16/desp17.asp#8d) apresenta «8-D194» onde a [página 561](https://images.bo.dsaj.gov.mo/bo/i/95/16/ds-17-95.pdf#page=2) imprime «8-D/94». Para o Despacho n.º 2-D/95, a [página 560](https://images.bo.dsaj.gov.mo/bo/i/95/16/ds-17-95.pdf#page=1) indica 15 de Fevereiro de 1995. Junto à assinatura lê-se «15-2-94» tanto na [página 567](https://images.bo.dsaj.gov.mo/bo/i/95/16/ds-17-95.pdf#page=8) como na [transcrição](https://bo.dsaj.gov.mo/bo/i/95/16/desp17.asp#2d). No [Diário da República de 9 de Março de 1995, II Série, p. 2648](https://files.dre.pt/gratuitos/2s/1995/03/2S058A0000S00.pdf#page=8), a data junto à assinatura é «15-2-95». Esta fonte portuguesa serve apenas para consulta externa. Não integra a contagem da recolha de Macau.
+
+### Onde começa o despacho n.º 15?
+
+No [sumário português de 18 de Agosto de 1999](https://bo.dsaj.gov.mo/bo/ii/99/33/bo33.asp), os ícones dos despachos n.os 15, 16 e 17/SACTC/99 apontam para a [página 4804](https://images.bo.dsaj.gov.mo/bo/ii/99/33/sactc-14-99.pdf#page=1), onde figura o n.º 14. Pelo [sumário chinês](https://bo.dsaj.gov.mo/bo/ii/99/33/bo33_cn.asp) chega-se à [página 4805](https://images.bo.dsaj.gov.mo/bo/ii/99/33/sactc-15-99.pdf#page=1), onde se lêem os três títulos. O leitor permite [comparar as ligações](site/index.html#law/print-8f5ce124dceadfa1).
+
+Por outro lado, o [Despacho n.º 110/GM/88](site/index.html#law/print-4d2d05576f184efc) aparece na primeira página de um ficheiro e na terceira de outro. O título e o número impresso da página, 4208, coincidem. A [tabela acima](#scans) permite ainda consultar quatro despachos nas edições completas. A revisão incide sobre ligações que suscitaram dúvidas. Não permite estimar uma taxa de erro global. Uma ligação excluída continua registada para consulta. Cada localização verificada depende do SHA-256 do ficheiro examinado.

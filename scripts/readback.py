@@ -66,7 +66,11 @@ def assets(rows, verify):
                 elif r.get("scope") == "extract":
                     kind = f"Reviewed extract (printed page {r['printed_page']}, not the full instrument)"
                 elif r.get("scope") == "issue":
-                    kind = "Whole issue or supplement (no item-level match)"
+                    if r.get("page"):
+                        kind = f"Whole issue, heading on printed page {r['printed_page']}"
+                        pdf = (r["url"] + "#page=" + r["page"], *pdf[1:])
+                    else:
+                        kind = "Whole issue or supplement (no item-level match)"
                 else:
                     kind = "PDF"
                 wanted[key].append((*pdf, kind))

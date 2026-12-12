@@ -1097,6 +1097,68 @@ def reprint_and_order():
         )
 
 
+def historical_scans():
+    """Verify source-specific decisions and both locators of each sample."""
+    from scan_checks import checks, starts, key, ACCEPTED
+    from legacy import linked_pdf
+
+    reviewed = checks()
+    decisions = set()
+    for (fields, url), row in reviewed.items():
+        assert digest(file(url)) == row["sha256"]
+        lang, issue_url, issue, title = fields
+        assert linked_pdf(dict(lang=lang, url=issue_url, title=title)) == url
+    all_links = {r["url"] for r in reviewed.values()}
+    targets = {
+        (r["id"], r["lang"]): r
+        for r in rows("results/targets.tsv.gz")
+        if r["via"] == "scan-review"
+    }
+    rejected = set()
+    checks_88 = {}
+    for r in rows("data/editions.tsv.gz"):
+        ident = r["id"], r["lang"]
+        if r["source"] not in all_links and ident not in targets:
+            continue
+        url = r["source"] or targets[ident]["listed_source"]
+        record = key(r), url
+        if record not in reviewed:
+            continue
+        decisions.add(record)
+        entry = reviewed[record]
+        if entry["decision"] in ACCEPTED:
+            assert r["state"] == "stored" and r["sha256"] == entry["sha256"]
+            if "110/GM/88" in r["title"]:
+                assert r["id"] == "print-4d2d05576f184efc"
+                checks_88[r["lang"]] = (
+                    url.split("/")[-1],
+                    entry["page"],
+                    entry["printed_page"],
+                )
+        else:
+            assert r["state"] == "unlinked" and not r["source"]
+            assert targets[ident]["listed_sha256"] == entry["sha256"]
+            assert targets[ident]["observed"] == entry["heading"]
+            rejected.add(ident)
+    assert decisions == set(reviewed)
+    assert rejected == set(targets)
+    assert not any((r["id"], r["lang"]) in rejected for r in rows("results/pdf.tsv.gz"))
+    assert checks_88 == {
+        "cn": ("pt-126-88-cn.pdf", "3", "4208"),
+        "pt": ("ds-110-88.pdf", "1", "4208"),
+    }
+    confirmed = set()
+    for r in rows("results/volumes.tsv.gz"):
+        if r["scope"] != "issue" or not r["page"]:
+            continue
+        k = r["id"], r["url"], r["sha256"]
+        point = starts()[k]
+        assert r["sha256"] == digest(file(r["url"]))
+        assert (int(r["page"]), r["printed_page"]) == (point["page"], point["printed"])
+        confirmed.add((k, r["lang"]))
+    assert confirmed == {(k, l) for k in starts() for l in ("cn", "pt")}
+
+
 def historical_pages():
     from judgments import CASES, reviewed
     from locations import follow
@@ -1216,6 +1278,7 @@ if __name__ == "__main__":
     procedure()
     reprint_and_order()
     historical_pages()
+    historical_scans()
     numbered_navigation()
     adjoining_numbers()
     extract_boundaries()
