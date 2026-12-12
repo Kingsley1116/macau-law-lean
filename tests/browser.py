@@ -107,6 +107,37 @@ with sync_playwright() as api:
         p.click('nav a[href="#research"]')
         p.wait_for_selector("#leads a")
         shot("research")
+        p.locator('a[href="#research/coverage"]').first.click()
+        p.wait_for_selector("#coverage-year")
+        assert p.evaluate("""() => {
+          const counted = {};
+          for (const row of catalogue) {
+            if (row[0] === "BL") continue;
+            const table = counted[row.year] ??= {};
+            table[row.format] = (table[row.format] || 0) + 1;
+          }
+          return Object.keys(counted).length === Object.keys(RELEASE.coverage).length &&
+            Object.entries(RELEASE.coverage).every(([year,group]) =>
+              ["parallel","web","pdf","volume","listing","empty","extract"].every(
+                kind => group[kind] === (counted[year]?.[kind] || 0)));
+        }""")
+        shot("coverage")
+        p.select_option("#coverage-year", "1999")
+        p.wait_for_selector(
+            '.coverage-list a[href*="year=1999"][data-format="parallel"]'
+        )
+        shown = p.locator(
+            '.coverage-list a[data-format="parallel"] strong'
+        ).inner_text()
+        p.locator('.coverage-list a[data-format="parallel"]').click()
+        p.wait_for_selector("#matches a")
+        assert p.input_value("#year") == "1999"
+        assert (
+            p.input_value("#format") == "parallel"
+            and shown in p.locator("#count").inner_text()
+        )
+        p.click('nav a[href="#research"]')
+        p.wait_for_selector("#leads a")
         p.select_option("#filter", "historical")
         p.wait_for_selector(
             '#filter option[value="historical"][selected]', state="attached"
@@ -350,6 +381,18 @@ with sync_playwright() as api:
             ).first.click()
             p.locator("#doc-cn .highlight").filter(has_text="第四條").wait_for()
             assert p.locator("#doc-cn .highlight").count() == 1
+        p.goto(url + "#law/3220?lang=cn&pos=31")
+        p.locator("#doc-cn .highlight").filter(has_text="本法令第五條").wait_for()
+        p.locator('.accounts a[href$="cn&pos=14"]').click()
+        p.locator("#doc-cn .highlight").filter(has_text="銷五條").wait_for()
+        assert p.locator('a.localPdf[href$="#page=2"]').count() == 2
+        p.locator('.accounts a[href$="pt&pos=14"]').click()
+        p.locator("#doc-pt .highlight").filter(has_text="Art. 5.º").wait_for()
+        p.locator('.accounts a[href$="pt&pos=56"]').click()
+        p.locator("#doc-pt .highlight").filter(
+            has_text="Comissão de Inscrição"
+        ).wait_for()
+        assert p.locator('a.localPdf[href$="#page=3"]').count() == 2
         p.goto(url + "#law/3455?lang=pt&pos=6")
         p.locator("#doc-pt .highlight").filter(has_text="143.º").wait_for()
         assert p.locator(".teaching li").count() == 4

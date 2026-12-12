@@ -61,6 +61,7 @@ scripts/current.sh --from /path/to/snapshot --roundtrip
 
 | 檔案 | 內容 |
 |---|---|
+| `results/coverage.tsv` | 每年一行，`records` 不含額外的《基本法》。`parallel` 至 `listing` 七欄按可查閱的來源分組。`official` 至 `pt_only` 六欄按中葡配對方法或未成對語文分組。兩組各自相加均等於該年紀錄數。 |
 | `data/rules.psv` | 條號、法律效果類別、中葡條件、中葡結論。加號連接合取條件，驚嘆號代表該原子事實須為假。未知道事實時不推論。 |
 | `data/editions.tsv.gz` | 每個語文版本的標題、摘要、來源、狀態、長度、SHA-256、文字抽取情況。BL 是額外收錄的《基本法》。`listing_id` 空白表示從同期公報補回的另一語文版本，沒有對應的原始清單行。 |
 | `results/listing.tsv.gz` | 原始語文、頁次、行序、原始鍵、配對後的鍵、是否跨頁重複。只合併一頁最後一行和下一頁第一行中標題、摘要、期刊、網址相同的具編號文書，有官方編號時必須相同。其他同名或重號紀錄保留。[補回另一語文](../scripts/counterparts.py)時先查遍兩份原始清單。只接受一邊缺行、另一邊有官方編號的紀錄，對照兩份公報目錄與正文的相互語文連結、標題、完整序號、刊登日期及同一原刊 PDF 連結。補回的版本另記 `issue-counterpart`，不計入兩份原始清單的配對數。 |
@@ -116,6 +117,14 @@ python3 scripts/lookup.py 17551 --article 986 --text
 ```sh
 gzip -dc results/confirmations.tsv.gz | awk -F '\t' '$14 != "aligned" || $15 == "placeholder"'
 ```
+
+## 目錄紀錄與語文版本
+
+[年份查詢](../site/index.html#research/coverage)可按非零的來源數字開啟相應清單。選取的年份來自刊登資料，不代表施行年份。沒有收錄的年份不作零項處理。以 `cn` 或 `pt` 表示目錄語文，不假設該版本正文存在或一份掃描必定有兩種文字。
+
+[分年表](../results/coverage.tsv)的 `parallel`、`web` 分別要求兩邊或只有一邊有可抽取文字的網頁。否則按文書 PDF、空白或提示網頁、批示摘錄、整期連結、只有目錄依次分類。`volume` 只表示找到整期或副刊連結，是否已保存檔案另查 `volumes.tsv.gz`。`extract` 指已核對的合併摘錄。若某文書同時有網頁和原刊 PDF，仍只算一項。閱讀器另有「離線選讀」和「已核對原刊頁」篩選，兩者可與上述分類重疊。
+
+第二組依次計有共同官方編號的目錄配對、從當期目錄補回另一語文、共用單篇 PDF 的本機配對、按刊載資料核對的本機配對，以及只有中文或葡文目錄一邊的紀錄。`scripts/evidence.py` 核對兩組總數及分項。`tests/browser.py` 在離線瀏覽器逐年、逐來源比較篩選結果。
 
 ## 逐次追查條號
 

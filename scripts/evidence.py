@@ -11,6 +11,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import availability
 import confirmations
 import counterparts
 import scopes
@@ -936,11 +937,13 @@ def check(use_lean=True, update=False, local=False):
         assert stats.get(k, 0) == n, (k, stats.get(k), n)
     confirmations.audit(index, confirmation_rows, stats, use_lean, annex_tables)
     scopes.review(rows, release, index, update, local)
+    availability.check(index, release, update)
     artifacts = [
         str(scopes.INPUT),
         str(scan_checks.INPUT),
         str(scan_checks.STARTS),
         str(scopes.OUTPUT),
+        str(availability.PATH),
         str(readings.PATH),
         "data/editions.tsv.gz",
         "data/rules.psv",

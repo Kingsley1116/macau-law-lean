@@ -151,7 +151,10 @@ function tiles() {
   return (
     '<div class="stats"><div class="frame">' +
     counters
-      .map(([n, s]) => `<div><b>${fmt(n)}</b><span>${s}</span></div>`)
+      .map(([n, s], i) => {
+        const label = `<b>${fmt(n)}</b><span>${s}${!i && info.coverage ? " ↗" : ""}</span>`;
+        return `<div>${i || !info.coverage ? label : `<a href="#research/coverage">${label}</a>`}</div>`;
+      })
       .join("") +
     "</div></div>"
   );
@@ -721,7 +724,28 @@ function teachingCase(k) {
     .join("")}</ol>
   <small class="muted">${t("只按刊登日期排列，沒有推定生效日期或個案適用的版本。", "A ordem de publicação não determina a entrada em vigor nem a versão aplicável a um caso.")}</small></section>`;
 }
+const accountsReview = info.lookup_reviews?.some(
+  (r) =>
+    r[0] === "3220" &&
+    r[1] === "cn" &&
+    r[6] === "parallel" &&
+    r[8] === "3220" &&
+    r[10] === "14",
+);
 function casePanel(k) {
+  if (accountsReview && k === "3220") {
+    const order = "print-7545569d8437144b";
+    const original = byID.get(k)[2][6];
+    return `<section class="panel stack comparison accounts">
+      <h2>${t("查不到第五條？", "Onde está o artigo 5.º?")}</h2>
+      <p>${t("第十一條引用第五條的前三項。中文網頁將標題寫成「銷五條」，按條號查找時就會漏掉。葡文原刊第 662 頁左欄有第五條，右欄有這段提述。", "O artigo 11.º remete para as três primeiras alíneas do artigo 5.º. A grafia «銷五條» impede a identificação do número no texto chinês. Na página 662, o artigo 5.º aparece à esquerda e a remissão à direita.")}</p>
+      <div class="flex"><a href="#law/3220?lang=cn&pos=31">${t("第十一條引文", "Remissão do artigo 11.º")}</a>
+      <a href="#law/3220?lang=cn&pos=14">中 · 銷五條</a>
+      <a href="#law/3220?lang=pt&pos=14">PT · Art. 5.º</a>
+      ${original ? anchor(original + "#page=2", t("原刊第 662 頁", "Boletim, p. 662")) : ""}</div>
+      ${byID.get(order)?.[1]?.[11]?.scan === "match" ? `<p><a href="#law/${order}">${t("1997 年委任批示", "Despacho de nomeação de 1997")}</a> → <a href="#law/3220?lang=pt&pos=56">${t("第十六條第一款 · 委員會", "Artigo 16.º, n.º 1 · Comissão")}</a></p>` : ""}
+      </section>`;
+  }
   if (teachingReviewed && teaching.some(([id]) => k === id))
     return teachingCase(k);
   if (k === "18364" && byID.get(k)[1]?.[11]?.parent === "18319")
@@ -983,7 +1007,12 @@ async function law(k, params) {
   const seq = revision;
   const annexRows = (window.CONFIRMATIONS || []).filter((r) => r[0] === k);
   const current = annexRows.find((r) => r[2] === params.get("item"));
-  const printPage = checkedPages.get(k + "/" + (current?.[2] || ""));
+  const printPage =
+    k === "3220" && accountsReview
+      ? params.get("pos") === "56" || params.get("article") === "16"
+        ? [663, 3]
+        : [662, 2]
+      : checkedPages.get(k + "/" + (current?.[2] || ""));
   const pages =
     info.lookup_reviews?.filter((row) => row[6] === "volume" && row[8] === k) ||
     [];
@@ -1682,6 +1711,88 @@ function showPeriods(params) {
       location.hash = `research/periods?day=${value}&range=${group}`;
   };
 }
+function showCoverage(params) {
+  const years = Object.keys(info.coverage).sort().reverse();
+  const wanted = params.get("year");
+  const year = years.includes(wanted) ? wanted : "";
+  const selected = year
+    ? info.coverage[year]
+    : Object.values(info.coverage).reduce((total, r) => {
+        for (const [key, n] of Object.entries(r))
+          total[key] = (total[key] || 0) + n;
+        return total;
+      }, {});
+  const types = [
+    "parallel",
+    "web",
+    "pdf",
+    "extract",
+    "volume",
+    "empty",
+    "listing",
+  ];
+  const pairs = {
+    official: t("同一官方編號", "Identificador oficial comum"),
+    counterpart: t("從同期目錄補回", "Versão recuperada no sumário"),
+    common_pdf: t("同一檔案及編號", "Mesmo PDF e número"),
+    printed: t("按刊期及編號配對", "Edição e numeração"),
+    cn_only: t("僅有中文紀錄", "Só registo chinês"),
+    pt_only: t("僅有葡文紀錄", "Só registo português"),
+  };
+  const link = (format) =>
+    "#home?" +
+    new URLSearchParams({
+      ...(year ? { year } : {}),
+      ...(format ? { format } : {}),
+    });
+  const fraction = (key) => ((selected[key] || 0) * 100) / selected.records;
+  const share = (key) => {
+    const n = fraction(key);
+    return n > 0 && n < 0.1
+      ? t("&lt;0.1%", "&lt;0,1%")
+      : n.toLocaleString(t("zh-Hant", "pt-PT"), { maximumFractionDigits: 1 }) +
+          "%";
+  };
+  const paired = selected.records - selected.cn_only - selected.pt_only;
+  const label = (y) =>
+    y === "unknown" ? t("年份不詳", "Ano desconhecido") : y;
+  main.innerHTML = page(
+    t("目錄收錄範圍", "Cobertura do catálogo"),
+    `
+  <div class="group coverage-controls"><label for="coverage-year">${t("公報年份", "Ano do Boletim")}</label>
+  <select id="coverage-year">${opt("", t("全部年份", "Todos os anos"), year)}${years.map((y) => opt(y, label(y), year)).join("")}</select>
+  <a href="#research">${t("研究發現", "Estudos")} →</a></div>
+  <div class="coverage">
+  <section class="panel stack">
+  <div class="group"><h2>${t("可查閱的來源", "Fontes disponíveis")}</h2>
+  <a class="coverage-total" href="${link("")}">${t(`共 ${fmt(selected.records)} 項`, `${fmt(selected.records)} registos`)} ↗</a></div>
+  <svg class="coverage-bar" viewBox="0 0 ${selected.records} 1" preserveAspectRatio="none" aria-hidden="true">${types.map((key, i) => `<rect data-source="${key}" x="${types.slice(0, i).reduce((sum, k) => sum + selected[k], 0)}" width="${selected[key]}" height="1" />`).join("")}</svg>
+  <div class="coverage-list">${types
+    .map((key) => {
+      const cells = `<span class="dot" data-source="${key}"></span><span>${formats[key][+pt]}</span><strong>${fmt(selected[key])}</strong><small>${share(key)}</small>`;
+      return selected[key]
+        ? `<a href="${link(key)}" data-format="${key}">${cells}</a>`
+        : `<div class="muted">${cells}</div>`;
+    })
+    .join("")}</div>
+  <small>${t("每項只計一次。先看有沒有可抽取正文的網頁，再看文書 PDF、摘錄或整期連結。按來源查看清單。", "Cada registo conta uma vez. Dá-se prioridade às páginas com texto extraído, seguidas dos PDF individuais, extractos e edições completas. Escolha uma fonte para ver os registos.")}</small>
+  </section>
+  <section class="panel stack">
+  <h2>${t("中葡目錄配對", "Correspondência entre catálogos")}</h2>
+  <p class="coverage-summary">${t(`有 <strong>${fmt(paired)}</strong> 項可對照兩種語文的紀錄。`, `Há <strong>${fmt(paired)}</strong> registos associados nas duas línguas.`)}</p>
+  <dl class="coverage-pairs">${Object.entries(pairs)
+    .map(([key, s]) => `<div><dt>${s}</dt><dd>${fmt(selected[key])}</dd></div>`)
+    .join("")}</dl>
+  <small>${t("配對只表示可對照兩份紀錄。兩邊可能連到同一份葡文掃描。這裏不計另行收錄的《基本法》。", "A associação refere-se às fichas. Ambas podem apontar para uma só digitalização em português. A Lei Básica, recolhida separadamente, fica fora desta contagem.")}</small>
+  <a href="../results/coverage.tsv" download>${t("下載各年份統計", "Descarregar dados por ano")} · TSV ↓</a>
+  </section></div>`,
+  );
+  $("#coverage-year").onchange = (ev) => {
+    location.hash =
+      "research/coverage" + (ev.target.value ? "?year=" + ev.target.value : "");
+  };
+}
+
 function research(params) {
   const studies = [
     [
@@ -1701,6 +1812,14 @@ function research(params) {
       t(
         "同一行兩個日期。由第 27/2024 號法律附件四第 5 項，追溯至 1994 年的中葡公報。",
         "A linha 5 do anexo IV à Lei n.º 27/2024 contém duas datas. Compare as duas colunas com o Boletim de 1994.",
+      ),
+    ],
+    [
+      "law/3220?lang=cn&pos=31",
+      t("查不到第五條？", "Onde está o artigo 5.º?"),
+      t(
+        "中文網頁有一行以「銷五條」開頭。對照葡文原刊第 662 頁的兩欄，看看第十一條引用了哪三項。",
+        "A epígrafe chinesa começa por «銷五條». Compare as duas colunas da página 662 e as três alíneas citadas no artigo 11.º.",
       ),
     ],
     [
@@ -1973,7 +2092,7 @@ function research(params) {
     `
   <div class="cards">${studies.map(([href, title, p], i) => `<a class="panel" href="#${href}"><small>${String(i + 1).padStart(2, "0")}</small><h3>${title} ↗</h3><p>${p}</p></a>`).join("")}</div>
   <h2>${t("核查範圍", "Âmbito da análise")}</h2>
-  <div class="flex"><a href="#home?format=scans">${t("按已核對的原刊頁碼查找", "Pesquisar por página impressa conferida")} →</a>
+  <div class="flex">${info.coverage ? `<a href="#research/coverage">${t("按年份查看收錄範圍", "Ver cobertura por ano")} →</a>` : ""}<a href="#home?format=scans">${t("按已核對的原刊頁碼查找", "Pesquisar por página impressa conferida")} →</a>
   <a href="#home?format=reading">${t(`離線選讀 · ${fmt(stats.reading_records || 0)} 份文書`, `Textos incluídos · ${fmt(stats.reading_records || 0)} diplomas`)} →</a></div>
   <div class="panel stack"><p>${t(`中、葡目錄分別有 ${fmt(info.lists.cn)} 及 ${fmt(info.lists.pt)} 筆，另收錄基本法。已取得 ${fmt(stats.stored)} 筆版本的原始文件，當中 ${fmt(stats.with_blocks)} 筆抽取到文字。共識別 ${fmt(stats.mentions)} 次條號提述和 ${fmt(stats.explicit)} 個指定類型連結。`, `Listas com ${fmt(info.lists.cn)} e ${fmt(info.lists.pt)} registos, mais a Lei Básica. ${fmt(stats.stored)} versões com ficheiro e ${fmt(stats.with_blocks)} com blocos de texto. ${fmt(stats.mentions)} remissões textuais e ${fmt(stats.explicit)} ligações seleccionadas.`)}</p>
   <p>${t(`逐一查找 ${fmt(stats.lookups_self || 0)} 次明示本法提述和 ${fmt(stats.lookups_BL || 0)} 條基本法連結。兩種語文都能唯一定位的文書與目標條號組合有 ${fmt(stats.paired_addresses || 0)} 組。找到位置無法單獨確認法律效力。`, `Foram procuradas ${fmt(stats.lookups_self || 0)} remissões explícitas dentro do diploma e ${fmt(stats.lookups_BL || 0)} ligações à Lei Básica. Em ${fmt(stats.paired_addresses || 0)} combinações de diploma, âmbito e artigo, há um único destino nas duas línguas. A localização não confirma a vigência.`)}</p>
@@ -2032,6 +2151,8 @@ function route() {
   if (view === "basic") basic(id);
   else if (view === "lab") lab();
   else if (view === "law") law(id, params);
+  else if (view === "research" && id === "coverage" && info.coverage)
+    showCoverage(params);
   else if (view === "research" && id === "periods") showPeriods(params);
   else if (view === "research") research(params);
   else home(params);
@@ -2065,9 +2186,11 @@ async function start() {
     r.kind = kind(r);
     r.format = sourceFormat(r);
     r.year =
-      heading(r)[2].match(/(?:18|19|20)\d{2}(?=\/\d{2}\/\d{2})/)?.[0] ||
+      (r[1]?.[2] + " " + r[2]?.[2]).match(
+        /(?:18|19|20)\d{2}(?=\/\d{2}\/\d{2})/,
+      )?.[0] ||
       r[4]?.[2]?.slice(0, 4) ||
-      "";
+      (r[0] === "BL" ? "" : "unknown");
     const locations = [r[1], r[2]].flatMap((entry, i) =>
       (entry?.[8] || []).map(
         ([n, line]) => `${i === 0 ? "cn" : "pt"}${n}-${line}`,

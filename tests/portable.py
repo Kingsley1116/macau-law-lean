@@ -64,6 +64,13 @@ def run():
             page.wait_for_selector("#doc-cn .scroller")
             assert "離線選讀" in page.locator("#reading-mode").inner_text()
             assert not page.locator(".localPdf").count()
+            page.goto(url + "#research/coverage?year=1872")
+            page.wait_for_selector("#coverage-year")
+            assert page.input_value("#coverage-year") == "1872"
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            page.locator(".coverage-total").click()
+            page.wait_for_selector("#matches a")
+            assert page.input_value("#year") == "1872"
             page.goto(url + "#home?format=scans&q=724")
             result = page.locator('a[href="#law/print-0ebd1e60636b9166"]')
             result.wait_for()

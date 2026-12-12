@@ -387,6 +387,21 @@ def reviewed_scopes():
         for key, r in editions.items()
         if r["extraction"] == "html"
     }
+    cn, pt = texts["3220", "cn"], texts["3220", "pt"]
+    assert cn[13].startswith("銷五條") and "本法令第五條" in cn[30]
+    assert pt[13].startswith("Art. 5.º") and "artigo 5.º" in pt[30]
+    assert "Comissão de Inscrição" in pt[55] and "會計暨核數師註冊委員會" in cn[55]
+    for lang in ("cn", "pt"):
+        pdf = next(
+            r
+            for r in rows("results/pdf.tsv.gz")
+            if r["id"] == "3220" and r["lang"] == lang
+        )
+        assert (
+            pdf["sha256"]
+            == digest(file(pdf["url"]))
+            == "7fafd29a96dfa2cb1108cc872cd7616bed038b73b15ca2713a6f1330eee757e6"
+        )
     law = texts["19401", "cn"]
     assert law[14:16] == ["第四條", "不得兼任"] and law[53:55] == [
         "第四條",
