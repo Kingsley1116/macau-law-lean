@@ -125,7 +125,24 @@ function kind(r) {
 const searchBar = (id, label, q) =>
   `<form class="bar" id="${id}"><input name="q" type="search" aria-label="${label}" placeholder="${label}" value="${e(q)}"><button class="primary">${t("搜尋", "Pesquisar")}</button></form>`;
 let lastSearch = "home";
+const groupsByState = {
+  all: ["全部狀況", "Todos os estados"],
+  in_force_label: ["標記生效", "Em vigor (rótulo)"],
+  partial: ["部分生效", "Parcialmente em vigor"],
+  repealed: ["廢止", "Revogado"],
+  ceased: ["失效或不生效", "Cessado"],
+  pending: ["待生效", "Pendente"],
+  other: ["其他標記", "Outros"],
+  unknown: ["未核實", "Sem verificação"],
+};
 function home(params) {
+  const state = params.get("state") || "all",
+    year = params.get("year") || "all";
+  const years = Array.from(
+    new Set(catalogue.map((r) => r.year).filter(Boolean)),
+  )
+    .sort()
+    .reverse();
   const q = params.get("q") || "",
     type = params.get("type") || "all",
     full = params.get("text") === "1";
@@ -137,6 +154,13 @@ function home(params) {
     <div class="frame section">
     <div class="group"><h2>${t("法例目錄", "Catálogo de diplomas")}</h2><div class="flex">
     <label><input type="checkbox" id="full" ${full ? "checked" : ""}>${t("搜尋本機全文", "Texto integral local")}</label>
+    <select id="year" aria-label="${t("公報年份", "Ano")}">${opt("all", t("全部年份", "Todos os anos"), year)}${years.map((y) => opt(y, y, year)).join("")}</select>
+    <select id="state" aria-label="${t("搜法易狀況", "LegisMac")}">${Object.entries(
+      groupsByState,
+    )
+      .filter(([k]) => k === "all" || stats["status_" + k])
+      .map(([k, v]) => opt(k, v[+pt], state))
+      .join("")}</select>
     <select id="type" aria-label="${t("法規類別", "Tipo")}">${kinds.map((a) => opt(a[0], a[pt ? 2 : 1], type)).join("")}</select></div></div>
     ${searchBar("search", t("輸入法規編號、中葡名稱或關鍵字", "Número, título ou palavra-chave"), q)}
     <div class="group"><span class="muted" id="count" role="status"></span>
@@ -146,6 +170,8 @@ function home(params) {
     const a = new URLSearchParams();
     const value = $("#search input").value.trim();
     if (value) a.set("q", value);
+    for (const x of ["year", "state"])
+      if ($("#" + x).value !== "all") a.set(x, $("#" + x).value);
     if ($("#type").value !== "all") a.set("type", $("#type").value);
     if ($("#full").checked) a.set("text", 1);
     if (p !== 1) a.set("p", p);
@@ -157,11 +183,17 @@ function home(params) {
   };
   $("#search").onsubmit = submit;
   $("#type").onchange = submit;
+  $("#year").onchange = submit;
+  $("#state").onchange = submit;
   $("#full").onchange = submit;
   const needle = Model.fold(q),
     seq = revision;
   const filtered = catalogue.filter(
-    (r) => r[0] !== "BL" && (type === "all" || r.kind === type),
+    (r) =>
+      (r[0] !== "BL" || !!needle) &&
+      (type === "all" || r.kind === type) &&
+      (state === "all" || r[5] === state) &&
+      (year === "all" || r.year === year),
   );
   const render = (rows) => {
     if (seq !== revision) return;
@@ -193,12 +225,23 @@ function home(params) {
     }
   };
   if (!full || !needle)
-    return render(filtered.filter((r) => r.search.includes(needle)));
+    return render(
+      filtered.filter(
+        (r) =>
+          r.search.includes(needle) ||
+          (r[0] === "BL" && "澳門基本法".includes(needle)),
+      ),
+    );
   searchFull(filtered, needle, seq, render);
 }
 let previous = null;
 async function searchFull(rows, needle, seq, render) {
-  const key = needle + "|" + $("#type").value;
+  const key = JSON.stringify([
+    needle,
+    $("#type").value,
+    $("#year").value,
+    $("#state").value,
+  ]);
   if (previous?.key === key) return render(previous.rows);
   const results = [];
   const groups = new Map();
@@ -343,7 +386,7 @@ async function law(k, params) {
   main.innerHTML = page(
     e(docTitle(k)),
     `<p class="note">${t("按公布版本展示，未確認現行效力。表格、附件和修訂請以公報為準。", "Versão publicada, sem certificação de vigência. Confirme quadros, anexos e alterações no Boletim Oficial.")}</p>
-    <div class="panel">${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + e(r[4][3]) + " · " + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
+    <div class="panel">${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + e(r[4][3]) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
     <div class="columns">${(pt ? panes.reverse() : panes).join("")}</div><p class="muted">${t("目錄編號", "Registo")} · ${e(k)}</p>`,
     e(lastSearch),
   );
@@ -590,6 +633,10 @@ async function start() {
   };
   for (const r of catalogue) {
     r.kind = kind(r);
+    r.year =
+      heading(r)[2].match(/(?:19|20)\d{2}(?=\/\d{2}\/\d{2})/)?.[0] ||
+      r[4]?.[2]?.slice(0, 4) ||
+      "";
     r.search = Model.fold([r[0], r[1]?.[1], r[2]?.[1]].join("|"));
     const m = r[1]?.[0].match(/^第(\d+)\/(\d+)(?:\/M)?號(.+)$/);
     if (m && Object.hasOwn(codes, m[3])) {

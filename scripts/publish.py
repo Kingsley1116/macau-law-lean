@@ -384,7 +384,16 @@ def run(partial):
                         pdfs.get((key, lang), ""),
                     ]
 
-                cat.append([key, entry("cn"), entry("pt"), batch, statuses.get(key)])
+                cat.append(
+                    [
+                        key,
+                        entry("cn"),
+                        entry("pt"),
+                        batch,
+                        statuses.get(key),
+                        classify(statuses[key][3]) if key in statuses else "unknown",
+                    ]
+                )
             (LOCAL / f"{batch}.js").write_text(
                 f'window.receive({batch},"{gz(texts)}");\n'
             )
