@@ -20,6 +20,11 @@ let pt = false,
 const t = (cn, por) => (pt ? por : cn);
 const page = (title, body, back = "home") =>
   `<div class="frame section stack"><a class="crumb" href="#${back}">← ${t("法例目錄", "Catálogo")}</a><h1>${title}</h1>${body}</div>`;
+const displayIssue = (text) =>
+  text.replace(
+    /^((?:《公報》第\d+期|B\.O\. n\.º: \d+))((?:18|19|20)\d{2}\/\d{2}\/\d{2})$/,
+    "$1, $2",
+  );
 const anchor = (url, txt) =>
   /^https:\/\/(?:www\.|images\.|search\.)?bo\.dsaj\.gov\.mo\//i.test(url)
     ? `<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${txt} ↗</a>`
@@ -225,8 +230,8 @@ function home(params) {
     const pages = Math.max(1, Math.ceil(rows.length / 20)),
       n = Math.min(cur, pages);
     $("#count").textContent = t(
-      `共 ${fmt(rows.length)} 項 · 按目錄編號排列`,
-      `${fmt(rows.length)} registos · Por número de catálogo`,
+      `共 ${fmt(rows.length)} 項 · 按公報目錄次序`,
+      `${fmt(rows.length)} registos · Ordem do catálogo`,
     );
     $("#matches").innerHTML = rows.length
       ? `<div class="list">${rows
@@ -238,7 +243,7 @@ function home(params) {
               ? summary.slice(title.length).replace(/^[\s,，:：-]+/, "")
               : summary;
             return `<a class="row" href="#law/${e(r[0])}"><span class="tag">${label}</span><span><strong>${e(title)}</strong>
-      <span class="desc">${e(desc)}</span><span class="meta">${e(issue)} · ${r[1] && r[2] ? "中 / PT" : r[1] ? "中" : "PT"}</span></span><span class="arrow">→</span></a>`;
+      <span class="desc">${e(desc)}</span><span class="meta">${e(displayIssue(issue))} · ${r[1] && r[2] ? "中 / PT" : r[1] ? "中" : "PT"}</span></span><span class="arrow">→</span></a>`;
           })
           .join(
             "",
@@ -399,14 +404,36 @@ async function law(k, params) {
       return (
         '<div class="notice">' + t("缺少目錄紀錄", "Sem registo") + "</div>"
       );
-    const [title, summary, issue, url, state, issueUrl, pdf, listed] = entry;
+    const [
+      title,
+      summary,
+      issue,
+      url,
+      state,
+      issueUrl,
+      pdf,
+      listed,
+      locations = [],
+    ] = entry;
+    const sourceRows = locations
+      .map(([pageNo, line]) =>
+        anchor(
+          `https://www.bo.dsaj.gov.mo/${l}/legis/list/a/?p=${pageNo}`,
+          t(
+            `目錄第 ${pageNo} 頁 · 快照第 ${line} 行`,
+            `Catálogo, pág. ${pageNo} · Linha ${line} na recolha`,
+          ),
+        ),
+      )
+      .join(" · ");
     const official =
       anchor(url, url === pdf ? "PDF" : t("公報原文", "Original")) ||
       anchor(issueUrl, t("公報目錄", "Sumário"));
     return `<article class="panel stack" lang="${i ? "pt" : "zh-Hant"}">
     <div class="group"><span class="tag">${i ? "Português" : "繁體中文"}</span>${official} ${pdf && url !== pdf ? anchor(pdf, "PDF") : ""}</div><h2>${e(title)}</h2>
     ${listed ? `<p class="note">${t("目錄連結的標題、日期或定位需核對，請對照", "Divergência entre a ligação e o destino. Confirme no")} ${anchor(issueUrl, t("當期目錄", "sumário"))} · ${anchor(listed, t("原連結", "ligação inicial"))}</p>` : ""}
-    <span class="muted">${e(issue)}</span><p>${e(summary)}</p>
+    <span class="muted">${e(displayIssue(issue))}</span><p>${e(summary)}</p>
+    ${sourceRows ? `<small>${sourceRows}</small>` : ""}
     <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
   });
   main.innerHTML = page(
@@ -839,6 +866,7 @@ function research(params) {
   <h2>${t("核查範圍", "Âmbito da análise")}</h2>
   <div class="panel stack"><p>${t(`中、葡目錄分別有 ${fmt(info.lists.cn)} 及 ${fmt(info.lists.pt)} 筆，另收錄基本法。已取得 ${fmt(stats.stored)} 筆版本的原始文件，當中 ${fmt(stats.with_blocks)} 筆抽取到文字。共識別 ${fmt(stats.mentions)} 次條號提述和 ${fmt(stats.explicit)} 個指定類型連結。`, `Listas com ${fmt(info.lists.cn)} e ${fmt(info.lists.pt)} registos, mais a Lei Básica. ${fmt(stats.stored)} versões com ficheiro e ${fmt(stats.with_blocks)} com blocos de texto. ${fmt(stats.mentions)} remissões textuais e ${fmt(stats.explicit)} ligações seleccionadas.`)}</p>
   <p>${t(`逐一查找 ${fmt(stats.lookups_self || 0)} 次明示本法提述和 ${fmt(stats.lookups_BL || 0)} 條基本法連結。兩種語文都能唯一定位的文書與目標條號組合有 ${fmt(stats.paired_addresses || 0)} 組。找到位置無法單獨確認法律效力。`, `Foram procuradas ${fmt(stats.lookups_self || 0)} remissões explícitas dentro do diploma e ${fmt(stats.lookups_BL || 0)} ligações à Lei Básica. Em ${fmt(stats.paired_addresses || 0)} combinações de diploma, âmbito e artigo, há um único destino nas duas línguas. A localização não confirma a vigência.`)}</p>
+  ${stats.overlap_cn || stats.overlap_pt ? `<p>${t(`相鄰分頁重覆列出相同編號及摘要的紀錄，中文 ${fmt(stats.overlap_cn || 0)} 行、葡文 ${fmt(stats.overlap_pt || 0)} 行。原行已保存，閱讀器只顯示一次。`, `Linhas repetidas na passagem de página com o mesmo número e resumo. Foram registadas ${fmt(stats.overlap_cn || 0)} em chinês e ${fmt(stats.overlap_pt || 0)} em português. As linhas foram preservadas. O leitor mostra cada registo uma vez.`)}</p>` : ""}
   <p>${info.roundtrip ? t(`Lean 已逐一還原並核對 ${fmt(info.roundtrip.files)} 份檔案，包含目錄及公報索引頁。`, `O Lean reconstituiu ${fmt(info.roundtrip.files)} ficheiros, incluindo índices e sumários.`) : t("全文還原核查尚未完成。", "Verificação integral pendente.")}</p></div>
   <div class="group"><h2>${t("待覆核線索", "Indícios para revisão")}</h2><select id="filter" aria-label="${t("類別", "Categoria")}">${Object.keys(
     labels,
@@ -904,7 +932,11 @@ function route() {
 }
 async function start() {
   catalogue = await unpack(CATALOGUE);
-  catalogue.sort((a, b) => (Number(b[0]) || 0) - (Number(a[0]) || 0));
+  const order = (r) => {
+    const [n, line] = (r[1] || r[2])?.[8]?.[0] || [Number.MAX_SAFE_INTEGER, 0];
+    return n * 100 + line;
+  };
+  catalogue.sort((a, b) => order(a) - order(b));
   byID = new Map(catalogue.map((r) => [r[0], r]));
   const codes = {
     法律: "lei",
@@ -917,10 +949,15 @@ async function start() {
   for (const r of catalogue) {
     r.kind = kind(r);
     r.year =
-      heading(r)[2].match(/(?:19|20)\d{2}(?=\/\d{2}\/\d{2})/)?.[0] ||
+      heading(r)[2].match(/(?:18|19|20)\d{2}(?=\/\d{2}\/\d{2})/)?.[0] ||
       r[4]?.[2]?.slice(0, 4) ||
       "";
-    r.search = Model.fold([r[0], r[1]?.[1], r[2]?.[1]].join("|"));
+    const locations = [r[1], r[2]].flatMap((entry, i) =>
+      (entry?.[8] || []).map(
+        ([n, line]) => `${i === 0 ? "cn" : "pt"}${n}-${line}`,
+      ),
+    );
+    r.search = Model.fold([r[0], r[1]?.[1], r[2]?.[1], ...locations].join("|"));
     const m = r[1]?.[0].match(/^第(\d+)\/(\d+)(?:\/M)?號(.+)$/);
     if (m && Object.hasOwn(codes, m[3])) {
       const key = codes[m[3]] + "-" + Number(m[1]) + "-" + m[2];

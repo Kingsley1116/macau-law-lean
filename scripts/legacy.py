@@ -115,6 +115,11 @@ TYPES = {
     "共和國總統令": "Decreto do Presidente da República",
     "聲明": "Declaração",
     "議定書": "Protocolo",
+    "立法性法規": "Diploma Legislativo",
+    "省令": "Decreto Provincial",
+    "共和國議會決議": "Resolução da Assembleia da República",
+    "國令": "Decreto",
+    "命令": "Decreto",
 }
 
 
@@ -122,9 +127,19 @@ def publication(r):
     issue = r.get("issue_url", r.get("url", ""))
     base = re.sub(r"_cn(?=\.asp(?:#|$))", "", issue, flags=re.I)
     date = re.search(r"\d{4}/\d\d/\d\d", r.get("issue", ""))
-    if not date or not base or not safe(base):
-        return None
     lang = r.get("lang")
+    if not date or lang not in ("cn", "pt"):
+        return None
+    if not base:
+        # The oldest rows concatenate the printed issue number and date,
+        # without a hyperlink. Require the whole field, no guessed supplement.
+        pattern = r"《公報》第(\d+)期" if lang == "cn" else r"B\.O\. n\.º: (\d+)"
+        plain = re.fullmatch(pattern + re.escape(date[0]), r["issue"])
+        if not plain or r.get("issue_fragment"):
+            return None
+        base = "number:" + plain[1]
+    elif not safe(base):
+        return None
     title = short_title(r.get("title", ""))
     if lang in ("cn", "pt") and (
         protocol := re.fullmatch(r"(議定書|Protocolo) (\d+/\d+)", title)

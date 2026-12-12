@@ -154,10 +154,12 @@ def diploma_code(url):
     return f"{m[1].lower()}-{int(m[2])}-{m[3]}"
 
 
-def status_table(pairs):
+def status_table(pairs, aliases=None):
+    aliases = aliases or {}
     candidates = {}
     for part in sorted(Path(".cache/status").glob("[cp]*[0-9]")):
         for key, record in json.loads(part.read_text()).items():
+            key = aliases.get(key, key)
             if key not in pairs:
                 continue
             url, title, date, label = record

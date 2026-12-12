@@ -4,6 +4,7 @@ import argparse
 import csv
 import gzip
 import json
+import re
 import unicodedata
 from itertools import islice
 from pathlib import Path
@@ -20,6 +21,21 @@ def fold(s):
 
 
 def lookup(q):
+    # Old catalogue rows have no official numeric ID. Accept the original
+    # language/page/line even after a local association or a page overlap.
+    if address := re.fullmatch(r"(cn|pt)(\d+)-(\d+)", q):
+        with gzip.open("results/listing.tsv.gz", "rt", encoding="utf8") as f:
+            hit = next(
+                (
+                    r
+                    for r in csv.DictReader(f, delimiter="\t")
+                    if (r["lang"], r["page"], r["row"]) == address.groups()
+                ),
+                None,
+            )
+        if not hit:
+            return
+        q = hit["id"]
     key = fold(q)
     with gzip.open("data/editions.tsv.gz", "rt", encoding="utf8") as f:
         for row in csv.DictReader(f, delimiter="\t"):

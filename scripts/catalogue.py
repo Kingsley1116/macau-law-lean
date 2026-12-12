@@ -87,3 +87,14 @@ def entries(path):
             issue=text(issue),
             url=html.unescape(issue_url[1]) if issue_url else "",
         )
+
+
+def page_overlap(previous, current):
+    """Collapse only a complete, numbered row repeated at a page seam."""
+    fields = ("lang", "title", "summary", "issue", "url")
+    if not previous or any(previous[k] != current[k] for k in fields):
+        return False
+    left, right = previous["id"], current["id"]
+    if left.isdigit() or right.isdigit():
+        return left == right
+    return bool(re.search(r"\d", current["title"]))

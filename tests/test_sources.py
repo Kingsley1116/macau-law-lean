@@ -9,7 +9,7 @@ import tempfile
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from catalogue import short_title
+from catalogue import short_title, page_overlap
 from harvest import error_page, norm, pending_partition, save_partition
 from legacy import align, common_pdf, pdf_index
 from targets import inspect, index, published, check_row
@@ -130,6 +130,54 @@ class Sources(unittest.TestCase):
             html += '<li><a href="https://example.org/other.pdf">outside</a></li>'
             html += f'<p><a href="{PDF}">Boletim Oficial</a></p>'
             self.assertEqual(pdf_index(BASE, html), {norm(title): {PDF}})
+
+    def test_overlap_requires_an_identical_numbered_row(self):
+        r = dict(
+            id="20270",
+            lang="cn",
+            title="第9/2002號批示",
+            summary="摘要",
+            issue="日期",
+            url=BASE,
+        )
+        self.assertTrue(page_overlap(r, r))
+        for field in ("title", "summary", "url", "id", "issue", "lang"):
+            self.assertFalse(page_overlap(r, {**r, field: r[field] + "2"}))
+        old = dict(r, id="cn10-100")
+        self.assertTrue(page_overlap(old, dict(old, id="cn11-1")))
+        self.assertFalse(
+            page_overlap(dict(old, title="更正"), dict(old, id="cn11-1", title="更正"))
+        )
+
+    def test_historical_print_without_issue_link(self):
+        cn = dict(
+            lang="cn",
+            title="第1420號立法性法規",
+            issue="《公報》第26期1958/06/28",
+            url="",
+            source="",
+            state="unlinked",
+        )
+        pt = dict(
+            cn,
+            lang="pt",
+            title="Diploma Legislativo n.º 1420",
+            issue="B.O. n.º: 261958/06/28",
+        )
+
+        def pair(right):
+            return {"cn448-1": {"cn": cn}, "pt448-1": {"pt": right}}
+
+        self.assertEqual(len(align(pair(pt))), 2)
+        for field, value in [
+            ("issue", "B.O. n.º: 271958/06/28"),
+            ("issue", "B.O. n.º: 261958/06/29"),
+            ("issue", "B.O. n.º: 26, Sup. 1958/06/28"),
+            ("title", "Diploma Legislativo n.º 1421"),
+            ("title", "Decreto Provincial n.º 1420"),
+            ("issue_fragment", "sup"),
+        ]:
+            self.assertFalse(align(pair({**pt, field: value})))
 
     def test_no_pair_by_position(self):
         item = dict(state="stored", source=PDF, issue="1999/12/17")

@@ -17,7 +17,7 @@ from addresses import addresses, article_index
 from analysis import KINDS, compare, definition_edges, metrics
 from basic import BASIC, extract
 from dates import explicit as dates
-from catalogue import LIST, ROOT, entries, page
+from catalogue import LIST, ROOT, entries, page, page_overlap
 from harvest import file
 from legacy import align
 from parse import document, structure, annex_start
@@ -77,9 +77,11 @@ def collect(partial):
     pairs = defaultdict(dict)
     boundaries = defaultdict(set)
     counts = {}
+    locations = []
     for lang in ["cn", "pt"]:
         total, _, last, _ = page(LIST / (lang + "1"))
         count = 0
+        previous = None
         for i in range(1, last + 1):
             path = Path(".cache/resolved") / f"{lang}{i}"
             if partial and not path.exists():
@@ -88,25 +90,46 @@ def collect(partial):
             size, n, num, _ = page(source)
             assert (size, n, num) == (total, i, last), source
             rows = json.loads(path.read_text())
-            for orig, r in zip(entries(source), rows, strict=True):
+            for line, (orig, r) in enumerate(
+                zip(entries(source), rows, strict=True), 1
+            ):
                 assert r["id"] == orig["id"] and r["summary"] == orig["summary"], path
                 assert orig["lang"] == r["lang"] == lang and orig["issue"] == r["issue"]
                 r["issue_fragment"] = urldefrag(orig["url"]).fragment
                 record = r["id"]
+                count += 1
+                if (
+                    line == 1
+                    and previous
+                    and previous[0] + 1 == i
+                    and page_overlap(previous[1], orig)
+                ):
+                    first = previous[1]["id"]
+                    pairs[first][lang]["locations"].append([i, line])
+                    if pairs[first][lang]["source"] != r["source"]:
+                        raise ValueError(
+                            ("conflicting repeated sources", first, record, lang)
+                        )
+                    locations.append((lang, i, line, record, first, "overlap"))
+                    continue
+                previous = (i, orig)
                 if lang in pairs[record]:
-                    raise ValueError(("duplicate id", record, lang))
+                    raise ValueError(
+                        ("duplicate id away from page boundary", record, lang)
+                    )
+                locations.append((lang, i, line, record, record, "listed"))
                 if not record.isdigit() and not r["source"]:
                     r["state"] = "unlinked"
+                r["locations"] = [[i, line]]
                 pairs[record][lang] = r
                 if r["source"]:
                     u, frag = urldefrag(r["source"])
                     if frag:
                         boundaries[u].add(frag)
-                count += 1
         if not partial:
             assert count == total
         counts[lang] = count
-    return pairs, boundaries, counts
+    return pairs, boundaries, counts, locations
 
 
 def basicText(data):
@@ -167,10 +190,22 @@ def basicBlocks(d):
 def run(partial):
     LOCAL.mkdir(exist_ok=True, parents=True)
     RESULTS.mkdir(exist_ok=True)
-    pairs, boundaries, counts = collect(partial)
+    pairs, boundaries, counts, locations = collect(partial)
     aliases = align(pairs)
     stats = Counter()
     flags = Counter()
+    overlaps = set()
+    with writer(
+        RESULTS / "listing.tsv.gz", "lang page row listing_id id relation"
+    ) as output:
+        for lang, number, line, listed, original, relation in locations:
+            if relation == "overlap":
+                overlaps.add((lang + str(number), listed))
+                stats["overlap_" + lang] += 1
+            output(
+                [lang, number, line, listed, aliases.get(original, original), relation]
+            )
+    del locations
     with writer(RESULTS / "indexes.tsv.gz", "role url path bytes sha256") as output:
         for part in sorted(LIST.glob("[cp]*[0-9]")):
             url = f"{ROOT}/{part.name[:2]}/legis/list/a/?p={part.name[2:]}"
@@ -181,7 +216,7 @@ def run(partial):
             p = file(u)
             if p.exists():
                 output(["issue", u, p, p.stat().st_size, sha(p.read_bytes())])
-    statuses = status_table(pairs)
+    statuses = status_table(pairs, aliases)
     linked = {}
     with writer(
         RESULTS / "status.tsv.gz", "id group source title publication label sha256"
@@ -211,6 +246,8 @@ def run(partial):
         for part in sorted(Path(".cache/pdf").glob("[cp]*[0-9]")):
             lang = part.name[:2]
             for doc, (url, ok) in sorted(json.loads(part.read_text()).items()):
+                if (part.name, doc) in overlaps:
+                    continue
                 doc = aliases.get(doc, doc)
                 if doc not in pairs or lang not in pairs[doc]:
                     continue
@@ -516,6 +553,8 @@ def run(partial):
                 if len(row) == 2:
                     stats["paired"] += 1
                     if key != "BL":
+                        if key.startswith("print-") and not row["cn"]["url"]:
+                            stats["paired_issue_number"] += 1
                         stats[
                             "paired_official"
                             if key.isdigit()
@@ -558,6 +597,7 @@ def run(partial):
                         r["url"],
                         pdfs.get((key, lang), ""),
                         r.get("listed_source", ""),
+                        r.get("locations", []),
                     ]
 
                 cat.append(

@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 from addresses import article_index
+from catalogue import LIST, entries, page_overlap
 from harvest import file
 from legacy import common_pdf, publication, publication_id
 from readback import basic_blocks, text_chunk
@@ -99,6 +100,52 @@ def derived_tables(stats, index, use_lean):
         one,
         len(observed),
     )
+
+
+def verify_listing(release, originals, index, local):
+    """Trace every original page row, including exact overlaps at page seams."""
+    counts = Counter()
+    overlaps = Counter()
+    previous = {}
+    paths = {
+        (key, lang): list(index[key][1 if lang == "cn" else 2][8])
+        for key, lang in originals
+    }
+    raw_page = None
+    prior_row = None
+    for row in rows(RESULTS / "listing.tsv.gz"):
+        lang, n, line, listed, key, relation = row.values()
+        page_no, ordinal = int(n), int(line)
+        assert 1 <= ordinal <= 100 and page_no >= 1 and lang in ("cn", "pt")
+        if not release["partial"]:
+            assert (page_no - 1) * 100 + ordinal == counts[lang] + 1
+        counts[lang] += 1
+        assert listed.isdigit() or listed == f"{lang}{n}-{line}"
+        assert paths[key, lang].pop(0) == [page_no, ordinal]
+        if relation == "overlap":
+            assert (page_no - 1, 100, key) == previous[lang] and ordinal == 1
+            overlaps[lang] += 1
+        else:
+            assert relation == "listed" and originals.pop((key, lang)) == listed
+        if local:
+            path = LIST / (lang + n)
+            if path != raw_page:
+                contents = list(entries(path))
+                raw_page = path
+            orig = contents[ordinal - 1]
+            view = index[key][1 if lang == "cn" else 2]
+            assert listed == orig["id"] and view[1:3] == [
+                orig["summary"],
+                orig["issue"],
+            ]
+            if relation == "overlap":
+                assert page_overlap(prior_row, orig)
+            prior_row = orig
+        previous[lang] = page_no, ordinal, key
+    assert not originals and counts == release["lists"] and not any(paths.values())
+    for lang in ("cn", "pt"):
+        assert overlaps[lang] == release["stats"].get("overlap_" + lang, 0)
+    return overlaps
 
 
 def verify_addresses(indexes, stats, totals, use_lean):
@@ -199,6 +246,7 @@ def check(use_lean=True, update=False, local=False):
     text_langs = Counter()
     joined = {}
     listing_ids = set()
+    originals = {}
     publications = Counter()
     docs = {}
     for r in rows("data/editions.tsv.gz"):
@@ -222,6 +270,7 @@ def check(use_lean=True, update=False, local=False):
                 text_langs[key] += 1
         if key != "BL":
             counts[lang] += 1
+            originals[key, lang] = source_id
         assert index[key][1 if lang == "cn" else 2][:6] == [
             r[f] for f in ("title", "summary", "issue", "source", "state", "issue_url")
         ]
@@ -247,6 +296,8 @@ def check(use_lean=True, update=False, local=False):
             )
             assert key == publication_id(entry)
             totals["paired_print"] += 1
+            if entry[0].startswith("number:"):
+                totals["paired_issue_number"] += 1
     totals["paired_official"] = sum(
         1 for x in cat if x[0].isdigit() and x[1] is not None and x[2] is not None
     )
@@ -256,7 +307,8 @@ def check(use_lean=True, update=False, local=False):
     )
     totals["bilingual_text"] = sum(v == 2 for v in text_langs.values())
     assert sum(int(e is not None) for x in cat for e in x[1:3]) == len(expected)
-    assert counts == release["lists"]
+    repeated = verify_listing(release, originals, index, local)
+    assert counts + repeated == release["lists"]
     assert (
         len(docs) == stats["unique_documents"]
         and sum(docs.values()) == stats["unique_bytes"]
