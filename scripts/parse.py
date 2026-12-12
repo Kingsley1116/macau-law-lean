@@ -186,6 +186,14 @@ def document(url, lang, boundaries):
         e.drop_tree()
     blocks = []
     links = []
+    # The Gazette often wraps the only text in a PDF viewer. A heading,
+    # a publication date and a download prompt cannot support a text match.
+    prompt = "PDF文本" if lang == "cn" else "Disponível em formato PDF"
+    translation_missing = lang == "cn" and ("沒有中文版" in s or "無中文版" in s)
+    cover = ("iframe" in s or "IFRAME" in s) and any(
+        f.get("src").lower().split("#", 1)[0].endswith(".pdf")
+        for f in tree.xpath("//iframe[@src]")
+    )
     for node in tree.xpath(
         "//h1|//h2|//h3|//h4|//h5|//h6|//p|//li[not(.//p)]|//td[not(.//p or .//table or .//li or .//h2 or .//h3)]"
     ):
@@ -212,11 +220,27 @@ def document(url, lang, boundaries):
             continue
         if not links and len(blocks) == 1 and blocks[0] == t:
             continue
+        if (
+            (cover or translation_missing)
+            and t not in (prompt, "—")
+            and not node.tag.startswith("h")
+        ):
+            # Retain real paragraphs after a viewer (e.g. 14668), including
+            # short operative text. Some covers list further downloads.
+            if not any(
+                tidy(a.text_content()) == t and a.get("href").lower().endswith(".pdf")
+                for a in node.xpath(".//a[@href]")
+            ):
+                cover = translation_missing = False
         blocks.append(t)
         for a in node.xpath(".//a[@href]"):
             label = tidy(a.text_content())
             if label:
                 links.append((len(blocks), label, clean(urljoin(base, a.get("href")))))
+    if translation_missing and any(t.replace(" ", "") == "[葡文版本]" for t in blocks):
+        return [], [], "no-version"
+    if cover and prompt in blocks:
+        return [], [], "pdf-notice"
     return (
         blocks,
         links,

@@ -16,7 +16,7 @@ from urllib.parse import urldefrag
 from addresses import addresses, article_index
 from analysis import KINDS, compare, definition_edges, metrics
 from basic import BASIC, extract
-from codes import adoptions, code_page
+from codes import adoptions, code_page, same_supplement
 from dates import explicit as dates
 from catalogue import LIST, ROOT, entries, page, page_overlap
 from harvest import file
@@ -529,6 +529,23 @@ def run(partial):
                             audit, choice, _ = inspect(
                                 r["source"], lang, r["title"], r["issue"]
                             )
+                            # The index may describe the main issue while the
+                            # code and its adopting law appear in its supplement.
+                            if (
+                                audit == "wrong-date"
+                                and key in approvals
+                                and r.get("contents_url")
+                            ):
+                                parent = pairs[approvals[key]][lang]
+                                stamp = published(r["source"], lang)
+                                if (
+                                    same_supplement(r, parent, stamp)
+                                    and stamp == published(parent["source"], lang)
+                                    and inspect(r["source"], lang, r["title"])[0]
+                                    == "matched"
+                                ):
+                                    audit, choice = "approval-date", r["source"]
+                                    r["approval_date"] = stamp
                             if not partial and choice != r["source"]:
                                 raise ValueError(
                                     ("Review source heading", key, lang, audit)
@@ -583,6 +600,12 @@ def run(partial):
                             starts[lang] = ds[0][1]
                     stats[state] += 1
                     stats["parse_" + parsed] += 1
+                    if (
+                        state == "stored"
+                        and not blocks
+                        and not r["source"].lower().endswith(".pdf")
+                    ):
+                        r["no_text"] = parsed
                     if blocks:
                         stats["with_blocks"] += 1
                     edition(
@@ -800,6 +823,13 @@ def run(partial):
                         r.get("locations", []),
                         r.get("contents_url", ""),
                         volumes.get((key, lang), ""),
+                        *(
+                            [{"date": r["approval_date"]}]
+                            if "approval_date" in r
+                            else [{"empty": r["no_text"]}]
+                            if "no_text" in r
+                            else []
+                        ),
                     ]
 
                 cat.append(

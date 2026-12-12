@@ -12,6 +12,7 @@ import harvest
 from harvest import fetch, safe
 from parse import source
 from legacy import linked_pdf
+from judgments import reviewed as judgment
 from targets import inspect, published
 
 
@@ -57,6 +58,8 @@ def alternative(r, primary):
         return ""
     if r["source"].lower().endswith(".pdf"):
         return ""
+    if court := judgment(r):
+        return court[1] if court[0] == r["source"] else ""
     dest = linked_pdf(r)
     if not dest or dest == primary:
         return ""

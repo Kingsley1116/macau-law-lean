@@ -160,6 +160,22 @@ def adoptions(records):
             yield k, *matches[0]
 
 
+def same_supplement(code, decree, stamp):
+    """Check a code body's date against its separately verified adopting decree."""
+    base = code.get("issue_url", code.get("url"))
+    if not stamp or not base or base != decree.get("issue_url", decree.get("url")):
+        return False
+    return (
+        code["lang"] == decree["lang"]
+        and not code.get("issue_fragment")
+        and bool(re.fullmatch(r"sup[0-9]*", decree.get("issue_fragment", "")))
+        and stamp.replace("-", "/") not in code["issue"]
+        and stamp.replace("-", "/") in decree["issue"]
+        and bool(norm(decree["title"]))
+        and norm(decree["title"]) in norm(code["summary"])
+    )
+
+
 def collect():
     found = {}
     missing = {}

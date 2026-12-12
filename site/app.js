@@ -171,15 +171,20 @@ const formats = {
   pdf: ["文書 PDF", "Diploma em PDF"],
   extract: ["批示摘錄", "Extractos"],
   volume: ["整期或副刊", "Edição ou suplemento"],
+  empty: ["網頁未能抽取正文", "Páginas sem texto extraído"],
   listing: ["僅有目錄", "Só catálogo"],
 };
 function sourceFormat(row) {
   const editions = row.slice(1, 3).filter(Boolean);
   const available = editions.filter((entry) => entry[4] === "stored");
-  const web = available.filter((entry) => !/\.pdf$/i.test(entry[3]));
+  const web = available.filter(
+    (entry) => !entry[11]?.empty && !/\.pdf$/i.test(entry[3]),
+  );
   if (web.length === 2) return "parallel";
   if (web.length === 1) return "web";
-  if (available.length) return "pdf";
+  if (available.some((entry) => entry[6] || /\.pdf$/i.test(entry[3])))
+    return "pdf";
+  if (available.length) return "empty";
   if (editions.some((entry) => entry[10]?.includes("#page="))) return "extract";
   return editions.some((entry) => entry[10]) ? "volume" : "listing";
 }
@@ -280,7 +285,11 @@ function home(params) {
       $("#next").onclick = () => (location.hash = query(n + 1));
     }
   };
-  if (full && needle && ["volume", "listing", "extract"].includes(format)) {
+  if (
+    full &&
+    needle &&
+    ["volume", "listing", "extract", "empty"].includes(format)
+  ) {
     $("#count").textContent = t(
       "這類紀錄未抽取文書全文。取消全文搜尋可查標題及摘要。",
       "Estes registos não têm texto integral extraído. Desactive a pesquisa integral para pesquisar títulos e resumos.",
@@ -563,14 +572,18 @@ async function law(k, params) {
       : "";
     const approval = byID.get(r[8])?.[1 + i];
     const adopting = approval
-      ? `<div class="adopting"><a href="#law/${e(r[8])}">${t("核准法規", "Diploma de aprovação")} · ${e(approval[0])}</a> ${anchor(approval[6], t("原刊 PDF", "PDF original"))}</div>`
+      ? `<div class="adopting"><a href="#law/${e(r[8])}">${t("核准法規", "Diploma de aprovação")} · ${e(approval[0])}</a> <small>${e(displayIssue(approval[2]))}</small> ${anchor(approval[6], t("原刊 PDF", "PDF original"))}</div>`
       : "";
     const volume = entry[10];
     const extract = volume?.includes("#page=");
     const official =
       anchor(
         state === "stored" ? url : "",
-        url === pdf ? "PDF" : t("公報原文", "Original"),
+        url === pdf
+          ? "PDF"
+          : entry[11]?.empty
+            ? t("公報網頁", "Página oficial")
+            : t("公報原文", "Original"),
       ) || anchor(issueUrl, t("公報目錄", "Sumário"));
     return `<article class="panel stack" lang="${i ? "pt" : "zh-Hant"}">
     <div class="group"><span class="tag">${i ? "Português" : "繁體中文"}</span>${official} ${contents} ${pdf && url !== pdf ? anchor(pdf, "PDF") : ""}</div><h2>${e(title)}</h2>
@@ -578,6 +591,8 @@ async function law(k, params) {
     <span class="muted">${e(displayIssue(issue))}</span><p>${e(summary)}</p>
     ${sourceRows ? `<small>${sourceRows}</small>` : ""}
     ${adopting}
+    ${entry[11]?.date ? `<p class="note approval-date">${t("法典目錄列正刊日期。正文資料框與核准法令的副刊日期相同", "O catálogo indica a data da edição principal. A ficha do código e o suplemento do diploma de aprovação indicam a mesma data")} · ${e(entry[11].date)}</p>` : ""}
+    ${entry[11]?.empty === "no-version" ? `<p class="note no-version">${t("公報網頁註明沒有中文版，請參閱葡文。", "A página do Boletim indica que não há versão chinesa. Consulte o texto em português.")}</p>` : entry[11]?.empty === "pdf-notice" ? `<p class="note pdf-notice">${t("公報網頁以 PDF 提供正文。", "A página do Boletim disponibiliza o texto em PDF.")}</p>` : entry[11]?.empty ? `<p class="note no-text">${t("此頁未能抽取正文，未列入雙語對讀。", "Não foi possível extrair texto desta página. Ficou fora da comparação bilingue.")}</p>` : ""}
     ${volume ? `<p class="volume">${anchor(volume, extract ? t("批示摘錄，第 501 頁", "Extractos de despachos, p. 501") : t("整期公報或副刊 PDF", "PDF da edição ou suplemento"))}</p>` : ""}
     <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : extract ? t("此頁合併刊載五份批示的摘錄，未收錄批示全文。", "A página reúne extractos de cinco despachos, sem o texto integral.") : volume ? t("只定位到刊期，尚未核對文書所在頁。", "Só foi identificada a edição. A página do diploma não foi verificada.") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
   });
@@ -605,6 +620,10 @@ async function law(k, params) {
     const entry = r[lang === "cn" ? 1 : 2];
     if (!pane || !entry || (entry[4] !== "stored" && !data?.[lang]?.[3]))
       continue;
+    if (!data?.[lang] && entry[11]?.empty) {
+      pane.textContent = "";
+      continue;
+    }
     if (!data?.[lang]) {
       pane.textContent = t(
         "沒有可讀文字。請查看官方原文或生成本機全文。",
@@ -636,6 +655,10 @@ async function law(k, params) {
           t(`本機原刊第 ${printed} 頁`, `PDF local, p. ${printed}`) + " ↗";
       }
       if (entry[10]) continue;
+    }
+    if (entry[11]?.empty) {
+      pane.textContent = "";
+      continue;
     }
     if (!lines.length) {
       pane.textContent = t(
@@ -707,6 +730,7 @@ async function law(k, params) {
     together.innerHTML = `<label><input type="checkbox" checked> ${t(`兩欄同步跳至同號條文（${count} 條${notes}）`, `Ir para o mesmo número nas duas colunas (${count} artigos${notes})`)}</label>`;
     sync = together.querySelector("input");
   }
+  let focusedArticle = false;
   for (const ctrl of controls) {
     const { lang, nodes, select, go, scroll } = ctrl;
     const jump = (pos) => {
@@ -720,14 +744,19 @@ async function law(k, params) {
     };
     if (select) select.onchange = () => jump(+select.value);
     const article = params.get("article");
-    if (article && lang === "cn" && sync) {
+    // A direct article link also works when only one edition has text.
+    // Unaligned columns can each have a unique hit, without synchronising.
+    if (article && (!sync || lang === "cn")) {
       const matches = nodes.filter(([, number]) =>
         Model.covers(number, article),
       );
       const entry = matches.length === 1 ? matches[0] : null;
       if (entry) {
         jump(entry[0]);
-        together.scrollIntoView({ block: "start" });
+        if (!focusedArticle) {
+          (sync ? together : scroll).scrollIntoView({ block: "start" });
+          focusedArticle = true;
+        }
       }
     }
     if (params.get("lang") === lang && +params.get("pos") > 0) {

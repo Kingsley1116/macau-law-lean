@@ -15,9 +15,11 @@ import passages
 import instalments
 from addresses import article_index, positions
 from catalogue import LIST, entries, page_overlap
-from codes import adoptions, code_page, paired_body
+from codes import adoptions, code_page, paired_body, same_supplement
+from targets import inspect, published
 from harvest import file
 from legacy import common_pdf, publication, publication_id
+from judgments import reviewed as judgment
 from readback import basic_blocks, text_chunk
 from rules import lean, rules
 from status import classify
@@ -365,8 +367,22 @@ def check(use_lean=True, update=False, local=False):
     originals = {}
     publications = Counter()
     docs = {}
+    approvals = {k: record[8] for k, record in index.items() if len(record) > 8}
+    related = set(approvals) | set(approvals.values())
+    code_rows = {}
     for r in rows("data/editions.tsv.gz"):
         key, lang = r["id"], r["lang"]
+        if key in related:
+            code_rows[key, lang] = r
+        e = index[key][1 if lang == "cn" else 2]
+        if (
+            r["state"] == "stored"
+            and not r["source"].lower().endswith(".pdf")
+            and r["extraction"] not in ("html", "basic", "encoding")
+        ):
+            assert e[11:] == [{"empty": r["extraction"]}]
+        elif len(e) > 11:
+            assert key in approvals and len(e) == 12 and set(e[11]) == {"date"}
         assert lang in ("cn", "pt")
         source_id = r["listing_id"]
         assert (lang, source_id) not in listing_ids
@@ -469,7 +485,12 @@ def check(use_lean=True, update=False, local=False):
             assert r["via"] == "refresh"
             require(file(r["refresh_url"]), r["refresh_sha256"])
             totals["html_redirects"] += 1
-        if r["via"] in ("refresh", "reviewed-series", "reviewed-notice"):
+        if r["via"] in (
+            "refresh",
+            "reviewed-series",
+            "reviewed-notice",
+            "reviewed-judgment",
+        ):
             assert edition[3] and edition[4] == "stored"
             row = dict(
                 id=k[0],
@@ -482,6 +503,8 @@ def check(use_lean=True, update=False, local=False):
             if local:
                 if r["via"] == "refresh":
                     assert follow(r["refresh_url"], row) == edition[3]
+                elif r["via"] == "reviewed-judgment":
+                    assert judgment(row) == (edition[3], edition[6])
                 elif r["via"] == "reviewed-series":
                     assert cross_series(row, r["listed_source"]) == edition[3]
                 else:
@@ -508,9 +531,26 @@ def check(use_lean=True, update=False, local=False):
                     )
                     == edition[3]
                 )
+        if r["check"] == "approval-date":
+            assert r["contents_url"] and edition[11:] == [{"date": r["source_date"]}]
+            parent = code_rows[approvals[k[0]], k[1]]
+            assert same_supplement(code_rows[k], parent, r["source_date"])
+            if local:
+                assert (
+                    published(edition[3], k[1])
+                    == r["source_date"]
+                    == published(parent["source"], k[1])
+                )
+                assert inspect(edition[3], k[1], edition[0])[0] == "matched"
+        else:
+            assert len(edition) == 11 or "date" not in edition[11]
         if r["source_date"]:
             totals["target_dated"] += 1
-            if not release["partial"] and re.search(r"\d{4}/\d{2}/\d{2}", edition[2]):
+            if (
+                r["check"] != "approval-date"
+                and not release["partial"]
+                and re.search(r"\d{4}/\d{2}/\d{2}", edition[2])
+            ):
                 assert r["source_date"].replace("-", "/") in edition[2], k
         if r["issue_problem"] == "wrong-date":
             assert r["observed"].replace("-", "/") not in edition[2], k
@@ -532,6 +572,8 @@ def check(use_lean=True, update=False, local=False):
             assert r["unavailable_url"] != r["url"]
             if local:
                 record = dict(
+                    id=key[0],
+                    summary=entry[1],
                     state=entry[4],
                     lang=key[1],
                     title=entry[0],
@@ -555,7 +597,6 @@ def check(use_lean=True, update=False, local=False):
         totals["pdf_records"] += 1
     assert len(pdfs) == stats["pdfs"]
     assert totals["pdf_records"] == sum(bool(e and e[6]) for x in cat for e in x[1:3])
-    approvals = {k: record[8] for k, record in index.items() if len(record) > 8}
     assert len(approvals) == stats["codes_with_approval"]
     assert len(set(approvals.values())) == stats["adopting_diplomas"]
     pending = {(k, l) for k in approvals for l in ("cn", "pt")}

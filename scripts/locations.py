@@ -3,13 +3,14 @@
 import hashlib
 import json
 from pathlib import Path
-from urllib.parse import urldefrag
+from urllib.parse import urldefrag, urljoin
 
 from lxml import html
 
 from fallback import by_abstract, issue_links, save_rows
 from harvest import fetch, file, norm, refresh
 from legacy import pdf_url
+from judgments import CASES, reviewed as judgment
 from parse import document, source
 from pdf_sources import original
 from targets import inspect, published
@@ -32,12 +33,50 @@ def follow(page, record, download=False):
         return ""
     if outcome == "matched":
         return dest
+    if record["id"] == "16165" and outcome == "unconfirmed":
+        return notice_1998(record, dest, blocks)
     # The Portuguese heading of the Constitution includes its adoption date.
     if lang == "pt" and record["id"] == "45749" and outcome == "unconfirmed":
         inserted = norm("de 4 de Dezembro de 1982")
         if any(norm(x).replace(inserted, "", 1) == norm(title) for x in blocks[:5]):
             return dest
     return ""
+
+
+def notice_1998(record, dest, blocks):
+    """A numbered order redirects to a dated departmental notice, with no number in its heading."""
+    lang, base = record["lang"], record["url"]
+    if "1998/09/02" not in record["issue"] or "4/SSM/98" not in record["title"]:
+        return ""
+    if lang == "cn":
+        day, office = "一九九八年九月二日", "衛生司布告"
+        subject, opening = "中藥房專售的中藥材表", "中藥房專門出售之中藥材表"
+    else:
+        day, office = "2 de Setembro de 1998", "Serviços de Saúde"
+        subject = opening = (
+            "drogas tradicionais de venda exclusiva nas farmácias chinesas"
+        )
+    if norm(subject) not in norm(record["summary"]) or norm(opening) not in norm(
+        blocks[0]
+    ):
+        return ""
+    page, fragment = urldefrag(dest)
+    if not base or not file(base).is_file() or fragment != "ss2":
+        return ""
+    title = html.fromstring(source(page, lang)[0])
+    heads = title.xpath("//h3//a[@name='ss2']")
+    if (
+        not any(norm(day) in norm(t.text_content()) for t in title.xpath("//h2"))
+        or len(heads) != 1
+        or norm(heads[0].text_content()) != norm(office)
+    ):
+        return ""
+    # The dated issue points to exactly the same fragment as the redirect.
+    issue = html.fromstring(source(base, lang)[0])
+    items = [
+        a for a in issue.xpath("//li//a[@href]") if urljoin(base, a.get("href")) == dest
+    ]
+    return dest if len(items) == 1 else ""
 
 
 def correction(r, old):
@@ -161,10 +200,15 @@ def refine(parts):
         for r in rows:
             old = r.get("listed_source", "")
             if r["state"] == "stored":
+                if r["id"] in CASES:
+                    judgment(r, True)  # The page has no original-PDF metadata.
                 dest = follow(r["source"], r, True)
                 if not dest:
                     continue
                 r.update(refresh_url=r["source"], source=dest, via="refresh")
+            elif court := judgment(r, True):
+                dest = court[0]
+                r.update(source=dest, state="stored", via="reviewed-judgment")
             elif not old:
                 continue
             elif dest := correction(r, old):

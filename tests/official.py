@@ -539,6 +539,58 @@ def issue_originals():
             assert printed.count(number) >= 2
 
 
+def historical_pages():
+    from judgments import CASES, reviewed
+    from locations import follow
+
+    ids = set(CASES) | {"14122", "14668", "16165", "17210", "17257"}
+    entries = {
+        (r["id"], r["lang"]): r for r in rows("data/editions.tsv.gz") if r["id"] in ids
+    }
+    checks = {
+        (r["id"], r["lang"]): r
+        for r in rows("results/targets.tsv.gz")
+        if r["id"] in ids
+    }
+    scans = {
+        (r["id"], r["lang"]): r for r in rows("results/pdf.tsv.gz") if r["id"] in ids
+    }
+    for lang in ("cn", "pt"):
+        assert entries["14122", lang]["extraction"] == "pdf-notice"
+        assert entries["14668", lang]["extraction"] == (
+            "no-version" if lang == "cn" else "html"
+        )
+        assert checks["17210", lang]["check"] == "approval-date"
+        assert (
+            checks["17210", lang]["source_date"]
+            == checks["17257", lang]["source_date"]
+            == "1999-08-03"
+        )
+        assert "1999/08/02" in entries["17210", lang]["issue"]
+        r = entries["16165", lang]
+        assert (
+            follow(checks["16165", lang]["refresh_url"], dict(r, url=r["issue_url"]))
+            == r["source"]
+        )
+        assert r["source"].endswith("#ss2") and r["extraction"] == "html"
+        for k in CASES:
+            r = entries[k, lang]
+            scan = scans[k, lang]
+            assert r["extraction"] == ("empty" if lang == "cn" else "html")
+            assert reviewed(dict(r, url=r["issue_url"])) == (r["source"], scan["url"])
+            assert scan["sha256"] == CASES[k][-1] == digest(file(scan["url"]))
+    # These two rectifications linked in the code name other provisions.
+    for path, needle in (
+        ("04/rectif01.asp", "652.º-C"),
+        ("23/rectif02_cn.asp", "第五百八十三條"),
+    ):
+        lang = "cn" if "_cn" in path else "pt"
+        words = " ".join(
+            document("https://bo.dsaj.gov.mo/bo/i/2000/" + path, lang, [])[0]
+        )
+        assert needle in words and "986" not in words and "九百八十六" not in words
+
+
 def locations_check():
     from locations import (
         EXTRACTS,
@@ -604,6 +656,7 @@ def locations_check():
 if __name__ == "__main__":
     grouped_articles()
     procedure()
+    historical_pages()
     locations_check()
     issue_originals()
     wage_check()

@@ -216,6 +216,8 @@ with sync_playwright() as api:
         ).wait_for()
         assert "三十六條" in p.locator("#doc-cn .highlight").inner_text()
         assert "3 notas de revogação" in p.locator("#parallel").inner_text()
+        dates = p.locator(".approval-date").all_inner_texts()
+        assert len(dates) == 2 and all("1999-08-03" in x for x in dates)
         shot("civil")
         p.locator('.comparison a[href="#law/17210?article=1337"]').click()
         p.locator("#doc-pt .highlight").filter(has_text="Artigo 1337.º").wait_for()
@@ -235,6 +237,21 @@ with sync_playwright() as api:
         p.locator(".comparison").scroll_into_view_if_needed()
         shot("procedure")
 
+        p.goto(url + "#home?format=pdf&q=14122")
+        p.locator('a[href="#law/14122"]').click()
+        p.wait_for_selector(".pdf-notice")
+        assert p.locator(".pdf-notice").count() == 2
+        p.wait_for_selector(".localPdf")
+        assert (
+            p.locator(".localPdf").count() == 2 and not p.locator(".scroller").count()
+        )
+        p.goto(url + "#law/14668?article=1")
+        p.locator("#doc-pt .highlight").filter(has_text="Artigo 1.º").wait_for()
+        assert p.locator(".no-version").count() == 1
+        assert (
+            p.locator("#parallel").is_hidden()
+            and not p.locator("#doc-cn .scroller").count()
+        )
         p.goto(url + "#home?format=volume&q=cn280-28")
         p.wait_for_selector('a[href="#law/print-84a2fa5c91b74e1f"]')
         assert "Edição ou suplemento" in p.locator(".meta").first.inner_text()

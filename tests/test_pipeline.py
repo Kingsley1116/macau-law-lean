@@ -244,6 +244,34 @@ class Data(unittest.TestCase):
         )
         self.assertEqual(extract_section(s, anchors, "3", []), ("", "anchor-missing"))
 
+    def test_explicit_language_placeholder_is_not_a_chinese_edition(self):
+        cn = "<h2>第287/96/M號訓令</h2><h3>十一月十一日</h3><b>沒有中文版</b><h1>[ 葡文版本 ]</h1>"
+        for extra, state in [("", "no-version"), ("<p>第一條</p>", "html")]:
+            with patch("parse.source", return_value=(cn + extra, {})):
+                self.assertEqual(
+                    document("https://bo.dsaj.gov.mo/bo/page.asp", "cn", [])[2], state
+                )
+
+    def test_pdf_viewer_is_not_parallel_text(self):
+        for lang, label in [("cn", "PDF文本"), ("pt", "Disponível em formato PDF")]:
+            cover = f'<h2>Test</h2><h3>1996</h3><p><i>{label}</i></p><iframe src="doc.pdf"></iframe>'
+            for extra in ("", '<p><a href="annex.pdf">Annex</a></p>'):
+                with patch("parse.source", return_value=(cover + extra, {})):
+                    self.assertEqual(
+                        document("https://bo.dsaj.gov.mo/bo/page.asp", lang, []),
+                        ([], [], "pdf-notice"),
+                    )
+            for real in (
+                cover + "<p>Artigo único</p>",
+                "<p>生效</p>" + cover,
+                cover.replace("doc.pdf", "page.asp"),
+            ):
+                with patch("parse.source", return_value=(real, {})):
+                    self.assertEqual(
+                        document("https://bo.dsaj.gov.mo/bo/page.asp", lang, [])[2],
+                        "html",
+                    )
+
     def test_links(self):
         lines = ["第一條", "本法律第二條。", "第四條"]
         edges = [

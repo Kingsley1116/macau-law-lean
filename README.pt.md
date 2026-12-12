@@ -14,7 +14,7 @@ O projecto adapta a metodologia de [Hong Kong Law in Lean](https://github.com/re
 
 ## Utilização
 
-Abra [site/index.html](site/index.html) num navegador recente e seleccione **Português**. Não é necessário servidor. Pesquise por designação, número ou palavra-chave. Filtre por ano, tipo, estado e fonte. Pode consultar apenas os [registos com páginas nas duas línguas](site/index.html#home?format=parallel) ou distinguir [PDF de um diploma](site/index.html#home?format=pdf), [extractos](site/index.html#home?format=extract), [edições completas](site/index.html#home?format=volume) e [registos sem texto](site/index.html#home?format=listing). Pode comparar os dois textos da Lei Básica, alterar pressupostos e observar os efeitos nos exemplos sobre votação e exercício de cargos.
+Abra [site/index.html](site/index.html) num navegador recente e seleccione **Português**. Não é necessário servidor. Pesquise por designação, número ou palavra-chave. Filtre por ano, tipo, estado e fonte. Pode consultar apenas os [registos com texto extraído nas duas línguas](site/index.html#home?format=parallel) ou distinguir [PDF de um diploma](site/index.html#home?format=pdf), [extractos](site/index.html#home?format=extract), [edições completas](site/index.html#home?format=volume) e [registos sem texto](site/index.html#home?format=listing). Pode comparar os dois textos da Lei Básica, alterar pressupostos e observar os efeitos nos exemplos sobre votação e exercício de cargos.
 
 A pesquisa integral de outros diplomas e os respectivos textos locais dependem dos ficheiros gerados em `site/local/`. Os originais e os módulos de texto completo ficam na máquina do utilizador. As ligações oficiais requerem acesso à Internet.
 

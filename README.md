@@ -20,7 +20,7 @@
 
 直接開啟 [site/index.html](site/index.html)。無需啟動伺服器。建議使用支援 DecompressionStream 的近期瀏覽器。
 
-- 在法例目錄以編號、中葡名稱或關鍵字搜尋，按年份、文書類型、來源及搜法易狀況篩選。選[中葡網頁](site/index.html#home?format=parallel)可只看兩種語文都有網頁的紀錄。[文書 PDF](site/index.html#home?format=pdf)、[批示摘錄](site/index.html#home?format=extract)、[整份公報或副刊](site/index.html#home?format=volume)及[僅有目錄](site/index.html#home?format=listing)另列。
+- 在法例目錄以編號、中葡名稱或關鍵字搜尋，按年份、文書類型、來源及搜法易狀況篩選。選[中葡網頁](site/index.html#home?format=parallel)可只看兩種語文都能抽取網頁文字的紀錄。只有 PDF 提示或註明沒有中文版的空頁不列入。[文書 PDF](site/index.html#home?format=pdf)、[批示摘錄](site/index.html#home?format=extract)、[整份公報或副刊](site/index.html#home?format=volume)及[僅有目錄](site/index.html#home?format=listing)另列。
 - [逐條對讀《基本法》](site/index.html#basic/46)，切換規則的事實前提。未推出結論時，仍可能有其他適用規則。
 - [測試表決及任職條件](site/index.html#lab)，或[查閱研究樣本](site/index.html#research)。
 - 儲存庫保留目錄、基本法文字摘錄、規則、證據及重建工具。其他文書的全文搜尋和本機雙欄閱讀依賴自行生成的 `site/local/`。向外連結至法務局需連線。

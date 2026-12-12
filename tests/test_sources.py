@@ -517,6 +517,59 @@ class Sources(unittest.TestCase):
             self.assertFalse(paired_body(cn, "pt", "Código", ""))
             self.assertFalse(paired_body(cn, "pt", "Código", ""))
 
+    def test_judgment_links_must_share_one_issue_row(self):
+        from judgments import item
+
+        caption = "<p>Tribunal de Contas:</p>"
+        one = '<li><a href="aco.asp">Acórdão</a><a href="original.pdf">PDF</a></li>'
+        page = caption + "<ul>" + one + "</ul>"
+        with patch("judgments.source", return_value=(page, {})):
+            self.assertEqual(
+                item(BASE, "pt", "Tribunal de Contas"),
+                (
+                    BASE.replace("despce.asp", "aco.asp"),
+                    BASE.replace("despce.asp", "original.pdf"),
+                ),
+            )
+            self.assertIsNone(item(BASE, "pt", "Tribunal Superior de Justiça"))
+        for bad in (
+            page.replace("</ul>", one + "</ul>"),
+            page.replace("</a><a", "</a></li><li><a"),
+        ):
+            with patch("judgments.source", return_value=(bad, {})):
+                self.assertIsNone(item(BASE, "pt", "Tribunal de Contas"))
+
+    def test_code_date_needs_its_own_adopting_supplement(self):
+        from codes import same_supplement
+
+        code = dict(
+            lang="cn",
+            issue_url=BASE,
+            issue="1999/08/02",
+            summary="《民法典》 , 第39/99/M號法令",
+        )
+        parent = dict(
+            lang="cn",
+            issue_url=BASE,
+            issue="1999/08/03",
+            title="第39/99/M號法令",
+            issue_fragment="sup",
+        )
+        stamp = "1999-08-03"
+        self.assertTrue(same_supplement(code, parent, stamp))
+        for change in [
+            dict(issue_url=BASE + "x"),
+            dict(lang="pt"),
+            dict(title="第40/99/M號法令"),
+            dict(issue_fragment=""),
+            dict(issue="1999/08/04"),
+        ]:
+            self.assertFalse(same_supplement(code, dict(parent, **change), stamp))
+        self.assertFalse(same_supplement(code, parent, "1999-08-04"))
+        self.assertFalse(
+            same_supplement(dict(code, issue_fragment="sup2"), parent, stamp)
+        )
+
     def test_code_approval_needs_two_unique_links_and_a_shared_scan(self):
         from codes import adoptions
 
