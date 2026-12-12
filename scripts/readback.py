@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 from urllib.parse import urldefrag
 
+import readings
 from addresses import includes
 
 
@@ -137,6 +138,8 @@ def selected_text(rows, article):
     requested = {(r["id"], r["lang"]) for r in rows}
     result = {}
     contents = {}
+    included = {}
+    payloads = None
     with gzip.open(checked("results/trees.tsv.gz", manifest), "rt") as stream:
         i = -1
         previous = None
@@ -149,6 +152,16 @@ def selected_text(rows, article):
                 continue
             if key == "BL":
                 blocks = basic_blocks(lang, manifest)
+            elif (
+                key in manifest.get("readings", {})
+                and not (Path("site/local") / f"{i // 200}.js").exists()
+            ):
+                if payloads is None:
+                    payloads = readings.load(manifest, checked(readings.PATH, manifest))
+                if key not in included:
+                    included[key] = readings.decode(payloads[manifest["readings"][key]])
+                doc = included[key].get(lang)
+                blocks = doc[0] if doc else []
             else:
                 if i // 200 not in contents:
                     contents.clear()

@@ -13,6 +13,7 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from urllib.parse import urldefrag
 
+import readings
 from addresses import addresses, article_index
 from analysis import KINDS, compare, definition_edges, metrics
 from basic import BASIC, extract
@@ -23,6 +24,7 @@ from harvest import file
 from legacy import align
 from locations import extract_scan, PRINT_PAGE
 import confirmations
+import scopes
 import counterparts
 import passages
 import instalments
@@ -433,6 +435,8 @@ def run(partial):
     seen = {}
     cat = []
     annex_tables = {}
+    cases = set(readings.STUDIES) | {r["candidate"] for r in scopes.reviewed().values()}
+    portable = {}
     leads = []
     chunksums = []
     data = extract()
@@ -717,6 +721,8 @@ def run(partial):
                                 decision,
                             ]
                         )
+                        if decision in ("ambiguous", "outside"):
+                            cases.add(key)
                         if decision == "ambiguous":
                             issues.append(("ambiguous", pos, target))
                         stats["address_" + decision] += 1
@@ -849,6 +855,14 @@ def run(partial):
                             leads.append(event)
                 if bundle:
                     texts[key] = bundle
+                    if key in cases:
+                        sample = {
+                            l: readings.text_only(b)
+                            for l, b in bundle.items()
+                            if l in sections
+                        }
+                        if sample:
+                            portable[key] = sample
 
                 def entry(lang):
                     if lang not in row:
@@ -908,7 +922,12 @@ def run(partial):
     stats["basic_articles"] = sum(
         k[1:].isdigit() for k in data["cn"] if k.startswith("a")
     )
+    by_id, payload = readings.encode(portable, gz)
+    save(readings.PATH, payload)
+    stats["reading_records"] = len(by_id)
+    stats["reading_editions"] = sum(len(v) for v in portable.values())
     release = dict(
+        readings=by_id,
         partial=partial,
         text_chunks=chunksums,
         lists=counts,

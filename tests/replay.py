@@ -34,7 +34,7 @@ def run():
                 here / p,
                 wd / p,
                 ignore=shutil.ignore_patterns(
-                    "local", "__pycache__", "catalogue.js", "release.js"
+                    "local", "__pycache__", "catalogue.js", "release.js", "readings.js"
                 ),
             )
         (wd / "data").mkdir()

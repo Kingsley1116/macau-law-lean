@@ -89,7 +89,14 @@ python3 scripts/lookup.py 'Lei n.º 5/2026'
 gzip -dc results/citations.tsv.gz | grep '^BL'
 ```
 
-`--lang cn` 或 `--lang pt` 只列一種語文。`--text` 顯示有編號的文字區塊；指定條號時，列出所有同號位置，至下一個條、節、章、編或附件標題之前為止。這是機器辨認的範圍。《基本法》正文可以直接從儲存庫讀取，其他文書須先生成本機全文。
+`--lang cn` 或 `--lang pt` 只列一種語文。`--text` 顯示有編號的文字區塊；指定條號時，列出所有同號位置，至下一個條、節、章、編或附件標題之前為止。這是機器辨認的範圍。《基本法》和[離線選讀](../site/index.html#home?format=reading)中的公報網頁文字可以直接從儲存庫讀取。其餘文書須先生成本機全文。
+
+```sh
+python3 scripts/lookup.py 20250 --article 4 --text
+python3 scripts/lookup.py 17551 --article 986 --text
+```
+
+[選讀產生器](../scripts/readings.py)收錄研究樣本、未命中或有多個位置的引用來源及人工標記的查閱對象。只保留可抽取的 HTML 文字、條號與引用，排除 PDF 和本機路徑。`site/readings.js` 按文件壓縮及去重，`results/release.json` 的 `readings` 將目錄鍵對應至壓縮字串的 SHA-256。離線核查比較清單、每份文字指紋、條題及位置。本機完整核查再與全文資料逐一對照。命令列只在沒有本機分塊時才讀選讀，分塊損壞會報錯。瀏覽器在支援 Web Crypto 的環境會在解壓前比對指紋。全庫搜尋遇到缺檔會停止，須明確切換至選讀才會搜尋部分資料。
 
 `--files` 列出原始網頁或 PDF、附連的公報原刊及對應的 Lean 模組路徑，方便從審查結果追溯至檔案。只有完成還原的快照才列模組。可在沒有本機快取的儲存庫查路徑。`--verify` 另讀取實際檔案，核對記錄長度和原檔及模組的 SHA-256。缺檔、沒有還原證據或雜湊不同均失敗。需要重跑 Lean 的位元組還原時使用 `--roundtrip --recheck`。
 
@@ -134,7 +141,7 @@ lake env leanchecker --fresh --verbose MacauLaw
 
 `--lean` 接受同一編號的一對紀錄。生成的例子核對兩個版本的目錄鍵、語文、位元組及摘要格式，並列出所有命中該條號的區塊。正文和附件可能重用條號。多於一項以 `ambiguous` 表示，沒有命中以 `outside` 表示，只有一項仍以 `uncertain` 表示其法律效力未知。這個例子使用已保存的索引，不能單靠它證明條文內容、現行效力或雜湊的來源。完整核查以 `--fresh` 從空白 Lean 內核環境重驗 `MacauLaw` 及其全部依賴的宣告。這也避免了 macOS 上平行載入多個模組時偶發的檢查器退出。
 
-本機另外可執行 `.cache/env/bin/python tests/replay.py`，用現有《基本法》來源和合成目錄在隔離資料夾重建，測試資料遭改動後是否會拒絕通過。安裝 Google Chrome 及 Python 的 playwright 後可用 `.cache/env/bin/python tests/browser.py` 在無網絡模式測試畫面。這兩項需要本機原文，未列入只使用儲存庫檔案的 CI。
+本機另外可執行 `.cache/env/bin/python tests/replay.py`，用現有《基本法》來源和合成目錄在隔離資料夾重建，測試資料遭改動後是否會拒絕通過。安裝 Google Chrome 及 Python 的 playwright 後可用 `.cache/env/bin/python tests/browser.py` 在無網絡模式測試畫面。這兩項需要本機原文，未列入只使用儲存庫檔案的 CI。另可執行 `python3 tests/portable.py`，用 Chrome 和 Playwright 在隔離目錄只讀 Git 隨附的資料，測試選讀、全文搜尋、條文跳轉、命令列查詢和損壞檔案的處理。
 
 ### 正文與附則同號
 

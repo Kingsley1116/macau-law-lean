@@ -1,0 +1,108 @@
+"""Open a copy of the published reader with no raw files, local chunks or server."""
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+def run():
+    root = Path(__file__).resolve().parents[1]
+    manifest = json.loads((root / "results/release.json").read_text())
+    if not manifest.get("readings"):
+        raise ValueError("Publish the study readings first")
+    with tempfile.TemporaryDirectory() as tmp:
+        wd = Path(tmp)
+        site = wd / "site"
+        shutil.copytree(
+            root / "site", site, ignore=shutil.ignore_patterns("local", "*.part")
+        )
+        assert not (site / "local").exists()
+        for name in [
+            "results/release.json",
+            "results/trees.tsv.gz",
+            "data/editions.tsv.gz",
+            "results/listing.tsv.gz",
+        ]:
+            (wd / name).parent.mkdir(exist_ok=True)
+            shutil.copyfile(root / name, wd / name)
+        args = [
+            sys.executable,
+            str(root / "scripts/lookup.py"),
+            "20250",
+            "--article",
+            "4",
+            "--text",
+        ]
+        out = subprocess.check_output(args, cwd=wd, text=True)
+        assert "第二條第二款" in out and "artigo 3.º" in out.lower()
+        url = (site / "index.html").as_uri()
+        with sync_playwright() as api:
+            browser = api.chromium.launch(channel="chrome", headless=True)
+            page = browser.new_page(
+                offline=True, viewport={"width": 390, "height": 850}
+            )
+            errors = []
+            requests = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("request", lambda req: requests.append(req.url))
+            page.set_default_timeout(35000)
+            page.goto(url + "#home?format=reading")
+            page.wait_for_selector("#matches a")
+            assert (
+                f"{manifest['stats']['reading_records']:,}"
+                in page.locator("#count").inner_text()
+            )
+            page.goto(url + "#home?format=reading&text=1&q=公共實體的合作")
+            page.wait_for_selector('a[href="#law/45888"]')
+            assert not [u for u in requests if "/local/" in u]
+            page.locator('a[href="#law/45888"]').first.click()
+            page.wait_for_selector("#doc-cn .scroller")
+            assert "離線選讀" in page.locator("#reading-mode").inner_text()
+            assert not page.locator(".localPdf").count()
+            page.goto(url + "#law/20250?article=4")
+            page.locator("#doc-cn .highlight").filter(has_text="第四條").wait_for()
+            assert "Artigo 4.º" in page.locator("#doc-pt .highlight").inner_text()
+            page.goto(url + "#law/45420?item=5")
+            page.locator("#doc-pt .highlight").filter(
+                has_text="1/94/M, de 1"
+            ).wait_for()
+            assert "一月三日" in page.locator("#doc-cn .highlight").inner_text()
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            page.goto(url + "#law/17551?article=986")
+            page.locator("#doc-pt .highlight").filter(has_text="986").wait_for()
+            page.goto(url + "#home?text=1&q=公共實體的合作")
+            page.locator("#count a").click()
+            page.wait_for_selector('a[href="#law/45888"]')
+            assert page.input_value("#format") == "reading"
+            assert not errors, errors
+            assert all(u.startswith("file:") for u in requests)
+            # A stale local file must not be silently replaced by a good reading.
+            code = page.evaluate('byID.get("20250")[3]')
+            folder = site / "local"
+            folder.mkdir()
+            (folder / f"{code}.js").write_text(f'window.receive({code},"invalid");\n')
+            page.goto(url + "#law/20250")
+            page.reload()
+            page.locator("#reading-mode").filter(has_text="核對失敗").wait_for()
+            assert not page.locator("#doc-cn .scroller").count()
+            assert not errors, errors
+            browser.close()
+            (folder / f"{code}.js").unlink()
+        with (site / "readings.js").open("a") as f:
+            f.write(" ")
+        p = subprocess.run(args, cwd=wd, capture_output=True, check=False)
+        assert (
+            p.returncode != 0 and b"checksum mismatch: site/readings.js" in p.stderr
+        ), p.stderr
+        print(
+            "Standalone reader, selected-text search, CLI and checksum failures checked."
+        )
+
+
+if __name__ == "__main__":
+    run()

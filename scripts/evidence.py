@@ -16,6 +16,7 @@ import counterparts
 import scopes
 import passages
 import instalments
+import readings
 from addresses import article_index, positions
 from catalogue import LIST, entries, page_overlap
 from codes import adoptions, code_page, paired_body, same_supplement
@@ -353,6 +354,19 @@ def check(use_lean=True, update=False, local=False):
     assert len(cat) == stats["catalogue_records"] + 1
     index = {x[0]: x for x in cat}
     assert len(index) == len(cat)
+    payloads = readings.load(release)
+    portable = {
+        k: readings.decode(payloads[sha]) for k, sha in release["readings"].items()
+    }
+    cases = (
+        readings.STUDIES
+        | {r["candidate"] for r in scopes.reviewed().values()}
+        | {
+            r["id"]
+            for r in rows(RESULTS / "addresses.tsv.gz")
+            if r["resolution"] in ("outside", "ambiguous")
+        }
+    )
     expected = {}
     required = {}
 
@@ -416,6 +430,9 @@ def check(use_lean=True, update=False, local=False):
         totals["parse_" + r["extraction"]] += 1
         if r["extraction"] == "html":
             html_texts[key] += 1
+        assert (lang in portable.get(key, {})) == (
+            key in cases and r["extraction"] == "html"
+        )
         if r["extraction"] in ("basic", "html", "pdf", "encoding"):
             totals["with_blocks"] += 1
             if r["extraction"] != "pdf":
@@ -717,6 +734,16 @@ def check(use_lean=True, update=False, local=False):
     for key, lang, state, n, sha, *nodes in rows(source, False):
         assert (key, lang) == next(sequence)
         assert expected.pop((key, lang)) == [state, n, sha]
+        if lang in portable.get(key, {}):
+            lines, refs, headings, token = portable[key][lang]
+            assert lines and not token
+            assert headings == [
+                [int(pos), num]
+                for node in nodes
+                if node[0] in "AR"
+                for _, num, _, pos in [node.split(":")]
+            ]
+            assert all(0 < pos <= len(lines) for pos, *_ in headings + refs)
         tree_counts[0] += 1
         tree_counts[1] += int(state == "stored")
         tree_counts[2] += len(nodes)
@@ -764,6 +791,9 @@ def check(use_lean=True, update=False, local=False):
     hashes = release["text_chunks"]
     assert len(hashes) == (len(cat) + 199) // 200
     assert all(r[3] == i // 200 for i, r in enumerate(cat))
+    assert len(portable) == stats["reading_records"]
+    assert sum(map(len, portable.values())) == stats["reading_editions"]
+    assert portable.keys() <= index.keys()
     annex_tables = {} if local else None
     if local:
         for i in range(len(hashes)):
@@ -780,6 +810,8 @@ def check(use_lean=True, update=False, local=False):
                 else:
                     assert not index[k][7]
                 for lang, (lines, citations, articles, token) in record.items():
+                    if lang in portable.get(k, {}):
+                        assert portable[k][lang] == readings.text_only(record[lang])
                     if k in confirmations.LAWS:
                         annex_tables[k, lang] = confirmations.table(
                             lines, lang, confirmations.LAWS[k][1]
@@ -813,6 +845,7 @@ def check(use_lean=True, update=False, local=False):
     artifacts = [
         str(scopes.INPUT),
         str(scopes.OUTPUT),
+        str(readings.PATH),
         "data/editions.tsv.gz",
         "data/rules.psv",
         "site/basic.js",

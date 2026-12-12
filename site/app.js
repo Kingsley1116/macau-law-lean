@@ -55,8 +55,9 @@ async function unpack(s) {
 }
 const pending = new Map(),
   cache = new Map();
-async function verifyChunk(i, data) {
-  if (info.text_chunks && globalThis.crypto?.subtle) {
+async function verifyPayload(data, expected) {
+  if (typeof data !== "string" || !expected) throw new Error("snapshot");
+  if (globalThis.crypto?.subtle) {
     const digest = await crypto.subtle.digest(
       "SHA-256",
       new TextEncoder().encode(data),
@@ -64,11 +65,36 @@ async function verifyChunk(i, data) {
     const hash = Array.from(new Uint8Array(digest), (b) =>
       b.toString(16).padStart(2, "0"),
     ).join("");
-    if (hash !== info.text_chunks[i]) throw new Error("snapshot");
+    if (hash !== expected) throw new Error("snapshot");
   }
   return unpack(data);
 }
-window.receive = (i, data) => pending.get(i)?.(verifyChunk(i, data));
+let included;
+function reading(key) {
+  if (!included)
+    included = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "readings.js";
+      script.onload = () => {
+        script.remove();
+        resolve(window.READINGS);
+      };
+      script.onerror = () => {
+        script.remove();
+        reject(Error("reading"));
+      };
+      document.head.append(script);
+    });
+  const hash = info.readings?.[key];
+  return included.then((records) => verifyPayload(records?.[hash], hash));
+}
+window.receive = (i, data) => {
+  const result = pending.get(i);
+  if (result) {
+    pending.delete(i);
+    result(verifyPayload(data, info.text_chunks[i]));
+  }
+};
 function chunk(i) {
   if (cache.has(i)) return cache.get(i);
   const p = new Promise((resolve, reject) => {
@@ -81,7 +107,7 @@ function chunk(i) {
       reject(Error("local"));
     };
     script.onload = () => {
-      pending.delete(i);
+      if (pending.delete(i)) reject(Error("snapshot"));
       script.remove();
     };
     document.head.append(script);
@@ -166,6 +192,7 @@ const groupsByState = {
 };
 const formats = {
   all: ["全部來源", "Todas as fontes"],
+  reading: ["離線選讀", "Textos incluídos"],
   parallel: ["中葡網頁", "Páginas em chinês e português"],
   web: ["單語網頁", "Página numa língua"],
   pdf: ["文書 PDF", "Diploma em PDF"],
@@ -250,7 +277,10 @@ function home(params) {
     (r) =>
       (r[0] !== "BL" || !!needle) &&
       (type === "all" || r.kind === type) &&
-      (format === "all" || r.format === format) &&
+      (format === "all" ||
+        (format === "reading"
+          ? !!info.readings?.[r[0]]
+          : r.format === format)) &&
       (state === "all" || r[5] === state) &&
       (year === "all" || r.year === year),
   );
@@ -317,6 +347,7 @@ async function searchFull(rows, needle, seq, render) {
   ]);
   if (previous?.key === key) return render(previous.rows);
   const results = [];
+  const limited = $("#format").value === "reading";
   const groups = new Map();
   for (const r of rows) {
     if (!groups.has(r[3])) groups.set(r[3], []);
@@ -328,10 +359,11 @@ async function searchFull(rows, needle, seq, render) {
       if (seq !== revision) return;
       $("#count").textContent =
         t("搜尋中", "A pesquisar") + ` · ${++n} / ${groups.size}`;
-      const texts = await chunk(index);
+      const texts = limited ? null : await chunk(index);
       for (const r of group) {
+        const doc = limited ? await reading(r[0]) : texts[r[0]];
         if (
-          Object.values(texts[r[0]] || {}).some(([lines]) =>
+          Object.values(doc || {}).some(([lines]) =>
             Model.fold(lines.join("\n")).includes(needle),
           )
         )
@@ -342,12 +374,30 @@ async function searchFull(rows, needle, seq, render) {
       previous = { key, rows: results };
       render(results);
     }
-  } catch {
-    if (seq === revision)
-      $("#count").textContent = t(
-        "全文檔不完整。請取消全文搜尋或執行 scripts/current.sh --roundtrip。",
-        "Faltam ficheiros locais. Desactive a opção ou execute scripts/current.sh --roundtrip.",
+  } catch (error) {
+    if (seq !== revision) return;
+    const count = $("#count");
+    if (limited || error.message !== "local") {
+      count.textContent = t(
+        "文字檔未能讀取或核對。請檢查本機版本。",
+        "Não foi possível ler ou verificar os textos. Confira a versão local.",
       );
+    } else {
+      count.textContent = t(
+        "本機全文檔不完整。可取消全文搜尋，或",
+        "A colecção local está incompleta. Desactive a pesquisa integral ou ",
+      );
+      const url = new URLSearchParams(location.hash.split("?")[1]);
+      url.set("format", "reading");
+      url.delete("p");
+      const link = document.createElement("a");
+      link.href = "#home?" + url;
+      link.textContent = t(
+        "只搜尋隨附選讀",
+        "pesquise só nos textos incluídos",
+      );
+      count.append(link);
+    }
   }
 }
 const baseUrl = (l) =>
@@ -883,6 +933,7 @@ async function law(k, params) {
     ${k.startsWith("print-") ? `<p class="muted">${t("此本機配對根據兩份目錄中相同且唯一的公報期別、日期、文書種類及完整編號。未取得的原文不予推定。", "Associação local única por edição do Boletim, data, tipo e número completo. A correspondência não supre textos em falta.")}</p>` : ""}
     ${k.startsWith("pdf-") ? `<p class="muted">${t("兩份目錄以同一 PDF、文書編號及公布日期配對，使用本機識別碼。PDF 未按語文分拆。", "Associação local pelo mesmo PDF, número e data de publicação. O PDF não foi separado por língua.")}</p>` : ""}
     <div class="panel">${r[6] ? "<p>" + t("中葡文本同見的明示生效日期", "Data expressa coincidente nos dois textos") + " · <strong>" + e(r[6]) + "</strong></p>" : ""}${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + statusLabel(r) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
+    <p class="muted" id="reading-mode" hidden></p>
     ${confirmationPanel(k, annexRows, current, printPage)}
     ${citedInAnnex(k)}
     ${casePanel(k)}
@@ -899,10 +950,35 @@ async function law(k, params) {
         "law/" + k + (rowChoice.value ? "?item=" + rowChoice.value : "");
     };
   let data;
+  let message = "";
   try {
     data = (await chunk(r[3]))[k];
-  } catch {}
+  } catch (error) {
+    const absent = error.message === "local";
+    if (absent && info.readings?.[k]) {
+      try {
+        data = await reading(k);
+        message = t(
+          "離線選讀 · 已載入隨附的公報網頁文字。原刊 PDF 連結需要網絡。",
+          "Texto do Boletim incluído nesta edição. As ligações ao PDF original requerem Internet.",
+        );
+      } catch {
+        message = t(
+          "未能讀取或核對選讀檔案。",
+          "Não foi possível verificar o texto incluído.",
+        );
+      }
+    } else if (!absent)
+      message = t(
+        "本機文字檔核對失敗，請重新生成。",
+        "Falhou a verificação do texto local. Gere os ficheiros de novo.",
+      );
+  }
   if (seq !== revision) return;
+  if (message) {
+    $("#reading-mode").hidden = false;
+    $("#reading-mode").textContent = message;
+  }
   const controls = [];
   for (const lang of ["cn", "pt"]) {
     const pane = $("#doc-" + lang);
@@ -1633,6 +1709,7 @@ function research(params) {
     `
   <div class="cards">${studies.map(([href, title, p], i) => `<a class="panel" href="#${href}"><small>${String(i + 1).padStart(2, "0")}</small><h3>${title} ↗</h3><p>${p}</p></a>`).join("")}</div>
   <h2>${t("核查範圍", "Âmbito da análise")}</h2>
+  <p><a href="#home?format=reading">${t(`離線選讀 · ${fmt(stats.reading_records || 0)} 份文書`, `Textos incluídos · ${fmt(stats.reading_records || 0)} diplomas`)} →</a></p>
   <div class="panel stack"><p>${t(`中、葡目錄分別有 ${fmt(info.lists.cn)} 及 ${fmt(info.lists.pt)} 筆，另收錄基本法。已取得 ${fmt(stats.stored)} 筆版本的原始文件，當中 ${fmt(stats.with_blocks)} 筆抽取到文字。共識別 ${fmt(stats.mentions)} 次條號提述和 ${fmt(stats.explicit)} 個指定類型連結。`, `Listas com ${fmt(info.lists.cn)} e ${fmt(info.lists.pt)} registos, mais a Lei Básica. ${fmt(stats.stored)} versões com ficheiro e ${fmt(stats.with_blocks)} com blocos de texto. ${fmt(stats.mentions)} remissões textuais e ${fmt(stats.explicit)} ligações seleccionadas.`)}</p>
   <p>${t(`逐一查找 ${fmt(stats.lookups_self || 0)} 次明示本法提述和 ${fmt(stats.lookups_BL || 0)} 條基本法連結。兩種語文都能唯一定位的文書與目標條號組合有 ${fmt(stats.paired_addresses || 0)} 組。找到位置無法單獨確認法律效力。`, `Foram procuradas ${fmt(stats.lookups_self || 0)} remissões explícitas dentro do diploma e ${fmt(stats.lookups_BL || 0)} ligações à Lei Básica. Em ${fmt(stats.paired_addresses || 0)} combinações de diploma, âmbito e artigo, há um único destino nas duas línguas. A localização não confirma a vigência.`)}</p>
   ${stats.paired_counterpart ? `<p>${t(`另從同期公報補回 ${fmt(stats.paired_counterpart)} 個缺少目錄行的語文版本。這些版本計入原文核查，沒有加入原始目錄行數。`, `Dos mesmos números do Boletim recuperaram-se ${fmt(stats.paired_counterpart)} versões ausentes das listas. Entram na análise dos textos e ficam fora da contagem de linhas das listas.`)}</p>` : ""}
