@@ -11,7 +11,7 @@ from dates import explicit
 from evidence import digest, rows
 from harvest import file, links, norm
 from parse import document, number, numerals
-from targets import inspect
+from targets import inspect, published
 
 WAGES = {"41812": "2020-11-01", "44594": "2024-01-01", "46278": "2026-01-01"}
 
@@ -106,6 +106,54 @@ def verify_issues():
         ), lang
 
 
+def rectification_check():
+    """A title is insufficient to identify a Portuguese rectification."""
+    from pdf_sources import original
+
+    full = not json.loads(Path("results/release.json").read_text())["partial"]
+    catalogue = {
+        (r["id"], r["lang"]): r
+        for r in rows("data/editions.tsv.gz")
+        if r["id"] in {"36600", "36350"}
+    }
+    for key, stamp, ref, page in [
+        ("36600", "2015-09-07", "453/2014", "771"),
+        ("36350", "2015-07-13", "117/2015", "575"),
+    ]:
+        cn = catalogue[key, "cn"]
+        pt = catalogue[key, "pt"]
+        assert published(cn["source"], "cn") == stamp
+        pdf = original(cn)
+        printed = subprocess.check_output(
+            ["pdftotext", "-layout", str(file(pdf)), "-"], text=True
+        )
+        assert ref in re.sub(r"\s+", "", printed) and page in printed.splitlines()[0]
+        if full:
+            assert published(pt["source"], "pt") == stamp
+            assert original(pt) == pdf
+            blocks, _, state = document(pt["source"], "pt", [])
+            assert state == "html" and ref in "".join(blocks).replace(" ", "")
+    row = catalogue["36600", "pt"]
+    original_link = catalogue["36350", "pt"]["source"]
+    assert original_link in links(row["issue_url"], "pt")[norm(row["title"])]
+    assert inspect(original_link, "pt", row["title"], row["issue"]) == (
+        "wrong-date",
+        "",
+        "2015-07-13",
+    )
+    if full:
+        audit = next(
+            r
+            for r in rows("results/targets.tsv.gz")
+            if r["id"] == "36600" and r["lang"] == "pt"
+        )
+        assert (
+            audit["issue_problem"] == "wrong-date"
+            and audit["listed_source"] == original_link
+        )
+        assert audit["source_date"] == "2015-09-07"
+
+
 def navigation_and_definitions():
     from analysis import terms
     from pdf_sources import original
@@ -154,4 +202,5 @@ if __name__ == "__main__":
     wage_check()
     verify_issues()
     navigation_and_definitions()
+    rectification_check()
     print("Local studies match the original Gazette sources.")

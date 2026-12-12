@@ -228,7 +228,14 @@ def check(use_lean=True, update=False, local=False):
         official.remove(k)
         totals["target_" + r["check"]] += 1
         assert (r["check"] != "none") == (expected[k][0] == "stored")
-        assert r["listed_source"] == index[k[0]][1 if k[1] == "cn" else 2][7]
+        edition = index[k[0]][1 if k[1] == "cn" else 2]
+        if r["source_date"]:
+            totals["target_dated"] += 1
+            if not release["partial"] and re.search(r"\d{4}/\d{2}/\d{2}", edition[2]):
+                assert r["source_date"].replace("-", "/") in edition[2], k
+        if r["issue_problem"] == "wrong-date":
+            assert r["observed"].replace("-", "/") not in edition[2], k
+        assert r["listed_source"] == edition[7]
         if r["listed_source"]:
             require(file(r["listed_source"]), r["listed_sha256"])
             assert r["issue_problem"]

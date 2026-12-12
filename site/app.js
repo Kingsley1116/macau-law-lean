@@ -405,7 +405,7 @@ async function law(k, params) {
       anchor(issueUrl, t("公報目錄", "Sumário"));
     return `<article class="panel stack" lang="${i ? "pt" : "zh-Hant"}">
     <div class="group"><span class="tag">${i ? "Português" : "繁體中文"}</span>${official} ${pdf && url !== pdf ? anchor(pdf, "PDF") : ""}</div><h2>${e(title)}</h2>
-    ${listed ? `<p class="note">${t("期刊連結與標題或定位不符，請對照", "Divergência entre a ligação e o destino. Confirme no")} ${anchor(issueUrl, t("當期目錄", "sumário"))} · ${anchor(listed, t("原連結", "ligação inicial"))}</p>` : ""}
+    ${listed ? `<p class="note">${t("目錄連結的標題、日期或定位需核對，請對照", "Divergência entre a ligação e o destino. Confirme no")} ${anchor(issueUrl, t("當期目錄", "sumário"))} · ${anchor(listed, t("原連結", "ligação inicial"))}</p>` : ""}
     <span class="muted">${e(issue)}</span><p>${e(summary)}</p>
     <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
   });
@@ -740,6 +740,14 @@ function research(params) {
       t(
         "2011 年第 43 期葡文公報目錄的連結指向上一份批示。點入對照目錄、原連結與頁內標題。",
         "O sumário em português do Boletim n.º 43 de 2011 aponta para o despacho anterior. Compare o sumário com o título na página.",
+      ),
+    ],
+    [
+      "law/36600",
+      t("同名的更正，怎樣分辨？", "Duas rectificações com o mesmo título"),
+      t(
+        "第 36 期葡文目錄連到第 28 期的更正。對照刊登日期、原刊頁碼和所更正的批示編號。",
+        "O sumário do n.º 36 remete para a rectificação do n.º 28. Compare as datas, as páginas e os números dos despachos rectificados.",
       ),
     ],
     [

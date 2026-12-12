@@ -22,7 +22,7 @@ from legacy import align
 from parse import document, structure, annex_start
 from rules import rules
 from status import classify, diploma_code, status_table
-from targets import inspect
+from targets import inspect, published
 
 RESULTS = Path("results")
 SITE = Path("site")
@@ -259,7 +259,7 @@ def run(partial):
         targets_log = stack.enter_context(
             writer(
                 RESULTS / "targets.tsv.gz",
-                "id lang via check issue_problem listed_source listed_sha256 observed",
+                "id lang via check issue_problem listed_source listed_sha256 observed source_date",
             )
         )
         observations = stack.enter_context(writer(RESULTS / "comparisons.tsv.gz", None))
@@ -332,12 +332,19 @@ def run(partial):
                     if key != "BL":
                         audit = "none"
                         if state == "stored":
-                            audit, choice, _ = inspect(r["source"], lang, r["title"])
+                            audit, choice, _ = inspect(
+                                r["source"], lang, r["title"], r["issue"]
+                            )
                             if not partial and choice != r["source"]:
                                 raise ValueError(
                                     ("Review source heading", key, lang, audit)
                                 )
                         old = r.get("listed_source", "")
+                        stamp = (
+                            published(r["source"], lang) if state == "stored" else ""
+                        )
+                        if stamp:
+                            stats["target_dated"] += 1
                         stats["target_" + audit] += 1
                         if old:
                             stats["target_conflicts"] += 1
@@ -351,6 +358,7 @@ def run(partial):
                                 old,
                                 sha(file(old).read_bytes()) if old else "-",
                                 r.get("observed", ""),
+                                stamp,
                             ]
                         )
                     nodes = structure(blocks)

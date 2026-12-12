@@ -131,6 +131,19 @@
 
 [目錄紀錄 32628](site/index.html#law/32628) · [定義關係](results/definitions.tsv.gz)
 
+## 十二、同樣叫「更正」，為何要比對日期？
+
+[2015 年第 36 期第一組葡文目錄](https://bo.dsaj.gov.mo/bo/i/2015/36/bo36.asp)列出對第 453/2014 號行政長官批示的更正。快照中的連結卻通往[第 28 期另一份更正](https://bo.dsaj.gov.mo/bo/i/2015/28/rectif01.asp)。兩頁的標題同為 *Rectificação*。只比對標題會把七月的原刊配給九月的目錄。
+
+| 原刊 | 刊登日期 | 頁碼 | 所更正的批示 |
+|---|---|---:|---|
+| [第 28 期 PDF](https://images.bo.dsaj.gov.mo/bo/i/2015/28/rectif-1-28-1-2015.pdf) | 2015-07-13 | 575 | 第 117/2015 號 |
+| [第 36 期 PDF](https://images.bo.dsaj.gov.mo/bo/i/2015/36/rectif-1-36-1-2015.pdf) | 2015-09-07 | 771 | 第 453/2014 號 |
+
+[第 36 期中文頁面](https://bo.dsaj.gov.mo/bo/i/2015/36/rectif01_cn.asp)的語文切換連結通往[同一期的葡文頁面](https://bo.dsaj.gov.mo/bo/i/2015/36/rectif01.asp)。核查用刊登日期排除不同期的同名文書，再按兩種文字所連的 PDF 核對頁碼和批示編號。這項觀察只涉及索引定位。
+
+[第 36 期紀錄](site/index.html#law/36600) · [第 28 期紀錄](site/index.html#law/36350) · [原件重驗](tests/official.py)
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -144,3 +157,5 @@ O artigo 4.º da [Lei n.º 5/2020](https://images.bo.dsaj.gov.mo/bo/i/2020/17/le
 No [sumário do Boletim n.º 43 de 2011](https://bo.dsaj.gov.mo/bo/ii/2011/43/bo43.asp), a ligação do Despacho n.º 327/2011 leva ao n.º 326. O índice local conserva o destino observado e permite abrir o [título correspondente](https://bo.dsaj.gov.mo/bo/ii/2011/43/despce.asp#327). A constatação respeita à navegação entre textos.
 
 Nos Despachos n.os 231, 232, 234 e 235 de 2009, ambos os textos mencionam o artigo 64.º da Lei Básica. A página chinesa aponta para `#a65` e a portuguesa para `#a64`. É uma proposta de correcção de navegação. O [Aviso n.º 51/2012](https://bo.dsaj.gov.mo/bo/i/2012/49/aviso51.asp) ilustra a necessidade de interpretar as definições no seu contexto. A remissão recíproca entre sociedade cotada e bolsa de valores reconhecida não demonstra, por si só, um vício lógico.
+
+O [sumário do n.º 36 de 2015](https://bo.dsaj.gov.mo/bo/i/2015/36/bo36.asp) contém uma ligação para uma rectificação do n.º 28. O título é o mesmo. A data e o número do despacho permitem distingui-las. Na [página 575](https://images.bo.dsaj.gov.mo/bo/i/2015/28/rectif-1-28-1-2015.pdf) de 13 de Julho, trata-se do Despacho n.º 117/2015. Na [página 771](https://images.bo.dsaj.gov.mo/bo/i/2015/36/rectif-1-36-1-2015.pdf) de 7 de Setembro, trata-se do Despacho n.º 453/2014.

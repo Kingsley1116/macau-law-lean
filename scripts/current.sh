@@ -48,5 +48,9 @@ elif [[ "$mode" == roundtrip ]]; then
   python scripts/roundtrip.py $again
 fi
 python scripts/publish.py
-python scripts/evidence.py --update
+if [[ "$mode" == roundtrip ]]; then
+  python scripts/evidence.py --update --local
+else
+  python scripts/evidence.py --update
+fi
 scripts/check.sh

@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from catalogue import short_title
 from harvest import error_page, norm, pending_partition, save_partition
 from legacy import align, common_pdf, pdf_index
-from targets import inspect, index
+from targets import inspect, index, published, check_row
 
 BASE = "https://bo.dsaj.gov.mo/bo/ii/2011/43/despce.asp"
 PDF = "https://images.bo.dsaj.gov.mo/bo/ii/99/50/sactc-30-99.pdf"
@@ -71,6 +71,55 @@ class Sources(unittest.TestCase):
             self.assertEqual(
                 inspect(BASE + "#1", "cn", "第1號法律")[:2], ("invalid-fragment", "")
             )
+
+    def test_publication_disambiguates_generic_title(self):
+        text = (
+            "<table class='fichatop'><a name='1'></a></table>"
+            "<p>Publicado em:</p><p>2015.7.13</p><h2>Rectificação</h2>"
+        )
+        with patch("targets.source", return_value=(text, {"1": [text.index("<a")]})):
+            for fn in [index, published]:
+                fn.cache_clear()
+                self.addCleanup(fn.cache_clear)
+            title = "Rectificação"
+            self.assertEqual(inspect(BASE, "pt", title, "2015/07/13")[0], "matched")
+            row = dict(
+                title=title, state="stored", source=BASE, lang="pt", issue="2015/09/07"
+            )
+            self.assertTrue(check_row(row))
+            self.assertEqual(
+                (row["issue_problem"], row["observed"]), ("wrong-date", "2015-07-13")
+            )
+            self.assertEqual((row["listed_source"], row["source"]), (BASE, ""))
+
+    def test_shared_url_without_fragment(self):
+        s = "".join(
+            f"<table class='fichatopcn'><a name='{n}'></a></table><h2>第{n}號批示</h2>"
+            for n in [1, 2]
+        )
+        with patch(
+            "targets.source",
+            return_value=(s, {"1": [s.index("<a")], "2": [s.rindex("<a")]}),
+        ):
+            index.cache_clear()
+            self.addCleanup(index.cache_clear)
+            self.assertEqual(
+                inspect(BASE, "cn", "第1號批示")[:2], ("heading", BASE + "#1")
+            )
+            self.assertEqual(inspect(BASE, "cn", "第3號批示")[:2], ("shared-page", ""))
+
+    def test_matching_abstract_must_be_unique(self):
+        from fallback import by_abstract
+
+        a = '<li><a href="a.asp">更正</a>第117/2015號行政長官批示的葡文本。</li>'
+        b = '<li><a href="b.asp">更正</a>第453/2014號行政長官批示。</li>'
+        summary = "更正 , 更正第453/2014號行政長官批示。"
+        self.assertTrue(by_abstract(BASE, a + b, "更正", summary).endswith("/b.asp"))
+        self.assertFalse(
+            by_abstract(BASE, a + b + b.replace("b.asp", "c.asp"), "更正", summary)
+        )
+        self.assertFalse(by_abstract(BASE, a, "更正", summary))
+        self.assertFalse(by_abstract(BASE, a + b, "更正", "更正"))
 
     def test_historical_issue(self):
         self.assertEqual(

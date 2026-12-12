@@ -18,7 +18,7 @@ from harvest import LIST, clean, fetch, safe, links, norm, file
 from parse import source
 from lxml import html
 from legacy import linked_pdf, short_title
-from targets import check_row, inspect, index
+from targets import check_row, inspect, index, published
 
 
 def redirect(session, lang, key):
@@ -77,20 +77,49 @@ def issue_links(base, lang):
     return links(base, lang) if base and file(base).exists() else {}
 
 
+def by_abstract(base, content, title, summary):
+    """Two homonymous corrections may have different full catalogue summaries."""
+    name, whole = norm(title), norm(summary)
+    body = whole.removeprefix(name)
+    if not name or not whole.startswith(name) or len(body) < 10:
+        return ""
+    candidates = set()
+    for anchor in html.fromstring(content).xpath("//a[@href]"):
+        if norm(anchor.text_content()) != name:
+            continue
+        url = clean(urljoin(base, anchor.get("href").strip()))
+        if not safe(url) or url == base:
+            continue
+        # Some indices include the title in the sentence, others repeat it.
+        for parent in anchor.iterancestors():
+            if parent.tag not in ("li", "p"):
+                continue
+            if norm(parent.text_content()) in (body, whole):
+                candidates.add(url)
+            break
+    return next(iter(candidates)) if len(candidates) == 1 else ""
+
+
 def linked_title(r, available):
     """Recheck normalised issue titles, then try the paired language button."""
     title, lang = r["title"], r["lang"]
     if not r.get("listed_source"):
         choices = issue_links(r["url"], lang).get(norm(title), set())
+        url = ""
         if len(choices) == 1:
             url = next(iter(choices))
-            if fetch(url):
-                decision, dest, _ = inspect(url, lang, title)
-                if decision == "matched":
-                    r.update(state="stored", source=dest, via="issue")
-                    return True
-    # A generic label (e.g. Rectificação) is insufficient to disambiguate a file.
-    if not any(c.isdigit() for c in title):
+        elif len(choices) > 1:
+            url = by_abstract(r["url"], source(r["url"], lang)[0], title, r["summary"])
+        if url in choices and fetch(url):
+            decision, dest, _ = inspect(url, lang, title, r["issue"])
+            if decision == "matched" and (len(choices) == 1 or published(dest, lang)):
+                via = "issue" if len(choices) == 1 else "abstract"
+                r.update(state="stored", source=dest, via=via)
+                return True
+    # A generic title can only repair a conflicting link if the other official
+    # edition supplies one explicit counterpart with the right publication date.
+    generic = not any(c.isdigit() for c in title)
+    if generic and r.get("issue_problem") != "wrong-date":
         return False
     other = "pt" if lang == "cn" else "cn"
     paired = available.get((r["id"], other))
@@ -111,7 +140,11 @@ def linked_title(r, available):
         url += "#" + marker
     elif len([h for h in labels if any(c.isdigit() for c in h[3])]) > 1:
         return False
-    if inspect(url, lang, title)[0] != "matched":
+    if generic:
+        stamp = published(url, lang)
+        if not stamp or stamp.replace("-", "/") not in r["issue"]:
+            return False
+    if inspect(url, lang, title, r["issue"])[0] != "matched":
         return False
     r.update(state="stored", source=url, via="language-link")
     return True
@@ -171,7 +204,9 @@ def repair(watch=False):
                         url = redirect(session, r["lang"], r["id"])
                         print(p.name, r["id"], url, flush=True)
                         if url and fetch(url):
-                            reason, dest, _ = inspect(url, r["lang"], r["title"])
+                            reason, dest, _ = inspect(
+                                url, r["lang"], r["title"], r["issue"]
+                            )
                             if dest and (
                                 "issue_problem" not in r
                                 or reason in ("matched", "heading")

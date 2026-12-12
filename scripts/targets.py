@@ -2,11 +2,12 @@
 
 import html
 import re
+from datetime import date
 from functools import lru_cache
 from urllib.parse import unquote, urldefrag
 
 from harvest import norm
-from parse import source, tidy
+from parse import TOP, source, tidy
 
 
 def headings(s):
@@ -23,7 +24,50 @@ def index(base, lang):
     return anchors, positions, list(headings(s))
 
 
-def inspect(url, lang, title):
+@lru_cache(maxsize=64)
+def published(url, lang):
+    """Read only the dated metadata box of the selected instrument."""
+    base, frag = urldefrag(url)
+    if base.lower().endswith(".pdf"):
+        return ""
+    s, anchors = source(base, lang)
+    if frag:
+        locs = anchors.get(unquote(frag), [])
+        if len(locs) != 1:
+            return ""
+        start = locs[0]
+    elif top := TOP.search(s):
+        start = top.end()
+    else:
+        return ""
+    end = min(len(s), start + 2600)
+    if adjacent := TOP.search(s, start, end):
+        end = adjacent.start()
+    text = tidy(html.unescape(re.sub("<[^>]*>", " ", s[start:end])))
+    m = re.search(
+        r"(?:刊登日期|Publicado em)\s*[:：]\s*(\d{4})\.(\d{1,2})\.(\d{1,2})\b",
+        text,
+        re.I,
+    )
+    if not m:
+        return ""
+    try:
+        return date(*map(int, m.groups())).isoformat()
+    except ValueError:
+        return ""
+
+
+def inspect(url, lang, title, issue=""):
+    """Retain both the original destination and the reason for a rejection."""
+    decision, dest, label = heading_target(url, lang, title)
+    expected = re.search(r"\d{4}/\d{2}/\d{2}", issue)
+    if dest and expected and (actual := published(dest, lang)):
+        if actual != expected[0].replace("/", "-"):
+            return "wrong-date", "", actual
+    return decision, dest, label
+
+
+def heading_target(url, lang, title):
     """Return decision, usable URL (empty on conflict), and observed heading."""
     base, frag = urldefrag(url)
     if base.lower().endswith(".pdf"):
@@ -33,19 +77,25 @@ def inspect(url, lang, title):
     frag = unquote(frag)
     start = anchors.get(frag, []) if frag else [0]
     selected = []
+    shared = False
+    if not frag:
+        boxes = TOP.finditer(source(base, lang)[0])
+        shared = next(boxes, None) is not None and next(boxes, None) is not None
     if len(start) == 1:
         end = next((i for i, a in positions if i > start[0]), None) if frag else None
         selected = [
             h for h in labels if h[1] > start[0] and (end is None or h[0] < end)
         ]
-        if any(k == key for _, _, _, k in selected):
+        if not shared and any(k == key for _, _, _, k in selected):
             return "matched", url, title
     exact = [h for h in labels if h[3] == key]
-    if frag and len(exact) == 1:
+    if (frag or shared) and len(exact) == 1:
         # Only switch to a unique named section on the very same page.
         marker = next((a for i, a in reversed(positions) if i < exact[0][1]), None)
         if marker and len(anchors[marker]) == 1 and re.fullmatch(r"[\w.-]+", marker):
             return "heading", base + "#" + marker, selected[0][2] if selected else ""
+    if shared:
+        return "shared-page", "", ""
     if len(start) != 1:
         return "invalid-fragment", "", ""
     # An explicit conflict is stronger than failure to recognise a heading.
@@ -66,7 +116,9 @@ def inspect(url, lang, title):
 def check_row(r):
     if r["state"] != "stored":
         return False
-    reason, dest, label = inspect(r["source"], r["lang"], r["title"])
+    reason, dest, label = inspect(
+        r["source"], r["lang"], r["title"], r.get("issue", "")
+    )
     if dest == r["source"]:
         return False
     if "listed_source" not in r:
