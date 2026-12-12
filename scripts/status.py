@@ -84,7 +84,6 @@ def run(watch):
     dest.mkdir(exist_ok=True)
     harvest.INTERVAL = 0.39
     previous = {}
-    visited = set()
     with ThreadPoolExecutor(2) as pool:
         while True:
             paths = sorted(
@@ -93,18 +92,17 @@ def run(watch):
             )
             for path in paths:
                 out = dest / path.name
-                if path in visited and out.exists():
+                pending = harvest.pending_partition(path, out)
+                if pending is None:
                     continue
-                visited.add(path)
-                urls = {r["id"]: linked(r) for r in json.loads(path.read_text())}
+                stamp, rows = pending
+                urls = {r["id"]: linked(r) for r in rows}
                 urls = {k: u for k, u in urls.items() if u}
                 unique = sorted(set(urls.values()))
                 missing = [u for u in unique if u not in previous]
                 previous.update(zip(missing, pool.map(resolve_label, missing)))
                 result = {k: previous[u] for k, u in urls.items() if previous[u]}
-                tmp = out.with_suffix(".part")
-                tmp.write_text(json.dumps(result, ensure_ascii=False))
-                tmp.replace(out)
+                harvest.save_partition(out, stamp, result)
                 print(path.name, len(urls), len(result), flush=True)
             if not watch or Path(".cache/resolve.done").exists():
                 break

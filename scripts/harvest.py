@@ -179,6 +179,26 @@ def resolve(path, pool):
     return rows
 
 
+def pending_partition(path, out):
+    """An atomic replacement in fallback.py may supersede a worker's input."""
+    stamp = path.stat().st_mtime_ns
+    try:
+        if out.stat().st_mtime_ns >= stamp:
+            return None
+    except FileNotFoundError:
+        pass
+    # Read after the timestamp. A racing repair can only cause another pass.
+    return stamp, json.loads(path.read_text())
+
+
+def save_partition(out, stamp, result):
+    """Keep the source timestamp even when a network request takes minutes."""
+    tmp = out.with_suffix(".part")
+    tmp.write_text(json.dumps(result, ensure_ascii=False))
+    os.utime(tmp, ns=(stamp, stamp))
+    tmp.replace(out)
+
+
 def run(watch):
     out = Path(".cache/resolved")
     out.mkdir(parents=True, exist_ok=True)

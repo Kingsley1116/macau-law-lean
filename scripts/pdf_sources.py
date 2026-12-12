@@ -1,6 +1,5 @@
 """Collect linked original PDFs once per URL. Keep snapshots local."""
 
-import json
 import re
 import sys
 import time
@@ -61,17 +60,16 @@ def process(watch):
             )
             for p in paths:
                 out = dest / p.name
-                if out.exists():
+                pending = harvest.pending_partition(p, out)
+                if pending is None:
                     continue
-                rows = json.loads(p.read_text())
+                stamp, rows = pending
                 urls = {r["id"]: original(r) for r in rows}
                 urls = {k: v for k, v in urls.items() if v}
                 files = sorted(set(urls.values()))
                 ok = dict(zip(files, pool.map(fetch, files)))
                 result = {k: [u, ok[u]] for k, u in urls.items()}
-                tmp = out.with_suffix(".tmp")
-                tmp.write_text(json.dumps(result))
-                tmp.replace(out)
+                harvest.save_partition(out, stamp, result)
                 print(p.name, len(urls), sum(ok.values()), flush=True)
             if not watch or Path(".cache/resolve.done").exists():
                 break

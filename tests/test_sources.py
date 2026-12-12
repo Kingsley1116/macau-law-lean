@@ -5,11 +5,12 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+import tempfile
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from catalogue import short_title
-from harvest import error_page, norm
+from harvest import error_page, norm, pending_partition, save_partition
 from legacy import align, common_pdf, pdf_index
 from targets import inspect, index
 
@@ -18,6 +19,22 @@ PDF = "https://images.bo.dsaj.gov.mo/bo/ii/99/50/sactc-30-99.pdf"
 
 
 class Sources(unittest.TestCase):
+    def test_metadata_race(self):
+        with tempfile.TemporaryDirectory() as t:
+            source = Path(t) / "resolved"
+            out = Path(t) / "pdf"
+            source.write_text('[{"id":"1"}]')
+            stamp, rows = pending_partition(source, out)
+            source.write_text('[{"id":"2"}]')
+            newer = stamp + 2_000_000_000
+            os.utime(source, ns=(newer, newer))
+            save_partition(out, stamp, rows)
+            updated, pending = pending_partition(source, out)
+            self.assertEqual(pending, [{"id": "2"}])
+            save_partition(out, updated, pending)
+            self.assertIsNone(pending_partition(source, out))
+            self.assertFalse(out.with_suffix(".part").exists())
+
     def test_interstitial(self):
         self.assertTrue(
             error_page(b"<html><title>Firewall Captcha Authentication</title>")
