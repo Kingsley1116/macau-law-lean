@@ -23,6 +23,7 @@ if [[ "$mode" != --offline ]]; then
   lake build moexport mocheck
   export TEST_LEAN=1
 else
+  unset TEST_LEAN
   args+=(--offline)
 fi
 python3 -m unittest discover -s tests

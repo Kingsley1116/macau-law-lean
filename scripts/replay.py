@@ -1,14 +1,18 @@
 """Rebuild an exact published snapshot in isolation without network access."""
 
 import argparse
+import csv
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+from contextlib import chdir
+from itertools import zip_longest
+from pathlib import Path
 
 from readback import digest
+from roundtrip import inputs
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -42,6 +46,12 @@ def replay(cache, offline=False):
             "results/roundtrip.tsv",
         ):
             shutil.copyfile(ROOT / name, work / name)
+        # A fresh round trip would also include unreferenced cached sources.
+        with chdir(work), Path("results/roundtrip.tsv").open() as stream:
+            saved = (row["path"] for row in csv.DictReader(stream, delimiter="\t"))
+            for path, original in zip_longest(map(str, inputs()), saved):
+                if path != original:
+                    raise SystemExit(f"Round-trip inputs differ: {path} vs {original}")
         # Only ephemeral outputs are writable by the publisher. No collector runs.
         subprocess.run(
             [sys.executable, str(ROOT / "scripts/publish.py")], cwd=work, check=True
@@ -70,6 +80,10 @@ def replay(cache, offline=False):
                 if sha != actual["sha256"].get(p)
             ]
             raise SystemExit("Snapshot differs: " + ", ".join(sorted(changed + files)))
+        # The browser manifest contains the checksums, so it cannot hash itself.
+        browser = ROOT / "site/release.js"
+        if not browser.is_file() or digest(browser) != digest(work / "site/release.js"):
+            raise SystemExit("Saved artifact differs from release: site/release.js")
         print(
             "Independent replay matches every saved checksum, text chunk and statistic."
         )

@@ -5,6 +5,7 @@ No network calls. Reuses only ignored caches, never the active release.
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,13 @@ from harvest import BASIC, file
 
 
 def run():
+    # current.sh would otherwise try to install missing prerequisites online.
+    for tool in ("lean/bin/lake", "lean/bin/lean", "env/bin/python"):
+        if not os.access(here / ".cache" / tool, os.X_OK):
+            raise SystemExit(f"Offline replay test requires .cache/{tool}")
+    subprocess.run(
+        [here / ".cache/env/bin/python", "-c", "import requests, lxml.html"], check=True
+    )
     with tempfile.TemporaryDirectory(dir=here / ".cache") as tmp:
         wd = Path(tmp)
         for f in [
@@ -116,18 +124,30 @@ def run():
         assert release["stats"].get("paired_pdf", 0) == int(bool(metadata))
         recheck = [sys.executable, "scripts/replay.py", ".cache"]
         subprocess.run(recheck, cwd=wd, check=True)
+        offline = recheck + ["--offline"]
+        subprocess.run(offline, cwd=wd, check=True)
+
+        def rejects(reason):
+            result = subprocess.run(offline, cwd=wd, capture_output=True, check=False)
+            assert result.returncode != 0 and reason in result.stderr, result.stderr
+
+        browser = wd / "site/release.js"
+        original = browser.read_bytes()
+        browser.write_text("window.RELEASE={};\n")
+        rejects(b"site/release.js")
+        browser.write_bytes(original)
+        unexpected = wd / file("https://bo.dsaj.gov.mo/bo/extra.asp")
+        unexpected.parent.mkdir(exist_ok=True)
+        unexpected.write_bytes(b"extra source")
+        rejects(b"Round-trip inputs differ")
+        unexpected.unlink()
         # Modifying derived input metadata must not overwrite the checked-in evidence.
         resolved = wd / ".cache/resolved/cn1"
         original = resolved.read_bytes()
         modified = json.loads(original)
         modified[0]["title"] = "Stale"
         resolved.write_text(json.dumps(modified))
-        assert (
-            subprocess.run(
-                recheck + ["--offline"], cwd=wd, capture_output=True
-            ).returncode
-            != 0
-        )
+        rejects(b"Snapshot differs")
         assert json.loads((wd / "results/release.json").read_text()) == release
         resolved.write_bytes(original)
         pdf_index = wd / ".cache/pdf/cn1"
@@ -135,13 +155,9 @@ def run():
         pdf_index.write_text(
             '{"9999": ["https://images.bo.dsaj.gov.mo/bo/wrong.pdf", false]}'
         )
-        stale = subprocess.run(recheck + ["--offline"], cwd=wd, capture_output=True)
-        assert stale.returncode != 0 and b"outdated original PDF" in stale.stderr
+        rejects(b"outdated original PDF")
         pdf_index.unlink()
-        missing = subprocess.run(recheck + ["--offline"], cwd=wd, capture_output=True)
-        assert (
-            missing.returncode != 0 and b"missing metadata partition" in missing.stderr
-        )
+        rejects(b"missing metadata partition")
         pdf_index.write_bytes(original)
         verify = [sys.executable, "scripts/evidence.py", "--offline", "--local"]
         subprocess.run(verify, cwd=wd, check=True)

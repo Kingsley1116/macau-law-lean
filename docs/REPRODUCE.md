@@ -25,7 +25,7 @@ scripts/check.sh
 .cache/env/bin/python scripts/replay.py .cache
 ```
 
-這個指令在暫存目錄重建目錄、網頁資料和研究結果，逐一核對所有原檔與 Lean 模組的 SHA-256、統計、全文分塊及證據檔案雜湊。它不下載資料，不改寫現有網站，也不重新編譯每個文字模組。請先以 `scripts/check.sh` 建置 `mocheck`。若只作 Python 重算，可附加 `--offline`。如只保留了原始快照的五個資料夾，則可用下節的匯入指令重新生成 Lean 模組。
+這個指令在暫存目錄重建目錄、網頁資料和研究結果，比對整份原檔清單和各檔案的順序，再逐一核對所有原檔與 Lean 模組的 SHA-256、統計、全文分塊及證據檔案雜湊。最後另比對瀏覽器使用的 `site/release.js`。即使沒有被文書引用，快取中多出的原件也會令清單比對失敗。它不下載資料，不改寫現有網站，也不重新編譯每個文字模組。請先以 `scripts/check.sh` 建置 `mocheck`。若只作 Python 重算，可附加 `--offline`。如只保留了原始快照的五個資料夾，則可用下節的匯入指令重新生成 Lean 模組。
 
 ## 取得原文及重建證據
 
@@ -36,7 +36,7 @@ scripts/current.sh --refresh --roundtrip
 scripts/current.sh --from /path/to/snapshot --roundtrip
 ```
 
-四行是不同選項。第一行接續本機快取。第二行強制重新執行 Lean 還原。第三行將舊的五個來源目錄移入 `.cache/snapshots/`，另取新快照，請預留額外空間。第四行匯入已有快照，來源必須包含 `list`、`files`、`resolved`、`pdf` 及 `status`，並與目前使用中的快取分開。已安裝工具鏈及 Python 依賴時，匯入不需連線。省略 `--roundtrip` 會生成目錄並核查結構，不記錄本次已還原所有原檔。
+四行是不同選項。第一行接續本機快取。第二行強制重新執行 Lean 還原。第三行將舊的五個來源目錄移入 `.cache/snapshots/`，另取新快照，請預留額外空間。第四行匯入已有快照，來源必須包含 `list`、`files`、`resolved`、`pdf` 及 `status`，並與目前使用中的快取分開。離線匯入前請先依上節在專案內建好 `.cache/env`、安裝 Python 依賴，並以 `scripts/bootstrap-lean.sh` 準備 `.cache/lean`。缺少這些本機環境時，匯入腳本會嘗試連線安裝。省略 `--roundtrip` 會生成目錄並核查結構，不記錄本次已還原所有原檔。
 
 執行會重建網站資料及結果，先用 Git 保存自行修改。可用 `git diff --stat` 查看差異。完整下載以小時計，原文、PDF、Lean 字串模組及全文網站均佔用本機儲存空間。Lean 模組內每個位元組佔兩個 UTF-8 位元組，請預留至少來源總量的三倍，另加工具鏈及工作空間。沒有把大型原文提交至 Git。
 
