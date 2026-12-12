@@ -1,5 +1,31 @@
 // Counterparts of the executable predicates exported by Lean.
 const Model = {
+  schedule(ym) {
+    const month = ym % 100;
+    if (month < 1 || month > 12 || ym < 202011 || ym > 202612) return null;
+    if (ym < 202401) return [6656, 1536, 256, 32];
+    if (ym < 202601) return [7072, 1632, 272, 34];
+    return [7280, 1680, 280, 35];
+  },
+  wage(ym, a, h, b, j, c, k) {
+    const prior = (d) => d - (d % 100 === 1 ? 89 : 1);
+    const r = Model.schedule(ym)?.[3];
+    const hours = h + j + k,
+      pay = a + b + c;
+    const defined = !!r && h > 0 && j > 0 && k > 0;
+    const equal =
+      defined && a * j * k + b * h * k + c * h * j >= 3 * r * h * j * k;
+    let result = "review";
+    if (r && k > 0 && c >= r * k) result = "month";
+    else if (
+      defined &&
+      Model.schedule(prior(ym))?.[3] === r &&
+      Model.schedule(prior(prior(ym)))?.[3] === r
+    ) {
+      result = pay >= r * hours ? "three" : "below";
+    }
+    return { result, equal, pay, hours, rate: r };
+  },
   votes(total, present, yes) {
     const quorum = total > 0 && present <= total && total <= 2 * present;
     const valid = quorum && yes <= present;

@@ -11,6 +11,15 @@ assert.deepEqual(INTERNAL[55], [47, 49]);
 assert.equal(model.fold(" Administração PÚBLICA "), "administracaopublica");
 assert.deepEqual(model.votes(32, 16, 16), [true, false, false]);
 assert.deepEqual(model.person(40, 19, true, false, false), [true, true, false]);
+assert.equal(
+  model.wage(202607, 5760, 160, 5760, 160, 2560, 80).result,
+  "three",
+);
+assert.equal(model.wage(202607, 2960, 80, 2960, 80, 5120, 160).result, "below");
+assert.equal(
+  model.wage(202602, 5760, 160, 5760, 160, 2560, 80).result,
+  "review",
+);
 let assertions = 0;
 for (const [n, mode, terms, cn, pt] of RULES) {
   assert(n >= 1 && n <= 145 && mode && cn && pt);
@@ -31,7 +40,9 @@ if (process.argv.includes("--compare")) {
   const cast = (x) => (x === "true" ? true : x === "false" ? false : Number(x));
   let rule = 0,
     votes = 0,
-    people = 0;
+    people = 0,
+    schedules = 0,
+    wages = 0;
   for (const line of lines) {
     const [name, ...input] = line.split(" ");
     const v = input.map(cast);
@@ -44,6 +55,14 @@ if (process.argv.includes("--compare")) {
     } else if (name === "person") {
       assert.deepEqual(model.person(...v.slice(0, 5)), v.slice(5), line);
       people++;
+    } else if (name === "schedule") {
+      assert.deepEqual(model.schedule(v[0]) || [0, 0, 0, 0], v.slice(1), line);
+      schedules++;
+    } else if (name === "wage") {
+      const { result, equal } = model.wage(...v.slice(0, 7));
+      assert.equal(result, input[7], line);
+      assert.equal(equal, v[8], line);
+      wages++;
     } else assert.fail(line);
   }
   assert.equal(rule, RULES.length);
@@ -55,5 +74,13 @@ if (process.argv.includes("--compare")) {
     ),
   );
   assert.equal(people, 272);
-  console.log("Lean / JavaScript identical:", { rule, votes, people });
+  assert.equal(schedules, 14);
+  assert.equal(wages, 504);
+  console.log("Lean / JavaScript identical:", {
+    rule,
+    votes,
+    people,
+    schedules,
+    wages,
+  });
 }
