@@ -265,6 +265,22 @@ class Data(unittest.TestCase):
             sorted(v for _, v in refs("第九十八條和九十九條", "cn")), ["98", "99"]
         )
 
+    def test_invalid_diploma_links_do_not_become_targets(self):
+        prefix = "https://bo.dsaj.gov.mo/isapi/go.asp?d="
+        suffixes = [
+            'dl-66-94cn"',
+            "dl-66-94,dl-67-94",
+            "",
+            "-",
+            "/isapi/go.asp?d=dl-66-94cn",
+            "dl-66-94cn#article",
+        ]
+        targets, _, explicit, _ = metrics(
+            ["第一條"], "cn", [], [(1, "第66/94/M號法令", prefix + s) for s in suffixes]
+        )
+        self.assertEqual(explicit, [(1, "D", "dl-66-94")])
+        self.assertEqual(targets["diploma"], ["dl-66-94"])
+
     def test_equivalent_printed_references(self):
         for cn, pt, wanted in [
             ("第四-A條", "o artigo 4.º – A,", ["4-A"]),

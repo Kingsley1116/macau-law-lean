@@ -281,6 +281,10 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
                 .removesuffix("cn")
                 .removesuffix("pt")
             )
+            # Preserve the raw href in the archive. A stray quote (14754),
+            # nested URL or missing identifier is not a diploma code.
+            if not re.fullmatch(r"[a-z0-9][a-z0-9._/-]*", ref):
+                continue
             explicit.append((i, "D", ref))
             targets["diploma"].append(ref)
     for a, b, i, j in mutual(edges if edges is not None else definition_edges(blocks)):
