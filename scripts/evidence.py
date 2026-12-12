@@ -15,12 +15,13 @@ import passages
 import instalments
 from addresses import article_index
 from catalogue import LIST, entries, page_overlap
-from codes import code_page
+from codes import code_page, paired_body
 from harvest import file
 from legacy import common_pdf, publication, publication_id
 from readback import basic_blocks, text_chunk
 from rules import lean, rules
 from status import classify
+from volumes import volume
 
 ROOT = Path(".")
 RESULTS = Path("results")
@@ -345,6 +346,7 @@ def check(use_lean=True, update=False, local=False):
     counts = Counter()
     totals = Counter()
     text_langs = Counter()
+    volume_urls = {}
     html_texts = Counter()
     joined = {}
     listing_ids = set()
@@ -380,6 +382,12 @@ def check(use_lean=True, update=False, local=False):
         ]
         assert (key, lang) not in expected
         expected[key, lang] = [r["state"], r["bytes"], r["sha256"]]
+        volume_url = index[key][1 if lang == "cn" else 2][10]
+        if volume_url:
+            assert r["state"] != "stored"
+            volume_urls[key, lang] = volume_url
+        if local:
+            assert volume(r) == volume_url
         if r["state"] == "stored":
             assert r["source"] and int(r["bytes"]) > 0
             require(file(r["source"]), r["sha256"], int(r["bytes"]))
@@ -442,6 +450,13 @@ def check(use_lean=True, update=False, local=False):
         assert (r["check"] != "none") == (expected[k][0] == "stored")
         edition = index[k[0]][1 if k[1] == "cn" else 2]
         assert r["contents_url"] == edition[9]
+        if r["via"] == "paired-code":
+            other = index[k[0]][2 if k[1] == "cn" else 1]
+            assert other and other[9] and not edition[9]
+            assert not r["unavailable_url"] or r["unavailable_url"] != edition[3]
+            totals["paired_code_bodies"] += 1
+            if local:
+                assert paired_body(other[3], k[1], edition[0], edition[2]) == edition[3]
         if r["contents_url"]:
             require(file(r["contents_url"]), r["contents_sha256"])
             totals["code_contents"] += 1
@@ -485,6 +500,20 @@ def check(use_lean=True, update=False, local=False):
         totals["pdf_records"] += 1
     assert len(pdfs) == stats["pdfs"]
     assert totals["pdf_records"] == sum(bool(e and e[6]) for x in cat for e in x[1:3])
+    volumes = set()
+    for r in rows(RESULTS / "volumes.tsv.gz"):
+        key = r["id"], r["lang"]
+        assert key not in editions and volume_urls.pop(key) == r["url"]
+        totals["volume_links"] += 1
+        if r["sha256"] == "-":
+            assert r["bytes"] == "0"
+            continue
+        assert key not in linked_pdfs
+        require(file(r["url"]), r["sha256"], int(r["bytes"]))
+        linked_pdfs[key] = file(r["url"])
+        volumes.add(r["url"])
+        totals["volume_records"] += 1
+    assert not volume_urls and len(volumes) == stats["volumes"]
     for r in rows(RESULTS / "indexes.tsv.gz"):
         require(r["path"], r["sha256"], int(r["bytes"]))
         if r["role"] == "issue":
@@ -587,7 +616,11 @@ def check(use_lean=True, update=False, local=False):
                         assert raw.name == token and (
                             Path("site/local/pdf") / token[:2] / (token + ".pdf")
                         ).samefile(raw)
-                    assert index[k][1 if lang == "cn" else 2][4] == "stored"
+                    entry = index[k][1 if lang == "cn" else 2]
+                    if entry[4] != "stored":
+                        assert (
+                            entry[10] and token and not (lines or citations or articles)
+                        )
                     assert all(
                         0 < pos <= len(lines) for pos, *_ in citations + articles
                     )

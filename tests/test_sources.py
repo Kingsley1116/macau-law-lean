@@ -207,6 +207,45 @@ class Sources(unittest.TestCase):
         self.assertFalse(by_abstract(BASE, a, "更正", summary))
         self.assertFalse(by_abstract(BASE, a + b, "更正", "更正"))
 
+    def test_volume_requires_link_and_exact_supplement(self):
+        from volumes import select
+
+        base = "https://bo.dsaj.gov.mo/bo/ii/99/50/bo50_cn.asp"
+        issue = "《公報》第50期, 第二組, 副4刊, 1999/12/17"
+        pdf = "https://images.bo.dsaj.gov.mo/bo/ii/99/50/bo-ii-50-sup4-99.pdf"
+        links = [(pdf, "全文版本PDF"), (pdf.replace("-sup4", ""), "全文版本PDF")]
+        anchors = {"sup4": [300]}
+        self.assertEqual(select(base, "cn", "sup4", issue, links, anchors), pdf)
+        self.assertEqual(
+            select(
+                base.replace("_cn", ""),
+                "pt",
+                "sup4",
+                "B.O. n.º: 50, II Série, Sup.4, 1999/12/17",
+                [(pdf, "Versão Integral PDF")],
+                anchors,
+            ),
+            pdf,
+        )
+        for bad in ("50期", "第二組", "副4刊", "1999", "12/17"):
+            self.assertFalse(
+                select(base, "cn", "sup4", issue.replace(bad, "0"), links, anchors)
+            )
+        self.assertFalse(select(base, "cn", "", issue, links, anchors))
+        self.assertFalse(select(base, "cn", "sup4", issue, links[1:], anchors))
+        self.assertFalse(select(base, "cn", "sup4", issue, links, {"sup4": [1, 5]}))
+        self.assertFalse(select(base, "cn", "sup4", issue, [(pdf, "批示")], anchors))
+        self.assertFalse(
+            select(
+                base,
+                "cn",
+                "sup4",
+                issue,
+                [(pdf.replace("ii/99/", "ii/98/"), "全文版本PDF")],
+                anchors,
+            )
+        )
+
     def test_historical_issue(self):
         self.assertEqual(
             short_title("第30/SACTC/99號批示, 摘要。"), "第30/SACTC/99號批示"
@@ -350,6 +389,34 @@ class Sources(unittest.TestCase):
         self.assertFalse(linked_body(url, "cn", wrong))
         self.assertFalse(linked_body(url, "cn", good + good.replace("0001", "0125")))
         self.assertFalse(linked_body(url.replace("default", "lei24"), "cn", good))
+
+    def test_reciprocal_code_links_need_matching_article_sequence(self):
+        from codes import paired_body
+
+        cn = "https://bo.dsaj.gov.mo/bo/i/99/50/codpaccn/codpac001.asp"
+        pt = cn.replace("codpaccn", "codpacpt")
+        with (
+            patch(
+                "codes.other_language",
+                side_effect=[pt, cn, pt, cn, pt.replace("/50/", "/51/")],
+            ),
+            patch("codes.file") as file,
+            patch("codes.inspect", return_value=("matched", pt, "")),
+            patch("codes.is_body", return_value=True),
+            patch(
+                "codes.document",
+                side_effect=[
+                    (["第一條", "第二條"], [], "html"),
+                    (["Artigo 1.º", "Artigo 2.º"], [], "html"),
+                    (["第一條", "第二條"], [], "html"),
+                    (["Artigo 1.º", "Artigo 3.º"], [], "html"),
+                ],
+            ),
+        ):
+            file.return_value.exists.return_value = True
+            self.assertEqual(paired_body(cn, "pt", "Código", ""), pt)
+            self.assertFalse(paired_body(cn, "pt", "Código", ""))
+            self.assertFalse(paired_body(cn, "pt", "Código", ""))
 
     def test_article_destinations(self):
         from addresses import addresses, article_index

@@ -59,6 +59,8 @@ def run():
         # A redirect can add a page after a PDF worker has enumerated its inputs.
         for name in ["pdf_sources.py", "status.py"]:
             subprocess.run([sys.executable, "scripts/" + name], check=True)
+        # Only missing item-level sources qualify for an issue-level PDF.
+        subprocess.run([sys.executable, "scripts/volumes.py"], check=True)
         (cache / "harvest.done").touch()
         if "proofs" in jobs:
             finish("proofs")

@@ -503,15 +503,19 @@ async function law(k, params) {
     const contents = entry[9]
       ? anchor(entry[9], t("法典目錄", "Índice do código"))
       : "";
+    const volume = entry[10];
     const official =
-      anchor(url, url === pdf ? "PDF" : t("公報原文", "Original")) ||
-      anchor(issueUrl, t("公報目錄", "Sumário"));
+      anchor(
+        state === "stored" ? url : "",
+        url === pdf ? "PDF" : t("公報原文", "Original"),
+      ) || anchor(issueUrl, t("公報目錄", "Sumário"));
     return `<article class="panel stack" lang="${i ? "pt" : "zh-Hant"}">
     <div class="group"><span class="tag">${i ? "Português" : "繁體中文"}</span>${official} ${contents} ${pdf && url !== pdf ? anchor(pdf, "PDF") : ""}</div><h2>${e(title)}</h2>
     ${listed ? `<p class="note">${t("目錄連結的標題、日期或定位需核對，請對照", "Divergência entre a ligação e o destino. Confirme no")} ${anchor(issueUrl, t("當期目錄", "sumário"))} · ${anchor(listed, t("原連結", "ligação inicial"))}</p>` : ""}
     <span class="muted">${e(displayIssue(issue))}</span><p>${e(summary)}</p>
     ${sourceRows ? `<small>${sourceRows}</small>` : ""}
-    <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
+    ${volume ? `<p class="volume">${anchor(volume, t("整期公報或副刊 PDF", "PDF da edição ou suplemento"))}</p>` : ""}
+    <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : volume ? t("只定位到刊期，尚未核對文書所在頁。", "Só foi identificada a edição. A página do diploma não foi verificada.") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
   });
   main.innerHTML = page(
     e(docTitle(k)),
@@ -534,7 +538,9 @@ async function law(k, params) {
   const controls = [];
   for (const lang of ["cn", "pt"]) {
     const pane = $("#doc-" + lang);
-    if (!pane || r[lang === "cn" ? 1 : 2][4] !== "stored") continue;
+    const entry = r[lang === "cn" ? 1 : 2];
+    if (!pane || !entry || (entry[4] !== "stored" && !data?.[lang]?.[3]))
+      continue;
     if (!data?.[lang]) {
       pane.textContent = t(
         "沒有可讀文字。請查看官方原文或生成本機全文。",
@@ -549,8 +555,14 @@ async function law(k, params) {
       link.href = "local/pdf/" + token.slice(0, 2) + "/" + token + ".pdf";
       link.target = "_blank";
       link.rel = "noopener";
-      link.textContent = t("本機 PDF", "PDF local") + " ↗";
-      pane.parentElement.querySelector(".group").append(link);
+      link.textContent =
+        (entry[10]
+          ? t("本機整期 PDF", "Edição local em PDF")
+          : t("本機 PDF", "PDF local")) + " ↗";
+      pane.parentElement
+        .querySelector(entry[10] ? ".volume" : ".group")
+        .append(" ", link);
+      if (entry[10]) continue;
     }
     if (!lines.length) {
       pane.textContent = t(

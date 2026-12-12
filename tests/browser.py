@@ -169,6 +169,27 @@ with sync_playwright() as api:
         p.select_option("#doc-pt select", index=1)
         assert "第三百一十二條" in p.locator("#doc-cn .highlight").inner_text()
         assert "Artigo 1.º" in p.locator("#doc-pt .highlight").inner_text()
+        url = Path("site/index.html").resolve().as_uri()
+        p.goto(url + "#law/18194")
+        p.wait_for_selector("#parallel input:checked")
+        assert p.locator("#doc-pt select option").count() == 188
+        p.select_option("#doc-pt select", index=187)
+        p.locator("#doc-cn .highlight").filter(has_text="第一百八十七條").wait_for()
+        p.goto(url + "#law/print-84a2fa5c91b74e1f")
+        p.wait_for_selector(".volume .localPdf")
+        assert p.locator('a[href$="bo-ii-50-sup4-99.pdf"]').count() == 2
+        assert (
+            "A página do diploma não foi verificada"
+            in p.locator("#doc-pt").inner_text()
+        )
+        assert not p.locator("article .scroller").count()
+        volumes = p.locator(".volume .localPdf").evaluate_all(
+            "(all) => all.map(a => a.href)"
+        )
+        assert len(volumes) == 2 and volumes[0] == volumes[1]
+        with Path(unquote(urlsplit(volumes[0]).path)).open("rb") as f:
+            assert f.read(4) == b"%PDF"
+        shot("volume")
         assert not errors, errors
         p.close()
     browser.close()

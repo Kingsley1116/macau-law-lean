@@ -39,14 +39,15 @@ def assets(rows, verify):
     for r in rows:
         if r["state"] == "stored":
             wanted[r["id"], r["lang"]].append((r["source"], r["sha256"], r["bytes"]))
-    with gzip.open(checked("results/pdf.tsv.gz", manifest), "rt", newline="") as stream:
-        for r in csv.DictReader(stream, delimiter="\t"):
-            key = r["id"], r["lang"]
-            if key not in wanted or r["sha256"] == "-":
-                continue
-            pdf = (r["url"], r["sha256"], r["bytes"])
-            if pdf not in wanted[key]:
-                wanted[key].append(pdf)
+    for table in ("results/pdf.tsv.gz", "results/volumes.tsv.gz"):
+        with gzip.open(checked(table, manifest), "rt", newline="") as stream:
+            for r in csv.DictReader(stream, delimiter="\t"):
+                key = r["id"], r["lang"]
+                if key not in wanted or r["sha256"] == "-":
+                    continue
+                pdf = (r["url"], r["sha256"], r["bytes"])
+                if pdf not in wanted[key]:
+                    wanted[key].append(pdf)
     paths = {str(raw_path(url)) for group in wanted.values() for url, *_ in group}
     proofs = {}
     if "roundtrip" in manifest:

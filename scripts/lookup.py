@@ -159,7 +159,14 @@ def main():
                 loc += f"?lang={lang}&pos={hits[0]}"
         print(Path("site/index.html").resolve().as_uri() + "#" + loc)
         for url, raw, module in local.get((key, lang), []):
-            print("Stored source" if url == r["source"] else "PDF", url)
+            kind = (
+                "Whole issue or supplement (no item-level match)"
+                if r["state"] != "stored"
+                else "Stored source"
+                if url == r["source"]
+                else "PDF"
+            )
+            print(kind, url)
             print(raw)
             if module:
                 print(module)

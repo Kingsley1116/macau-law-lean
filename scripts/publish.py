@@ -28,6 +28,7 @@ from rules import rules
 from status import classify, diploma_code, status_table, linked as linked_status
 from pdf_sources import original
 from targets import inspect, published
+from volumes import volume
 
 RESULTS = Path("results")
 SITE = Path("site")
@@ -74,7 +75,10 @@ def writer(name, headers):
     with (
         replacing(name) as tmp,
         tmp.open("wb") as raw,
-        gzip.GzipFile(fileobj=raw, mode="wb", mtime=0, compresslevel=6) as g,
+        # The atomic temporary name contains a PID. Do not put it in the archive.
+        gzip.GzipFile(
+            filename="", fileobj=raw, mode="wb", mtime=0, compresslevel=6
+        ) as g,
         io.TextIOWrapper(g, encoding="utf8", newline="") as f,
     ):
         out = csv.writer(f, delimiter="\t", lineterminator="\n")
@@ -300,6 +304,16 @@ def run(partial):
                     sha(file(u).read_bytes()) if u else "-",
                 ]
             )
+
+    def add_pdf(url, index):
+        if url not in index:
+            local_pdfs[url] = connect_pdf(url)
+            with file(url).open("rb") as f:
+                index[url] = (
+                    file(url).stat().st_size,
+                    hashlib.file_digest(f, "sha256").hexdigest(),
+                )
+
     pdfs = {}
     pdf_files = {}
     local_pdfs = {}
@@ -313,17 +327,26 @@ def run(partial):
                 if doc not in pairs or lang not in pairs[doc]:
                     continue
                 if ok:
-                    if url not in pdf_files:
-                        local_pdfs[url] = connect_pdf(url)
-                        with file(url).open("rb") as f:
-                            pdf_files[url] = (
-                                file(url).stat().st_size,
-                                hashlib.file_digest(f, "sha256").hexdigest(),
-                            )
+                    add_pdf(url, pdf_files)
                     pdfs[doc, lang] = url
                 output([doc, lang, url, *pdf_files.get(url, (0, "-"))])
     stats["pdfs"] = len(pdf_files)
     stats["pdf_records"] = len(pdfs)
+    volumes = {}
+    volume_files = {}
+    with writer(RESULTS / "volumes.tsv.gz", "id lang url bytes sha256") as output:
+        for doc, pair in sorted(pairs.items()):
+            for lang, r in sorted(pair.items()):
+                url = volume(r)
+                if not url:
+                    continue
+                volumes[doc, lang] = url
+                if file(url).is_file():
+                    add_pdf(url, volume_files)
+                    stats["volume_records"] += 1
+                output([doc, lang, url, *volume_files.get(url, (0, "-"))])
+    stats["volumes"] = len(volume_files)
+    stats["volume_links"] = len(volumes)
     docs = set()
     seen = {}
     cat = []
@@ -362,7 +385,7 @@ def run(partial):
         targets_log = stack.enter_context(
             writer(
                 RESULTS / "targets.tsv.gz",
-                "id lang via check issue_problem listed_source listed_sha256 observed source_date contents_url contents_sha256",
+                "id lang via check issue_problem listed_source listed_sha256 observed source_date contents_url contents_sha256 unavailable_url",
             )
         )
         amounts = stack.enter_context(writer(RESULTS / "instalments.tsv.gz", None))
@@ -469,6 +492,8 @@ def run(partial):
                         stats["target_" + audit] += 1
                         if old:
                             stats["target_conflicts"] += 1
+                        if r.get("via") == "paired-code":
+                            stats["paired_code_bodies"] += 1
                         targets_log(
                             [
                                 key,
@@ -484,6 +509,7 @@ def run(partial):
                                 sha(file(index_page).read_bytes())
                                 if index_page
                                 else "-",
+                                r.get("unavailable_url", ""),
                             ]
                         )
                     nodes = structure(blocks)
@@ -594,7 +620,9 @@ def run(partial):
                         finding([key, lang, pos, kind, obs])
                         flags[kind] += 1
                         leads.append([key, lang, pos, kind, obs])
-                    token = local_pdfs.get(pdfs.get((key, lang)), "")
+                    token = local_pdfs.get(
+                        pdfs.get((key, lang)) or volumes.get((key, lang)), ""
+                    )
                     if blocks or token:
                         if blocks and parsed != "pdf":
                             detail[lang] = targets
@@ -710,6 +738,7 @@ def run(partial):
                         r.get("listed_source", ""),
                         r.get("locations", []),
                         r.get("contents_url", ""),
+                        volumes.get((key, lang), ""),
                     ]
 
                 cat.append(

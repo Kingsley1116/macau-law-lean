@@ -45,6 +45,8 @@ def run():
         src = wd / "snapshot"
         for name in ("list", "resolved", "status", "pdf", "files"):
             (src / name).mkdir(parents=True)
+        supplemental = "https://images.bo.dsaj.gov.mo/bo/ii/99/50/bo-ii-50-sup4-99.pdf"
+        extra = set()
         for l, u in BASIC.items():
             dst = src / file(u).relative_to(".cache")
             dst.parent.mkdir(exist_ok=True)
@@ -53,15 +55,27 @@ def run():
             lang = "_cn" if l == "cn" else ""
             issue = f"https://bo.dsaj.gov.mo/bo/ii/99/50/bo50{lang}.asp"
             title = "第30/SACTC/99號批示" if l == "cn" else "Despacho n.º 30/SACTC/99"
-            other = "第31/SACTC/99號批示" if l == "cn" else "Despacho n.º 31/SACTC/99"
+            other = "第29/DIR/99號批示" if l == "cn" else "Despacho n.º 29/DIR/99"
+            stamp = (
+                "《公報》第50期, 第二組, 副4刊, 1999/12/17"
+                if l == "cn"
+                else "B.O. n.º: 50, II Série, Sup.4, 1999/12/17"
+            )
+            if file(supplemental).exists() and file(issue).exists():
+                for url in (issue, supplemental):
+                    path = src / file(url).relative_to(".cache")
+                    path.parent.mkdir(exist_ok=True)
+                    shutil.copyfile(file(url), path)
+                    extra.add(url)
             page.write_text(f"""Total: 3<Text>-</Text>1<Text>/</Text>1
                 <td class="col-md-9"><a href="/{l}/bo/a/link/9999">Fixture</a></td>
                 <td class="r">1999</td>
                 <td class="col-md-9">{title}, A</td>
                 <td class="r"><a href="{issue}">1999/12/17</a></td>
                 <td class="col-md-9">{other}, B</td>
-                <td class="r"><a href="{issue}">1999/12/17</a></td>""")
+                <td class="r"><a href="{issue}#sup4">{stamp}</a></td>""")
             rows = list(entries(page))
+            rows[2]["url"] = issue
             for row in rows:
                 row.update(source="", state="unresolved")
             pdf = "https://images.bo.dsaj.gov.mo/bo/ii/99/50/sactc-30-99.pdf"
@@ -81,8 +95,22 @@ def run():
             check=True,
         )
         release = json.loads((wd / "results/release.json").read_text())
-        assert release["roundtrip"]["files"] == 4 + int(bool(metadata))
+        assert release["roundtrip"]["files"] == 4 + int(bool(metadata)) + len(extra)
         assert release["lists"] == {"pt": 3, "cn": 3}
+        if len(extra) == 3:
+            assert (
+                release["stats"]["volumes"] == 1
+                and release["stats"]["volume_records"] == 2
+            )
+            checked = subprocess.check_output(
+                [sys.executable, "scripts/lookup.py", "cn1-3", "--verify"],
+                cwd=wd,
+                text=True,
+            )
+            assert (
+                checked.count("Whole issue or supplement") == 2
+                and checked.count("SHA-256 OK") == 2
+            )
         assert release["stats"]["paired_print"] == 2 - int(bool(metadata))
         assert release["stats"].get("paired_pdf", 0) == int(bool(metadata))
         recheck = [sys.executable, "scripts/replay.py", ".cache"]

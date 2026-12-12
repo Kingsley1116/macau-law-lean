@@ -367,6 +367,27 @@ def fiscal_code():
     assert len(trees) == 2 and trees[0] == trees[1]
 
 
+def administrative_code():
+    from parse import structure
+
+    editions = [
+        r for r in rows("data/editions.tsv.gz") if r["id"] in ("18194", "18195")
+    ]
+    if (
+        len(editions) != 4
+        and json.loads(Path("results/release.json").read_text())["partial"]
+    ):
+        return
+    assert len(editions) == 4
+    assert len({r["source"] for r in editions}) == 2
+    for r in editions:
+        assert r["source"].endswith("/codpac" + r["lang"] + "/codpac001.asp")
+        lines, _, _ = document(r["source"], r["lang"], [])
+        assert [n for k, n, *_ in structure(lines) if k == "A"] == list(
+            map(str, range(1, 188))
+        )
+
+
 def navigation_and_definitions():
     from analysis import terms
     from pdf_sources import original
@@ -422,4 +443,5 @@ if __name__ == "__main__":
     air_agreement()
     compare_prices()
     fiscal_code()
+    administrative_code()
     print("Local studies match the original Gazette sources.")
