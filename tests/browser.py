@@ -404,6 +404,8 @@ with sync_playwright() as api:
                 p.wait_for_selector(f'.volume a.localPdf[href$="#page={cn}"]')
                 p.wait_for_selector(f'.volume a.localPdf[href$="#page={por}"]')
                 assert p.locator(".volume").count() == 2
+                assert len(p.locator("#doc-cn").inner_text()) > 300
+                assert len(p.locator("#doc-pt").inner_text()) > 300
             p.goto(url + "#law/3574?lang=pt&pos=1")
             p.locator("#doc-pt .highlight").filter(
                 has_text="Decreto n.º 58/78"

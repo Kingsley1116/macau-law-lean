@@ -80,6 +80,26 @@ def run():
             assert page.locator(".volume a").filter(has_text="724").count() == 2
             assert not page.locator(".localPdf").count()
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            page.goto(url + "#law/12715")
+            page.wait_for_selector("#doc-cn .scroller")
+            page.wait_for_selector("#doc-pt .scroller")
+            assert page.locator(".issue-scan").count() == 2
+            for n in (15, 20):
+                assert (
+                    page.locator(f'.volume a[href$="bo-i-31-94.pdf#page={n}"]').count()
+                    == 1
+                )
+            assert not page.locator(".localPdf").count()
+            page.goto(url + "#law/3574?lang=pt&pos=1")
+            page.locator("#doc-pt .highlight").filter(has_text="58/78").wait_for()
+            page.locator(".issue-scan").filter(has_text="55/78").wait_for()
+            page.goto(url + "#law/2390?article=20")
+            page.locator("#doc-cn .highlight").filter(has_text="第二十條").wait_for()
+            page.locator('.voters a[href$="?article=33"]').click()
+            page.locator("#doc-pt .highlight").filter(has_text="Artigo 33.º").wait_for()
+            assert page.locator(".voters [data-form] a").count() == 2
+            assert not page.locator(".localPdf").count()
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             page.goto(url + "#law/18364")
             page.wait_for_selector("#doc-pt .scroller")
             assert not page.locator(".localPdf").count()

@@ -1349,7 +1349,8 @@ async function law(k, params) {
           link.hash = "page=" + point.page;
           link.textContent = t("本機", "Local · ") + pageLabel(point) + " ↗";
         }
-        continue;
+        // A reviewed whole issue can accompany a separate HTML body.
+        if (!lines.length) continue;
       }
     }
     if (entry[11]?.empty) {
@@ -1774,7 +1775,7 @@ function observations(key) {
         ([k, lang, pos, kind, obs]) => `<div class="finding">
       <strong>${e(labels[kind]?.[+pt] || kind)}</strong>
       ${pos ? `<a class="tag" href="#law/${e(key)}?lang=${lang}&amp;pos=${pos}">${lang === "cn" ? "中" : "PT"} · ${pos} ↘</a>` : ""}
-      <span>${e(obs)}</span>${noteLinks(k, lang, pos, kind, obs)}</div>`,
+      <span>${e(obs)}</span> ${noteLinks(k, lang, pos, kind, obs)}</div>`,
       )
       .join("")}</details>`;
 }
