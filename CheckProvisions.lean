@@ -18,6 +18,8 @@ def checkTree (tokens : List String) : IO Nat := do
     let p ← requireSome parent.toNat? token
     let n ← requireSome pos.toNat? token
     if label.isEmpty || n ≤ line then failure s!"bad label or line {token}"
+    if k == .rangeNote && (RangeNote.parse? label).isNone then failure s!"invalid range {token}"
+    if k == .article && label.contains '.' then failure s!"invalid article {token}"
     -- Close siblings and lower levels. A parent must still be in scope.
     active := active.dropWhile fun (_, prior) => prior.rank >= k.rank
     match active with
@@ -99,7 +101,9 @@ def checkAddresses : IO Unit := do
     for token in tokens do
       let [kind, label, _, pos] := token.splitOn ":" | failure "bad structure node"
       if kind == "X" then break
-      if kind == "A" then
+      if kind == "A" || kind == "R" then
+        if kind == "R" && (RangeNote.parse? label).isNone then failure "bad range"
+        if kind == "A" && label.contains '.' then failure "bad article label"
         let n ← requireSome pos.toNat? token
         index := (label,n) :: index
     if !index.isEmpty then indexes := indexes.insert (id ++ ":" ++ lang) index.reverse
@@ -111,7 +115,7 @@ def checkAddresses : IO Unit := do
     if scope != "self" && scope != "BL" then failure "bad reference scope"
     let dest := if scope == "BL" then "BL" else id
     let candidates := indexes.getD (dest ++ ":" ++ lang) []
-    let hits := articlePositions candidates label
+    let hits := printedPositions candidates label
     let blocks := if hits.isEmpty then "-" else String.intercalate "," (hits.map toString)
     let state ← match structuralResolution hits with
       | .outside => pure "outside"

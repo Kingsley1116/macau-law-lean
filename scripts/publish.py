@@ -593,6 +593,7 @@ def run(partial):
                     )
                     stats["nodes"] += len(nodes)
                     stats["articles"] += sum(node[0] == "A" for node in nodes)
+                    stats["range_notes"] += sum(node[0] == "R" for node in nodes)
                     edges = definition_edges(blocks)
                     if edges:
                         graphs([key, lang, *[f"{i}:{j}" for _, _, i, j in edges]])
@@ -663,7 +664,7 @@ def run(partial):
                             blocks,
                             [[pos, scope, target] for pos, scope, target in explicit]
                             + internal,
-                            [[i, label] for k, label, p, i in nodes if k == "A"],
+                            [[i, label] for k, label, p, i in nodes if k in ("A", "R")],
                             token,
                         ]
                 agreed = None

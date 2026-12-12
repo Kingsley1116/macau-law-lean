@@ -74,6 +74,15 @@ assert.equal(
   false,
 );
 assert.equal(model.parallel([], []), false);
+for (let n = 1325; n <= 1374; ++n) {
+  const matches = ["1327..1329", "1330..1336", "1338..1372"].filter((label) =>
+    model.covers(label, String(n)),
+  );
+  assert.equal(matches.length, +(n >= 1327 && n <= 1372 && n !== 1337));
+}
+assert.equal(model.covers("1327..1329", "1328-A"), false);
+assert.equal(model.covers("652-A", "652-A"), true);
+assert.equal(model.covers("652-A", "652"), false);
 assert.deepEqual(model.votes(32, 16, 16), [true, false, false]);
 assert.deepEqual(model.person(40, 19, true, false, false), [true, true, false]);
 assert.equal(

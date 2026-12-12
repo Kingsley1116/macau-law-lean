@@ -10,6 +10,7 @@ from itertools import islice
 from pathlib import Path
 
 from readback import assets, selected_text
+from addresses import includes
 
 
 def fold(s):
@@ -63,7 +64,9 @@ def addresses(ids, article):
                 continue
             key, lang, _, _, _, *nodes = line.rstrip("\n").split("\t")
             out[key, lang] = [
-                int(n.split(":")[-1]) for n in nodes if n.startswith(f"A:{article}:")
+                int(n.split(":")[-1])
+                for n in nodes
+                if n[0] in "AR" and includes(n.split(":")[1], article)
             ]
     return out
 

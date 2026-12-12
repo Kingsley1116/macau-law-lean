@@ -9,6 +9,8 @@ import re
 from pathlib import Path
 from urllib.parse import urldefrag
 
+from addresses import includes
+
 
 def digest(path):
     with path.open("rb") as stream:
@@ -139,13 +141,18 @@ def selected_text(rows, article):
                 doc = contents[i // 200].get(key, {}).get(lang)
                 blocks = doc[0] if doc else []
             if article:
-                points = [n.split(":") for n in nodes if n[0] in "XBTCSUA"]
+                points = [n.split(":") for n in nodes if n[0] in "XBTCSUAR"]
                 starts = [int(n[-1]) for n in points] + [len(blocks) + 1]
                 positions = (
                     pos
                     for j, n in enumerate(points)
-                    if n[:2] == ["A", article]
-                    for pos in range(starts[j], starts[j + 1])
+                    if n[0] in "AR" and includes(n[1], article)
+                    for pos in range(
+                        starts[j],
+                        min(starts[j] + 2, starts[j + 1])
+                        if n[0] == "R"
+                        else starts[j + 1],
+                    )
                 )
             else:
                 positions = range(1, len(blocks) + 1)

@@ -3,7 +3,9 @@
 import re
 from collections import Counter, defaultdict
 
+from addresses import includes
 from parse import (
+    FOOTNOTES,
     INLINE_CN,
     INLINE_PT,
     annex_start,
@@ -16,7 +18,10 @@ from parse import (
 
 # Keep explicit article numbers together so a shared scope binds all of them.
 # In a printed range only the endpoints are mentioned. Never invent inner terms.
-CN_ITEM = rf"({numerals})(?:[-－]([A-Za-z]+))?條(?:之([{zhdigits}]+)|[-－]([A-Za-z]+))?"
+CN_ITEM = (
+    rf"({numerals})(?:\s*[-－]\s*([A-Za-z]+))?條"
+    rf"(?:之([{zhdigits}]+)|\s*[-－]\s*([A-Za-z]+))?"
+)
 CN_ELIDED = rf"(?:{numerals}[至和及、或]第?)*"
 CN_REF = re.compile(rf"{CN_ITEM}|({numerals})(?=[至和及、或])")
 CN_PART = rf"(?:第{numerals}[款項](?:[及、至或]第{numerals}[款項])*)?"
@@ -25,7 +30,7 @@ CN_SEQUENCE = re.compile(
 )
 PT_ITEM = (
     r"(\d+)(?:[-–]([a-z]+))?\.?[º°o]"
-    r"(?:[-–]([a-z]+)|\s+[-–]\s+([a-z])(?=[,;.:)\]]|$))?"
+    r"(?:[-–]([a-z]+)|\s*[-–]\s*([a-z])(?=[,;.:)\]*]|$|\s+d[ao]\b))?"
 )
 PT_GROUP = re.compile(PT_ITEM, re.I)
 PT_PART = r"(?:(?:n?os?\s+)?n\.(?:os?|ºs?)\s+\d+(?:\s+(?:a|e)\s+\d+)*\s+do\s+)?"
@@ -178,6 +183,9 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
     issues = []
     addresses = []
     explicit = []
+    heading_positions = {i for k, _, _, i in nodes if k == "A"}
+    grouped = {i: label for k, label, _, i in nodes if k == "R"}
+    ranges = [label for pos, label in grouped.items() if pos < limit]
     inactive = set()
     for j, (k, label, p, i) in enumerate(nodes):
         if k != "A" or i >= limit:
@@ -189,15 +197,24 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
             r"^.{0,36}(?:〔廢止〕|\[Revogad[oa]\]|\(Revogad[oa]\))", snippet, re.I
         ):
             inactive.add(label)
-    nums = sorted({int(x) for x in articles if x.isdigit()})
-    for a, b in zip(nums, nums[1:]):
-        if b > a + 1:
-            issues.append(("gap", 0, f"{a}…{b}"))
+    spans = [(int(x), int(x)) for x in articles if x.isdigit()]
+    spans.extend(tuple(map(int, x.split(".."))) for x in ranges)
+    end = 0
+    for a, b in sorted(spans):
+        if end and a > end + 1:
+            issues.append(("gap", 0, f"{end}…{a}"))
+        end = max(end, b)
     for i, block in enumerate(blocks, 1):
-        if len(block) > 200000:
+        if len(block) > 200000 or i in grouped:
             continue
         t = fold(block) if lang == "pt" else block
         for m, target in refs(t, lang):
+            if (
+                i in heading_positions
+                and not t[: m.start()].strip("\x04 ")
+                and FOOTNOTES.fullmatch(t[m.end() :])
+            ):
+                continue
             if m[0] == t or (
                 not m.start()
                 and (INLINE_PT.match(block) if lang == "pt" else INLINE_CN.match(block))
@@ -228,9 +245,10 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
             addresses.append((i, target, scope))
             if scope == "self":
                 targets["self"].append(target)
-                if not articles[target]:
+                note = any(includes(span, target) for span in ranges)
+                if not articles[target] and not note:
                     issues.append(("absent", i, target))
-                elif target in inactive:
+                elif note or target in inactive:
                     issues.append(("inactive", i, target))
         if basic or i >= limit or i in quoted:
             continue

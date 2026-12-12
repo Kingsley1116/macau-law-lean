@@ -220,6 +220,23 @@
 - [第 64 號](site/index.html#law/19056)和[第 65 號廉政專員批示](site/index.html#law/19055)仍在同一網頁。原連結使用 `ccc64` 和 `ccc65`，公報則以 [`ccac1` 和 `ccac2`](https://bo.dsaj.gov.mo/bo/ii/2000/41/avisosoficiais_cn.asp#ccac1)標記兩個唯一標題。取文時在下一個具名標題前停止。
 - [第 10/GSS/99 號批示](site/index.html#law/18463)的連結指向掃描檔入口。[第 7 期第二組第 501 頁](https://images.bo.dsaj.gov.mo/bo/ii/2000/07/extractos-7-2000.pdf#page=3)將第 9、10/GSS/99 號和第 2、3、4/GSS/2000 號分兩段刊載。五份批示共用這一頁摘錄，不能把整頁當作其中任何一份的全文。離線頁碼與覆核過的檔案雜湊綁定。
 
+<a id="civil"></a>
+
+## 十八、從第 1327 條到第 1372 條，為何中間單列一條？
+
+[《民法典》中葡對讀](site/index.html#law/17210)可以查到 2,116 個獨立條號。兩份網頁還各有三個合併標題。若把它們當成一般文字，搜尋第 1335 條就會失敗。若把三個標題展開成 45 篇正文，又會讓人以為網頁仍載有每條的完整規定。
+
+| 現在網頁的標題 | 號碼數 | 核對原刊 |
+|---|---:|---|
+| [1327–1329](site/index.html#law/17210?article=1327) | 3 | [第 14/2017 號法律第七十二條，印刷頁 1136](https://images.bo.dsaj.gov.mo/bo/i/2017/34/lei-14-2017.pdf#page=35) |
+| [1330–1336](site/index.html#law/17210?article=1335) | 7 | 同上 |
+| [1337](site/index.html#law/17210?article=1337) | 1 | [第 18/2022 號法律第四十二條，印刷頁 2244](https://images.bo.dsaj.gov.mo/bo/i/2022/52/lei-18-2022.pdf#page=18) |
+| [1338–1372](site/index.html#law/17210?article=1350) | 35 | [第 14/2017 號法律第七十二條](site/index.html#law/38949?article=72) |
+
+2017 年的條文把首兩行合寫為第 1327 至 1336 條，另列第 1338 至 1372 條。這兩段都不含第 1337 條。該條單獨列在 [2022 年的廢止條文](site/index.html#law/43791?article=42)。表中第 1337 條已計入 2,116 個獨立條號。
+
+[Lean 證明](MacauLaw/Provisions.lean)對任意自然數核對三組註記和 2017 年兩個區間的成員是否相同，另算出三組合共 45 個號碼。[回歸測試](tests/official.py)從兩份法典網頁重取條號，再核對兩份法律原刊所列的數字。每個 1 到 2161 的整數在兩種語文都能找到唯一位置。合併標題只佔一處，點選該組任一號碼都會讀到相同的註記。這個核查不重建廢止前的條文，也不判斷某一日的適用法律。
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -245,3 +262,5 @@ O [Despacho n.º 200/2014](https://images.bo.dsaj.gov.mo/bo/i/2014/28/despce-200
 No [Despacho n.º 355/2009](https://images.bo.dsaj.gov.mo/bo/i/2009/38/despce-355-2009.pdf#page=2) os valores publicados diferem em 2 000 patacas, mesmo conferindo a redacção por extenso. Já nos Despachos do Secretário para a Economia e Finanças [n.º 90/2010](https://images.bo.dsaj.gov.mo/bo/ii/2010/27/despsef-90-2010.pdf) e [n.º 91/2010](https://images.bo.dsaj.gov.mo/bo/ii/2010/27/despsef-91-2010.pdf), a publicação impressa coincide nas duas línguas. As duas entidades e os respectivos montantes aparecem trocados sob os títulos na página portuguesa consultada.
 
 Os dois registos do Despacho do Secretário para a Economia e Finanças n.º 75/2001 apontam para a II Série do Boletim n.º 52, de 26 de Dezembro de 2001. A página de destino contém apenas o n.º 74. O [sumário da I Série](https://bo.dsaj.gov.mo/bo/i/2001/52/bo52.asp) e a [página 2364](https://images.bo.dsaj.gov.mo/bo/i/2001/52/despsef-75-2001.pdf) identificam o n.º 75 nas duas línguas. Conservámos a referência inicial no catálogo. Noutro caso, a [página 501 de 16 de Fevereiro de 2000](https://images.bo.dsaj.gov.mo/bo/ii/2000/07/extractos-7-2000.pdf#page=3) contém extractos de cinco despachos. O índice regista esta localização sem a contar como texto integral de cada despacho.
+
+No [Código Civil](site/index.html#law/17210), cada versão contém 2 116 números apresentados individualmente e três notas colectivas de revogação. O [artigo 72.º da Lei n.º 14/2017](https://images.bo.dsaj.gov.mo/bo/i/2017/34/lei-14-2017.pdf#page=35) abrange os artigos 1327.º a 1336.º e 1338.º a 1372.º. As três notas correspondem exactamente a esses 45 números. O artigo 1337.º aparece em separado e é referido no [artigo 42.º da Lei n.º 18/2022](https://images.bo.dsaj.gov.mo/bo/i/2022/52/lei-18-2022.pdf#page=18). O índice permite encontrar a nota colectiva a partir de qualquer número abrangido, sem reconstruir o texto anterior.

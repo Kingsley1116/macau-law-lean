@@ -210,6 +210,21 @@ with sync_playwright() as api:
         assert "cinco despachos" in p.locator("#doc-pt").inner_text()
         assert not p.locator("article .scroller").count()
         shot("extract")
+        p.goto(url + "#law/17210?article=1335")
+        p.locator("#doc-pt .highlight").filter(
+            has_text="Artigo 1330.º a Artigo 1336.º"
+        ).wait_for()
+        assert "三十六條" in p.locator("#doc-cn .highlight").inner_text()
+        assert "3 notas de revogação" in p.locator("#parallel").inner_text()
+        shot("civil")
+        p.locator('.comparison a[href="#law/17210?article=1337"]').click()
+        p.locator("#doc-pt .highlight").filter(has_text="Artigo 1337.º").wait_for()
+        p.locator('.comparison a[href="#law/38949?article=72"]').click()
+        p.locator("#doc-pt .highlight").filter(has_text="Artigo 72.º").wait_for()
+        p.goto(url + "#law/17551?article=652-C")
+        p.locator("#doc-pt .highlight").filter(has_text="Artigo 652.º-C").wait_for()
+        assert "條 - C" in p.locator("#doc-cn .highlight").inner_text()
+
         p.goto(url + "#home?format=volume&q=cn280-28")
         p.wait_for_selector('a[href="#law/print-84a2fa5c91b74e1f"]')
         assert "Edição ou suplemento" in p.locator(".meta").first.inner_text()

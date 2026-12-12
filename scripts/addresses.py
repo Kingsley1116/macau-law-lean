@@ -8,13 +8,34 @@ def article_index(nodes):
     for kind, label, _, block in nodes:
         if kind == "X":
             break
-        if kind == "A":
+        if kind in ("A", "R"):
             result[label].append(int(block))
     return dict(result)
 
 
+def includes(label, number):
+    """Match a printed article or a numeric query inside one explicit group."""
+    if ".." not in label:
+        return label == number
+    first, last = label.split("..")
+    return (
+        number.isascii()
+        and number.isdecimal()
+        and int(first) <= int(number) <= int(last)
+    )
+
+
+def positions(index, label):
+    hits = list(index.get(label, []))
+    if label.isdecimal():
+        for key, blocks in index.items():
+            if ".." in key and includes(key, label):
+                hits.extend(blocks)
+    return sorted(hits)
+
+
 def resolve(index, label):
-    hits = index.get(label, [])
+    hits = positions(index, label)
     if not hits:
         return [], "outside"
     if len(hits) == 1:

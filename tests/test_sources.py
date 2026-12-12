@@ -524,9 +524,10 @@ class Sources(unittest.TestCase):
             ("A", "1", 0, 2),
             ("A", "2", 0, 4),
             ("A", "2", 0, 6),
-            ("X", "1", 0, 7),
-            ("A", "1", 4, 8),
-            ("A", "3", 4, 10),
+            ("R", "4..6", 0, 7),
+            ("X", "1", 0, 8),
+            ("A", "1", 5, 9),
+            ("A", "3", 5, 10),
         ]
         local = article_index(nodes)
         references = [
@@ -534,6 +535,7 @@ class Sources(unittest.TestCase):
             (2, "2", "self"),
             (3, "3", "self"),
             (4, "9", "quoted"),
+            (5, "5", "self"),
         ]
         resolved = list(
             addresses("42", "cn", references, [(9, "BL", "46")], local, {"46": [129]})
@@ -544,6 +546,7 @@ class Sources(unittest.TestCase):
                 ("42", [2], "uncertain"),
                 ("42", [4, 6], "ambiguous"),
                 ("42", [], "outside"),
+                ("42", [7], "uncertain"),
                 ("BL", [129], "uncertain"),
             ],
         )
@@ -582,7 +585,13 @@ class Sources(unittest.TestCase):
             )
 
         self.assertEqual(check(valid).stdout.strip(), "1 1 2")
+        self.assertEqual(check(header + "\tR:3..6:0:1\n").stdout.strip(), "1 1 1")
         for malformed in [
+            header + "\tR:6..3:0:1\n",
+            header + "\tR:0..3:0:1\n",
+            header + "\tR:6..6:0:1\n",
+            header + "\tR:3..6:0:1\tP:1:1:2\n",
+            header + "\tA:3..6:0:1\n",
             valid + valid,
             valid.rstrip() + "\tA:2:0:3\tP:2:1:4\n",
             valid.replace("P:1:1:2", "P:1:0:2"),

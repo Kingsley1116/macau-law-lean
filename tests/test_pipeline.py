@@ -65,6 +65,12 @@ class Data(unittest.TestCase):
             ("附件二", "Anexo II"),
             ("第一節", "SECÇÃO I"),
             ("第三條-A", "Artigo 3.º-A"),
+            ("\x04第八百五十一條", "Artigo 851.º"),
+            ("第九百三十條*，**", "Artigo 930.º*, **"),
+            ("第六百五十二條 - A*", "Artigo 652.º- A*"),
+            ("第六百五十二條 - B*", "Artigo 652.º - B*"),
+            ("第六百五十二條 - C*", "Artigo 652.º-C*, **"),
+            ("第三百二十三 - A條*", "Artigo 323.º-A*"),
             ("第二十八-A條", "Artigo 28-A.º"),
         ]:
             self.assertIsNotNone(heading(a))
@@ -78,6 +84,56 @@ class Data(unittest.TestCase):
         self.assertEqual(
             [v for _, v in refs("artigo 36-B.º da presente lei", "pt")], ["36-B"]
         )
+
+    def test_spaced_letter_kept_before_markers(self):
+        for lang, head in (
+            ("cn", "第六百五十二條 - C*"),
+            ("pt", "Artigo 652.º-C*, **"),
+        ):
+            self.assertEqual(heading(head), ("A", "652-C"))
+            self.assertEqual(metrics([head], lang, structure([head]), [])[1], [])
+
+    def test_repeal_group_is_one_source_position(self):
+        from addresses import article_index, positions
+
+        for lang, blocks in [
+            (
+                "cn",
+                [
+                    "第一條",
+                    "根據本法律第三條",
+                    "第二條至第四條*",
+                    "* 已廢止 - 請查閱：第3/2024號法律",
+                    "第五條",
+                ],
+            ),
+            (
+                "pt",
+                [
+                    "Artigo 1.º",
+                    "Segundo o artigo 3.º da presente lei",
+                    "Artigo 2.º a Artigo 4.º*",
+                    "* Revogado - Consulte também: Lei n.º 3/2024",
+                    "Artigo 5.º",
+                ],
+            ),
+        ]:
+            nodes = structure(blocks)
+            self.assertEqual(
+                nodes, [("A", "1", 0, 1), ("R", "2..4", 0, 3), ("A", "5", 0, 5)]
+            )
+            ix = article_index(nodes)
+            for n in ("2", "3", "4"):
+                self.assertEqual(positions(ix, n), [3])
+            self.assertEqual(positions(ix, "3-A"), [])
+            _, mentions, _, issues = metrics(blocks, lang, nodes, [])
+            self.assertEqual(mentions, [(2, "3", "self")])
+            self.assertIn(("inactive", 2, "3"), issues)
+            self.assertFalse(any(t in ("gap", "absent") for t, *_ in issues))
+            self.assertNotIn(
+                "R", [n[0] for n in structure(blocks[:3] + ["* In force"])]
+            )
+        self.assertFalse(structure(["第五條至第二條*", "* 已廢止"]))
 
     def test_inline_articles_and_quoted_scope(self):
         blocks = [
@@ -212,6 +268,8 @@ class Data(unittest.TestCase):
     def test_equivalent_printed_references(self):
         for cn, pt, wanted in [
             ("第四-A條", "o artigo 4.º – A,", ["4-A"]),
+            ("第四 - A條", "o artigo 4.º- A do Código", ["4-A"]),
+            ("第六百五十二條 - D", "o artigo 652.º - D.", ["652-D"]),
             (
                 "第二十一至第二十三條及第三條",
                 "artigos 21.º a 23.º e o artigo 3 da Tabela",

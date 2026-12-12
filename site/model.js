@@ -66,6 +66,13 @@ const Model = {
   applies(terms, values) {
     return terms.every((term, i) => term[2] === values[i]);
   },
+  covers(label, query) {
+    const interval = /^(\d+)\.\.(\d+)$/.exec(label);
+    if (!interval) return query === label;
+    return (
+      /^\d+$/.test(query) && +interval[1] <= +query && +query <= +interval[2]
+    );
+  },
   parallel(left, right) {
     // Each item is [text position, printed article number]. Repeated numbers
     // can come from separate annexes or instruments on the same page.

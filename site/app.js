@@ -462,6 +462,13 @@ function priceTable(key, rows) {
 }
 
 function casePanel(k) {
+  if (k === "17210")
+    return `<section class="panel stack comparison">
+    <h2>${t("為何第 1337 條單獨列出？", "Porque aparece o artigo 1337.º em separado?")}</h2>
+    <p>${t("第 14/2017 號法律第七十二條列出第 1327 至 1336 條及第 1338 至 1372 條。網頁以三組註記顯示這 45 個號碼。第 1337 條另見第 18/2022 號法律第四十二條。選取號碼可對讀相應註記。", "O artigo 72.º da Lei n.º 14/2017 enumera os artigos 1327.º a 1336.º e 1338.º a 1372.º. A página agrupa esses 45 números em três notas. O artigo 1337.º é tratado separadamente no artigo 42.º da Lei n.º 18/2022. Escolha um número para comparar as notas.")}</p>
+    <div class="group">${[1327, 1330, 1337, 1338].map((n, i) => `<a href="#law/17210?article=${n}">${["1327–1329", "1330–1336", "1337", "1338–1372"][i]} ↓</a>`).join("")}</div>
+    <div class="group"><a href="#law/38949?article=72">${t("第 14/2017 號法律第七十二條", "Lei n.º 14/2017, artigo 72.º")}</a> ${anchor("https://images.bo.dsaj.gov.mo/bo/i/2017/34/lei-14-2017.pdf#page=35", t("原刊第 1136 頁", "Original, p. 1136"))}</div>
+    <div class="group"><a href="#law/43791?article=42">${t("第 18/2022 號法律第四十二條", "Lei n.º 18/2022, artigo 42.º")}</a> ${anchor("https://images.bo.dsaj.gov.mo/bo/i/2022/52/lei-18-2022.pdf#page=18", t("原刊第 2244 頁", "Original, p. 2244"))}</div></section>`;
   if (k === "20126" && byID.get(k)?.[1]?.[3]?.includes("/i/2001/52/"))
     return `<section class="panel stack comparison">
     <h2>${t("同一期公報，組別有異", "Mesmo número, série diferente")}</h2>
@@ -667,9 +674,13 @@ async function law(k, params) {
     ![r[1][3], r[2][3]].some((url) => /\.pdf$/i.test(url)) &&
     Model.parallel(controls[0].nodes, controls[1].nodes)
   ) {
-    const count = fmt(controls[0].nodes.length);
+    const groups = controls[0].nodes.filter(([, v]) => v.includes("..")).length;
+    const count = fmt(controls[0].nodes.length - groups);
+    const notes = groups
+      ? t(`、${groups} 組廢止註記`, `, ${groups} notas de revogação`)
+      : "";
     together.hidden = false;
-    together.innerHTML = `<label><input type="checkbox" checked> ${t(`兩欄同步跳至同號條文（${count} 條）`, `Ir para o mesmo número nas duas colunas (${count} artigos)`)}</label>`;
+    together.innerHTML = `<label><input type="checkbox" checked> ${t(`兩欄同步跳至同號條文（${count} 條${notes}）`, `Ir para o mesmo número nas duas colunas (${count} artigos${notes})`)}</label>`;
     sync = together.querySelector("input");
   }
   for (const ctrl of controls) {
@@ -686,7 +697,10 @@ async function law(k, params) {
     if (select) select.onchange = () => jump(+select.value);
     const article = params.get("article");
     if (article && lang === "cn" && sync) {
-      const entry = nodes.find(([, number]) => number === article);
+      const matches = nodes.filter(([, number]) =>
+        Model.covers(number, article),
+      );
+      const entry = matches.length === 1 ? matches[0] : null;
       if (entry) {
         jump(entry[0]);
         together.scrollIntoView({ block: "start" });
@@ -953,6 +967,22 @@ function research(params) {
       t(
         "澳門與柬埔寨的航班協定有兩處引用的條號不同。逐條對照原刊的中文、葡文和英文。",
         "Duas remissões diferem no acordo aéreo com o Camboja. Confira os textos chinês, português e inglês no Boletim.",
+      ),
+    ],
+    [
+      "law/17210",
+      t("第 1337 條去了哪裏？", "O que aconteceu ao artigo 1337.º?"),
+      t(
+        "三組廢止註記共列 45 個號碼。為何中間單獨列出一條？對照 2017 及 2022 年兩份法律。",
+        "As três notas de revogação abrangem 45 números. Um artigo intermédio está separado. Compare as leis de 2017 e 2022.",
+      ),
+    ],
+    [
+      "law/20126",
+      t("第 75 號批示在公報哪一組？", "Em que série foi publicado o n.º 75?"),
+      t(
+        "中葡目錄同指向第二組，目的地只見第 74 號。核對兩組目錄及第 2364 頁。",
+        "Os registos apontam para a II Série e a página contém só o n.º 74. Consulte os dois sumários e a página 2364.",
       ),
     ],
     [

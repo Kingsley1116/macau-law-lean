@@ -1,3 +1,4 @@
+import MacauLaw.Provisions
 import MacauLaw.Transitions
 namespace MacauLaw
 
@@ -28,6 +29,25 @@ def articlePositions (index : AddressIndex) (label : String) : List Nat :=
   index.filterMap fun (k, pos) => if k = label then some pos else none
 
 /-- Structural address resolution deliberately makes no assertion of legal effect. -/
+def pointsTo (key requested : String) : Bool :=
+  if key.contains '.' then
+    match RangeNote.parse? key, requested.toNat? with
+    | some r, some n => r.covers n
+    | _, _ => false
+  else key == requested
+
+def printedPositions (index : AddressIndex) (label : String) : List Nat :=
+  index.filterMap fun (key,pos) => if pointsTo key label then some pos else none
+
+theorem matchesRange (key label : String) (r : RangeNote) (n : Nat)
+    (dot : key.contains '.' = true) (parsed : RangeNote.parse? key = some r)
+    (query : label.toNat? = some n) :
+    pointsTo key label = true ↔ r.first ≤ n ∧ n ≤ r.last := by
+  simp [pointsTo, dot, parsed, query, RangeNote.covers, decide_eq_true_eq]
+
+#guard printedPositions [("1",3),("2..5",7),("3",10)] "3" == [7,10]
+#guard printedPositions [("2..5",7)] "3-A" == []
+
 def structuralResolution (positions : List Nat) : Resolution :=
   resolve false (positions.map fun _ => .unknown)
 

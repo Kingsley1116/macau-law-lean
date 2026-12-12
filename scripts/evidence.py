@@ -13,7 +13,7 @@ from pathlib import Path
 
 import passages
 import instalments
-from addresses import article_index
+from addresses import article_index, positions
 from catalogue import LIST, entries, page_overlap
 from codes import code_page, paired_body
 from harvest import file
@@ -272,7 +272,7 @@ def verify_addresses(indexes, stats, totals, use_lean, texts):
         if scope not in ("self", "BL"):
             continue
         dest = key if scope == "self" else "BL"
-        hits = indexes.get((dest, lang), {}).get(label, [])
+        hits = positions(indexes.get((dest, lang), {}), label)
         blocks = ",".join(map(str, hits)) or "-"
         state = (
             "outside" if not hits else "uncertain" if len(hits) == 1 else "ambiguous"
@@ -616,7 +616,9 @@ def check(use_lean=True, update=False, local=False):
         tree_counts[2] += len(nodes)
         total = sum(x.startswith("A:") for x in nodes)
         totals["articles"] += total
-        if total:
+        groups = sum(x.startswith("R:") for x in nodes)
+        totals["range_notes"] += groups
+        if total or groups:
             host_indexes[key, lang] = article_index(x.split(":") for x in nodes)
     assert next(sequence, None) is None
     assert not expected and tree_counts == [

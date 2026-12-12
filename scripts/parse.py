@@ -250,7 +250,23 @@ ANNEX = re.compile(
 )
 
 
+FOOTNOTES = re.compile(r"\s*\*+(?:\s*[,，]\s*\*+)*$")
+LETTER_SEP = re.compile(r"\s*[-－–]\s*(?=[a-z])", re.I)
+
+
 def heading(t):
+    # A small number of Civil Code headings begin with a control byte.
+    # The unmodified block and the source file remain in the evidence.
+    t = t.lstrip("\x04")
+    if len(t) <= 60 and t.startswith(("第", "Artigo", "ARTIGO", "artigo")):
+        # Check a complete heading before an inline title. Otherwise the
+        # space in "第六百五十二條 - A" makes this look like another 652.
+        short = FOOTNOTES.sub("", t) if "*" in t else t
+        if any(c in short for c in "-－–"):
+            joined = LETTER_SEP.sub("-", short)
+            if HEADING.fullmatch(joined.lower()) or PT.fullmatch(joined):
+                short = joined
+        t = short
     if m := INLINE_CN.match(t):
         return "A", str(number(m[1])) + ("-" + m[2].upper() if m[2] else "")
     if m := INLINE_PT.match(t):
@@ -315,6 +331,26 @@ def quotations(blocks):
         depth = max(0, depth + t.count(opening) - t.count(closing))
 
 
+GROUP_CN = re.compile(rf"第({numerals})條至第({numerals})條\*+")
+GROUP_PT = re.compile(r"Artigo (\d+)\.?[º°] a Artigo (\d+)\.?[º°]\*+", re.I)
+
+
+def range_note(text, following):
+    """A range of repealed articles in a consolidation is one heading."""
+    if len(text) > 64 or not text.endswith("*"):
+        return ""
+    if m := GROUP_CN.fullmatch(text):
+        if not following.startswith("* 已廢止"):
+            return ""
+    elif m := GROUP_PT.fullmatch(text):
+        if not re.match(r"^\* Revogad[oa]s?\b", following, re.I):
+            return ""
+    else:
+        return ""
+    a, b = number(m[1]), number(m[2])
+    return f"{a}..{b}" if 0 < a < b else ""
+
+
 def structure(blocks):
     parents = {}
     nodes = []
@@ -331,6 +367,8 @@ def structure(blocks):
             and heading(blocks[pos]) == ("C", "1")
         ):
             k, label = "X", "1"
+        elif pos < len(blocks) and (group := range_note(t, blocks[pos])):
+            k, label = "R", group
         elif h:
             k, label = h
         elif "A" in parents and (m := PARAGRAPH.match(t)):
@@ -339,10 +377,11 @@ def structure(blocks):
             k, label = "I", str(number(m[1])) if m[1] else m[2]
         else:
             continue
-        for below in order[order.index(k) :]:
+        for below in order[order.index("A" if k == "R" else k) :]:
             parents.pop(below, None)
         nodes.append((k, label, max(parents.values(), default=0), pos))
-        parents[k] = len(nodes)
+        if k != "R":
+            parents[k] = len(nodes)
     return nodes
 
 

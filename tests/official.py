@@ -434,6 +434,51 @@ def navigation_and_definitions():
         assert any({a, b} == expected for a, b, i, j in terms(blocks))
 
 
+def grouped_articles():
+    from pdf_sources import original
+    from parse import structure
+    from addresses import article_index, positions
+
+    ids = {"17210": 2116, "17234": 1271, "17551": 1314}
+    sources = {
+        (r["id"], r["lang"]): r
+        for r in rows("data/editions.tsv.gz")
+        if r["id"] in {*ids, "38949", "43791"}
+    }
+    for k, count in ids.items():
+        labels = []
+        for l in ("cn", "pt"):
+            r = sources[k, l]
+            data = document(r["source"], l, [])[0]
+            parsed = structure(data)
+            sequence = [n for t, n, *_ in parsed if t == "A"]
+            assert len(sequence) == len(set(sequence)) == count
+            labels.append(sequence)
+            if k == "17210":
+                groups = [(n, data[pos]) for t, n, _, pos in parsed if t == "R"]
+                assert [n for n, _ in groups] == [
+                    "1327..1329",
+                    "1330..1336",
+                    "1338..1372",
+                ]
+                assert all("14/2017" in text for _, text in groups)
+                index = article_index(parsed)
+                assert all(len(positions(index, str(n))) == 1 for n in range(1, 2162))
+                assert "18/2022" in data[index["1337"][0]]
+        assert labels[0] == labels[1]
+    for k, page, refs in [
+        ("38949", 35, ("1327", "1336", "1338", "1372")),
+        ("43791", 18, ("1337",)),
+    ]:
+        pdf = file(original(sources[k, "cn"]))
+        assert pdf == file(original(sources[k, "pt"]))
+        text = subprocess.check_output(
+            ["pdftotext", "-layout", "-f", str(page), "-l", str(page), str(pdf), "-"],
+            text=True,
+        )
+        assert all(n + ".º" in text for n in refs)
+
+
 def issue_originals():
     # The HTML boxes omit a leading zero, or use the publication year in
     # place of the year in the number. The actual issue links have both.
@@ -520,6 +565,7 @@ def locations_check():
 
 
 if __name__ == "__main__":
+    grouped_articles()
     locations_check()
     issue_originals()
     wage_check()
