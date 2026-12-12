@@ -12,6 +12,42 @@ const gz = (name) =>
     .split("\n")
     .filter(Boolean)
     .map((row) => row.split("\t"));
+const periods = gz("periods").slice(1);
+const observations = gz("status")
+  .slice(1)
+  .flatMap(([key, group, , , , label]) => {
+    const bounds = model.period(label);
+    return bounds ? [[key, group, ...bounds]] : [];
+  });
+assert.deepEqual(
+  observations,
+  periods.map((r) => r.slice(0, 4)),
+);
+assert.equal(model.period("生效"), null);
+assert.equal(model.period("生效 （生效期間：2025-02-29 - 2026-03-01）"), null);
+assert.equal(model.period("生效 （生效期間：2026-12-25 - 2026-12-24）"), null);
+assert.equal(model.validDay("2024-02-29"), true);
+assert.equal(model.validDay("0000-12-01"), false);
+assert.equal(
+  model.position(["2026-01-01", "2026-01-01"], "2026-01-01"),
+  "inside",
+);
+for (const [, , a, b, day, expected] of periods) {
+  const offset = (s, n) =>
+    new Date(Date.parse(s + "T00:00:00Z") + n * 86400000)
+      .toISOString()
+      .slice(0, 10);
+  for (const [d, outcome] of [
+    [day, expected],
+    [offset(a, -1), "before"],
+    [a, "inside"],
+    [b, "inside"],
+    [offset(b, 1), "after"],
+  ]) {
+    assert.equal(model.position([a, b], d), outcome);
+  }
+}
+console.log("Printed date ranges checked in JavaScript:", periods.length);
 const payments = gz("instalments");
 const expected = gz("balances").slice(1);
 assert.equal(payments.length, expected.length);

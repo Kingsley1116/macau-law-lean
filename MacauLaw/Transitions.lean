@@ -40,3 +40,25 @@ theorem publicationBeforeCommencement :
     privateEducation.atDate 20270531 = .pending ∧
     privateEducation.atDate 20270601 = .active := by decide
 end MacauLaw
+
+namespace MacauLaw
+/-- Closed date ranges printed in catalogue labels. Dates here are ordinal
+    day numbers. Adding one converts an inclusive last day to an exclusive end.
+    The comparison alone says nothing about the legal effect of an instrument. -/
+def labelledPeriod (first last : Nat) : Window :=
+  ⟨some first, some (last + 1)⟩
+
+theorem inLabelledPeriod (first last d : Nat) :
+    (labelledPeriod first last).atDate d = .active ↔ first ≤ d ∧ d ≤ last := by
+  rw [labelledPeriod, activeRange]
+  omega
+
+theorem labelledPeriodBounds (first last : Nat) (h : first ≤ last) :
+    (labelledPeriod first last).atDate first = .active ∧
+    (labelledPeriod first last).atDate last = .active ∧
+    (labelledPeriod first last).atDate (last + 1) = .ended := by
+  rw [inLabelledPeriod, inLabelledPeriod]
+  simp [Window.atDate, labelledPeriod]
+  split <;> simp_all <;> omega
+
+end MacauLaw

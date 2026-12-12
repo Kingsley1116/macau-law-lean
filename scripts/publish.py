@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urldefrag
 
 import readings
+import periods
 from addresses import addresses, article_index
 from analysis import KINDS, compare, definition_edges, metrics
 from basic import BASIC, extract
@@ -338,6 +339,16 @@ def run(partial):
                     sha(file(u).read_bytes()) if u else "-",
                 ]
             )
+
+    dates_to_check = list(
+        periods.extract(
+            (key, classify(row[3]), row[3]) for key, row in sorted(statuses.items())
+        )
+    )
+    stats.update(periods.summary(dates_to_check))
+    with writer(RESULTS / "periods.tsv.gz", periods.FIELDS) as output:
+        for period_row in dates_to_check:
+            output(period_row)
 
     def add_pdf(url, index):
         if url not in index:
@@ -928,6 +939,7 @@ def run(partial):
     stats["reading_editions"] = sum(len(v) for v in portable.values())
     release = dict(
         readings=by_id,
+        comparison_day=periods.DAY,
         partial=partial,
         text_chunks=chunksums,
         lists=counts,

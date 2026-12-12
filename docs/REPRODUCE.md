@@ -76,6 +76,7 @@ scripts/current.sh --from /path/to/snapshot --roundtrip
 | `results/addresses.tsv.gz` | 逐次核對明示本法提述及基本法連結。包括來源區塊、目的文書、條號、該語文的全部命中位置與狀態。 |
 | `results/review.tsv.gz`、`paired.tsv.gz` | 單一版本及雙語的待覆核線索。 |
 | `results/pdf.tsv.gz`、`status.tsv.gz`、`dates.tsv.gz` | PDF、搜法易標記及獨立明示的生效日期。PDF 表的 `via` 欄以 `metadata` 表示資料框、`document` 表示原文即 PDF、`issue` 表示補自目錄的個別文書項目。日期表以 host 及 annex 區分主文和附件，只有主文的單一明示日期用於配對，不推算相對期限。 |
+| `results/periods.tsv.gz` | [搜法易的完整日期區間](../scripts/periods.py)，列出標記分類、兩端日期、比較日及相對位置。按兩個端點都計入的約定，以日曆日序號把末日加一作為 [Lean 時間模型](../MacauLaw/Transitions.lean)的排他上限。逐筆核對比較日、起日、末日、起日前一天和末日後一天。 |
 | `results/roundtrip.tsv` | 完整還原後每一快取路徑、原始 SHA-256、長度、Lean 模組 SHA-256。包含目錄和輔助檔，同一內容可能有多個路徑。 |
 | `results/release.json` | 以上檔案和網站資料的雜湊、核查範圍及統計。沒有 roundtrip 欄時不可聲稱完整還原。 |
 

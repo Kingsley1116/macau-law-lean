@@ -270,6 +270,28 @@ with sync_playwright() as api:
         assert (
             p.locator("#doc-cn select option:checked").inner_text().startswith("73 · ")
         )
+        p.goto(url + "#research/periods")
+        p.wait_for_selector("#period-list a")
+        counts = p.locator(".period-groups strong").all_text_contents()
+        assert counts == ["12", "316", "4"], counts
+        assert p.locator("#period-list a").count() == 12
+        shot("periods")
+        p.locator('#period-list a[href="#law/47204"]').click()
+        p.wait_for_selector(".check-period")
+        p.locator(".check-period").click()
+        p.wait_for_selector("#periodForm")
+        p.locator('.period-groups a[href*="range=after"]').click()
+        p.wait_for_selector('#period-list a[href="#law/44335"]')
+        assert p.locator("#period-list a").count() == 4
+        p.fill("#day", "2025-08-24")
+        p.click("#periodForm button")
+        p.wait_for_selector('.period-groups a[href*="day=2025-08-24"]')
+        assert not p.locator('#period-list a[href="#law/44335"]').count()
+        p.locator('.period-groups a[href*="range=inside"]').click()
+        p.wait_for_selector(".pager a")
+        assert p.locator("#period-list a").count() == 20
+        p.goto(url + "#research/periods?day=2025-02-29")
+        p.wait_for_selector('#day[value="2026-12-12"]')
         p.goto(url + "#research?kind=ambiguous")
         p.locator('#leads a[href^="#law/19401?lang=cn"]').first.click()
         p.wait_for_selector(".scope-links")

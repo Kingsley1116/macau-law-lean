@@ -198,7 +198,27 @@ def checkConfirmations : IO Unit := do
       | .aligned => "aligned"
     IO.println s!"{law}\t{seq}\t{target}\t{tag}"
 
+/-- Dates are supplied as calendar day ordinals. Only compare the printed bounds. -/
+def checkPeriods : IO Unit := do
+  let stdin ← IO.getStdin
+  repeat
+    let line ← stdin.getLine
+    if line.isEmpty then break
+    let [key, start, finish, day] := line.trimAsciiEnd.toString.splitOn "\t"
+      | failure "bad period row"
+    let a ← requireSome start.toNat? start
+    let b ← requireSome finish.toNat? finish
+    let d ← requireSome day.toNat? day
+    if a == 0 || d == 0 || b < a then failure "invalid date interval"
+    let tag ← match (labelledPeriod a b).atDate d with
+      | .active => pure "inside"
+      | .ended => pure "after"
+      | .pending => pure "before"
+      | _ => failure "unexpected result for explicit period"
+    IO.println s!"{key}\t{day}\t{tag}"
+
 def main (args : List String) : IO Unit := do
+  if args == ["--periods"] then return ← checkPeriods
   if args == ["--confirmations"] then return ← checkConfirmations
   if args == ["--instalments"] then return ← checkInstalments
   if args == ["--passages"] then return ← checkPassages

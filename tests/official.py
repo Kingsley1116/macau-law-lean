@@ -154,6 +154,47 @@ def rectification_check():
         assert audit["source_date"] == "2015-09-07"
 
 
+def printed_periods():
+    """The label gives both bounds. The third point itself states the start."""
+    examples = {
+        "44335": (
+            "2023-08-25",
+            "2025-08-24",
+            "after",
+            "二零二三年八月二十五日",
+            "25 de Agosto de 2023",
+        ),
+        "47204": (
+            "2026-12-20",
+            "2027-12-19",
+            "before",
+            "二零二六年十二月二十日",
+            "20 de Dezembro de 2026",
+        ),
+    }
+    dates = {r["id"]: r for r in rows("results/periods.tsv.gz")}
+    scans = {
+        r["id"]: file(r["url"])
+        for r in rows("results/pdf.tsv.gz")
+        if r["id"] in examples and r["lang"] == "cn"
+    }
+    for key, (start, finish, result, cn, pt) in examples.items():
+        entry = dates[key]
+        assert (entry["start"], entry["end"], entry["position"]) == (
+            start,
+            finish,
+            result,
+        )
+        text = subprocess.check_output(
+            ["pdftotext", "-layout", "-f", "2", "-l", "2", str(scans[key]), "-"],
+            text=True,
+        )
+        text = " ".join(text.split())
+        assert "三、本批示自" + cn + "起產生效力。" in text
+        assert "3. O presente despacho produz efeitos" in text and pt in text
+    assert dates["46696"]["group"] == "partial"
+
+
 def confirmation_check():
     """Re-read the annexes, original dates and deliberately uncorrected labels."""
     import confirmations
@@ -1086,6 +1127,7 @@ if __name__ == "__main__":
     amendment_scope()
     reviewed_scopes()
     confirmation_check()
+    printed_periods()
     supplements()
     homonyms()
     air_agreement()

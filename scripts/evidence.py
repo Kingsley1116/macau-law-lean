@@ -17,6 +17,7 @@ import scopes
 import passages
 import instalments
 import readings
+import periods
 from addresses import article_index, positions
 from catalogue import LIST, entries, page_overlap
 from codes import adoptions, code_page, paired_body, same_supplement
@@ -523,6 +524,13 @@ def check(use_lean=True, update=False, local=False):
         else:
             assert not index[key][4]
     assert status.total() == stats["catalogue_records"]
+    assert release["comparison_day"] == periods.DAY
+    periods.check(
+        [list(r.values()) for r in rows(RESULTS / "periods.tsv.gz")],
+        index,
+        stats,
+        use_lean,
+    )
     assert all(stats[x] == n for x, n in status.items())
     official = set(expected) - {("BL", "cn"), ("BL", "pt")}
     for r in rows(RESULTS / "targets.tsv.gz"):

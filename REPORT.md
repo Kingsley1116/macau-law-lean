@@ -59,6 +59,20 @@
 
 [目錄紀錄 47225](site/index.html#law/47225) · [時間模型](MacauLaw/Transitions.lean) · [雙語日期抽取](scripts/dates.py)
 
+### 同一個標記，三種日期關係
+
+[比較搜法易標記的起止日期](site/index.html#research/periods)。在本次快照中，有 332 個「生效」或「部份生效」標記同時列出完整的起日和末日，其中一個是部分生效。以 **2026 年 12 月 12 日** 為比較日，兩端都計入區間。
+
+| 比較日所處位置 | 筆數 | 覆核例子 |
+| --- | ---: | --- |
+| 早於起日 | 12 | [第 282/2026 號行政長官批示](site/index.html#law/47204?lang=cn&pos=5)的[標記](https://search.bo.dsaj.gov.mo/zh-mo/legismac/type/DESCE/number/282/2026)由 2026-12-20 起。 |
+| 落在區間內 | 316 | [第 130/2026 號行政長官批示](site/index.html#law/46696)的[標記](https://search.bo.dsaj.gov.mo/zh-mo/legismac/type/DESCE/number/130/2026)列 2026-06-03 至 2029-06-02，並註明部分生效。 |
+| 遲於末日 | 4 | [第 64/2023 號經濟財政司司長批示](site/index.html#law/44335?lang=cn&pos=7)的[標記](https://search.bo.dsaj.gov.mo/zh-mo/legismac/type/DESSEF/number/64/2023)列 2023-08-25 至 2025-08-24。 |
+
+[2026 年原刊](https://images.bo.dsaj.gov.mo/bo/ii/2026/46/despce-282-2026.pdf#page=2)與[2023 年原刊](https://images.bo.dsaj.gov.mo/bo/ii/2023/34/despsef-64-2023.pdf#page=2)各自的第三點明列產生效力的起日。表中的起止日期取自搜法易。第三點寫了起日，不能據此把表中末日也當成該點的原文。
+
+[對照表](results/periods.tsv.gz)只比較有明示區間的標記。日期落在範圍內不能推定該文書所有條文均適用，日期落在範圍外也不回答後來有沒有續期或修改。把比較日改為 [2025 年 8 月 24 日](site/index.html#research/periods?day=2025-08-24&range=inside)，再試[翌日](site/index.html#research/periods?day=2025-08-25&range=after)，可檢查最後一天是否計入。
+
 ## 六、達到缺席次數，不會自動失去議員資格
 
 [第八十一條](https://bo.dsaj.gov.mo/bo/i/1999/leibasicacn/default.asp#a81)第（三）項區分連續五次和間斷十五次缺席，同時涉及主席同意及合理解釋。即使假設兩者均欠缺，仍須考慮條文首句要求的立法會決定。模型不以數字門檻代替該決定。第（五）項的三十日亦已另作邊界測試。
@@ -422,3 +436,5 @@ Na página da [Lei n.º 3/2001](https://bo.dsaj.gov.mo/bo/i/2001/10/lei03.asp) h
 Na [linha 5 do anexo IV à Lei n.º 27/2024](site/index.html#law/45420?item=5), a data do Decreto-Lei n.º 1/94/M é 3 de Janeiro em chinês e 1 de Janeiro em português. A diferença consta da [página 567 de 2025](https://images.bo.dsaj.gov.mo/bo/i/2025/01/lei-27-2024.pdf#page=80). Ambas as colunas da [publicação de 1994](https://images.bo.dsaj.gov.mo/bo/i/94/01/dl-1-94.pdf#page=1) indicam 3 de Janeiro. Foram confrontadas 831 entradas de quatro anexos relativos à confirmação da revogação tácita ou caducidade de diplomas inteiros. Em 829 entradas, o tipo, o número completo e a data coincidem nas duas línguas do anexo e do catálogo. O outro caso é o [n.º 93 do anexo I à Lei n.º 11/2017](site/index.html#law/38946?item=93). O sufixo `/M` figura na lista geral chinesa mas não no título [publicado em 1976](https://images.bo.dsaj.gov.mo/bo/i/76/10/dl-1-76.pdf#page=1).
 
 O rótulo do [Decreto-Lei n.º 89/84/M](site/index.html#law/5770) conserva «xxx» no lugar do número da lei. A nota do registo, a página portuguesa e a [entrada 374 do anexo I](https://images.bo.dsaj.gov.mo/bo/i/2017/34/lei-11-2017.pdf#page=11) permitem identificar a Lei n.º 11/2017. O artigo 3.º preserva o momento e os efeitos da cessação original. Como mostra o [contra-exemplo em Lean](MacauLaw/Confirmations.lean), saber quando foi feita a confirmação não basta para reconstruir essa data.
+
+A [comparação de períodos do LegisMac](site/index.html#research/periods) considera 332 rótulos com datas inicial e final, incluindo um de vigência parcial. A 12 de Dezembro de 2026, em 12 casos ainda não se chegou ao início, 316 intervalos incluem o dia e em 4 o fim já passou. A contagem inclui os dois extremos. Os n.os 3 dos despachos [282/2026](https://images.bo.dsaj.gov.mo/bo/ii/2026/46/despce-282-2026.pdf#page=2) e [64/2023](https://images.bo.dsaj.gov.mo/bo/ii/2023/34/despsef-64-2023.pdf#page=2) indicam o início da produção de efeitos. Os intervalos comparados são os dos rótulos, sem inferir a situação jurídica de cada diploma no dia escolhido.

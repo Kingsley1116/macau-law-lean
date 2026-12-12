@@ -19,7 +19,7 @@ let pt = false,
   revision = 0;
 const t = (cn, por) => (pt ? por : cn);
 const page = (title, body, back = "home") =>
-  `<div class="frame section stack"><a class="crumb" href="#${back}">← ${t("法例目錄", "Catálogo")}</a><h1>${title}</h1>${body}</div>`;
+  `<div class="frame section stack"><a class="crumb" href="#${back}">← ${back === "research" ? t("研究發現", "Estudos") : t("法例目錄", "Catálogo")}</a><h1>${title}</h1>${body}</div>`;
 const displayIssue = (text) =>
   text.replace(
     /^((?:《公報》第\d+期|B\.O\. n\.º: \d+))((?:18|19|20)\d{2}\/\d{2}\/\d{2})$/,
@@ -933,6 +933,7 @@ async function law(k, params) {
     ${k.startsWith("print-") ? `<p class="muted">${t("此本機配對根據兩份目錄中相同且唯一的公報期別、日期、文書種類及完整編號。未取得的原文不予推定。", "Associação local única por edição do Boletim, data, tipo e número completo. A correspondência não supre textos em falta.")}</p>` : ""}
     ${k.startsWith("pdf-") ? `<p class="muted">${t("兩份目錄以同一 PDF、文書編號及公布日期配對，使用本機識別碼。PDF 未按語文分拆。", "Associação local pelo mesmo PDF, número e data de publicação. O PDF não foi separado por língua.")}</p>` : ""}
     <div class="panel">${r[6] ? "<p>" + t("中葡文本同見的明示生效日期", "Data expressa coincidente nos dois textos") + " · <strong>" + e(r[6]) + "</strong></p>" : ""}${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + statusLabel(r) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
+    ${Model.period(r[4]?.[3]) ? `<a class="check-period" href="#research/periods?range=${Model.position(Model.period(r[4][3]), info.comparison_day)}">${t("比較搜法易的起止日期", "Comparar os períodos do LegisMac")} ↗</a>` : ""}
     <p class="muted" id="reading-mode" hidden></p>
     ${confirmationPanel(k, annexRows, current, printPage)}
     ${citedInAnnex(k)}
@@ -1467,6 +1468,72 @@ function observations(key) {
       )
       .join("")}</details>`;
 }
+function showPeriods(params) {
+  const day = Model.validDay(params.get("day"))
+    ? params.get("day")
+    : info.comparison_day;
+  const names = {
+    before: t("未到起日", "Antes do início"),
+    inside: t("在區間內", "Dentro do intervalo"),
+    after: t("已過末日", "Após o fim"),
+  };
+  const group = Object.hasOwn(names, params.get("range"))
+    ? params.get("range")
+    : "before";
+  const buckets = { before: [], inside: [], after: [] };
+  for (const r of catalogue) {
+    const bounds = Model.period(r[4]?.[3]);
+    if (bounds) buckets[Model.position(bounds, day)].push([r, ...bounds]);
+  }
+  const rows = buckets[group];
+  const pages = Math.max(1, Math.ceil(rows.length / 20));
+  const n = Math.max(1, Math.min(pages, parseInt(params.get("p"), 10) || 1));
+  const link = (part, p = 1, at = day) =>
+    `#research/periods?day=${at}&amp;range=${part}&amp;p=${p}`;
+  const button = (p, label) =>
+    p >= 1 && p <= pages
+      ? `<a class="action" href="${link(group, p)}">${label}</a>`
+      : "";
+  main.innerHTML = page(
+    t("「生效」標記列出哪段日期？", "Que período consta do LegisMac?"),
+    `<p>${t(`搜法易有 ${fmt(stats.period_rows)} 個標記同時列出起日與末日。選一天，看看它落在各段日期的哪個位置。`, `Há ${fmt(stats.period_rows)} registos do LegisMac com data inicial e final no rótulo. Escolha um dia e compare-o com cada intervalo.`)}</p>
+    <section class="panel stack">
+    <form id="periodForm" class="flex">
+     <label for="day">${t("比較日", "Dia de comparação")}</label>
+     <input id="day" type="date" required min="0001-01-01" max="9999-12-31" value="${day}">
+     <button class="primary">${t("比較", "Comparar")}</button>
+     <a href="#research/periods">${t("重設為", "Repor")} ${info.comparison_day}</a>
+    </form>
+    <div class="period-groups">${Object.entries(names)
+      .map(
+        ([k, label]) =>
+          `<a href="${link(k)}" ${group === k ? 'aria-current="true"' : ""}><strong>${fmt(buckets[k].length)}</strong>${label}</a>`,
+      )
+      .join("")}</div>
+    <p class="muted">${t("包含起日和末日。只比較標記內的日期，未判定當日法律效力。部分生效的標記亦計入。", "Incluem-se os dois extremos e os rótulos de vigência parcial. Comparam-se apenas datas, sem determinar a vigência do diploma.")}</p>
+    </section>
+    <div class="group"><h2>${names[group]} · ${fmt(rows.length)}</h2><span class="tag">${day}</span></div>
+    ${
+      rows.length
+        ? `<div class="list" id="period-list">${rows
+            .slice((n - 1) * 20, n * 20)
+            .map(
+              ([r, a, b]) =>
+                `<a class="row" href="#law/${e(r[0])}"><span class="tag">${e(groupsByState[r[5]][+pt])}</span><span><strong>${e(docTitle(r[0]))}</strong><span class="desc">${a} → ${b}</span></span><span class="arrow">↗</span></a>`,
+            )
+            .join("")}</div>`
+        : `<p class="muted">${t("這一組沒有紀錄。", "Sem registos neste grupo.")}</p>`
+    }
+    ${pages > 1 ? `<div class="pager">${button(n - 1, t("← 上一頁", "← Anterior"))} ${n} / ${pages} ${button(n + 1, t("下一頁 →", "Seguinte →"))}</div>` : ""}`,
+    "research",
+  );
+  $("#periodForm").onsubmit = (event) => {
+    event.preventDefault();
+    const value = $("#day").value;
+    if (Model.validDay(value))
+      location.hash = `research/periods?day=${value}&range=${group}`;
+  };
+}
 function research(params) {
   const studies = [
     [
@@ -1640,6 +1707,17 @@ function research(params) {
       ),
     ],
     [
+      "research/periods",
+      t(
+        "寫着生效，就包含今天嗎？",
+        "O período marcado abrange o dia escolhido?",
+      ),
+      t(
+        "選一日，比較它與搜法易標記的起止日期。查看哪些未到起日，哪些已過末日。",
+        "Escolha um dia e compare-o com os intervalos indicados no LegisMac. Consulte os registos de cada grupo.",
+      ),
+    ],
+    [
       "law/47225",
       t("公布當日就生效？", "Em vigor logo na publicação?"),
       t(
@@ -1767,6 +1845,7 @@ function route() {
   if (view === "basic") basic(id);
   else if (view === "lab") lab();
   else if (view === "law") law(id, params);
+  else if (view === "research" && id === "periods") showPeriods(params);
   else if (view === "research") research(params);
   else home(params);
   document.title =
@@ -1774,7 +1853,7 @@ function route() {
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
   if (view === "lab") wageLab(id === "wage");
-  if (view === "research" && params.has("kind"))
+  if (view === "research" && !id && params.has("kind"))
     $("#filter").scrollIntoView({ block: "start" });
 }
 async function start() {

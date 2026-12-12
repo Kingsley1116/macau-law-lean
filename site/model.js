@@ -1,5 +1,25 @@
 // Counterparts of the executable predicates exported by Lean.
 const Model = {
+  validDay(s) {
+    if (typeof s !== "string" || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(s))
+      return false;
+    const d = new Date(s + "T00:00:00Z");
+    return Number.isFinite(d.valueOf()) && d.toISOString().slice(0, 10) === s;
+  },
+  period(label) {
+    const m =
+      /^(?:生效|部份生效|部分生效) （生效期間：(\d{4}-\d{2}-\d{2}) - (\d{4}-\d{2}-\d{2})）$/.exec(
+        label || "",
+      );
+    return m && Model.validDay(m[1]) && Model.validDay(m[2]) && m[1] <= m[2]
+      ? [m[1], m[2]]
+      : null;
+  },
+  position(bounds, day) {
+    // ISO dates are sorted lexicographically. Both printed days are included.
+    if (!bounds || !Model.validDay(day)) return null;
+    return day < bounds[0] ? "before" : day > bounds[1] ? "after" : "inside";
+  },
   instalments(rows) {
     if (!rows || rows.length < 3 || rows[0][0] !== 0) return null;
     if (
