@@ -29,8 +29,10 @@ scripts/bootstrap-lean.sh
 scripts/check.sh --offline
 scripts/check.sh --proofs
 scripts/check.sh
-python3 scripts/lookup.py BL --article 46
+python3 scripts/lookup.py BL --lang pt --article 46 --text
 ```
+
+Para reconstituir os resultados da mesma edição, use `.cache/env/bin/python scripts/replay.py .cache` com os originais e os módulos guardados. O programa escreve numa pasta temporária e compara os resultados com os publicados. Para localizar e conferir um diploma, use `python3 scripts/lookup.py 45888 --verify`.
 
 Para gerar os textos e repetir a verificação completa, execute `scripts/current.sh --roundtrip`. A recolha pode demorar várias horas e ocupar dezenas de gigabytes. A execução normal reutiliza a cache. Consulte as [instruções de reprodução](docs/REPRODUCE.md) antes de actualizar a recolha.
 

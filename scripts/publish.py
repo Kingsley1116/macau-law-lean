@@ -551,7 +551,9 @@ def run(partial):
     (SITE / "catalogue.js").write_text(
         'window.CATALOGUE="' + gz(cat) + '";\nwindow.REVIEW=' + pack(leads) + ";\n"
     )
-    print(release, flush=True)
+    print("Catalogue and text chunks:", counts, len(chunksums), flush=True)
+    print(dict(stats), flush=True)
+    print("Review candidates:", dict(flags), flush=True)
 
 
 if __name__ == "__main__":

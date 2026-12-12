@@ -85,6 +85,22 @@ def run():
         assert release["lists"] == {"pt": 3, "cn": 3}
         assert release["stats"]["paired_print"] == 2 - int(bool(metadata))
         assert release["stats"].get("paired_pdf", 0) == int(bool(metadata))
+        recheck = [sys.executable, "scripts/replay.py", ".cache"]
+        subprocess.run(recheck, cwd=wd, check=True)
+        # Modifying derived input metadata must not overwrite the checked-in evidence.
+        resolved = wd / ".cache/resolved/cn1"
+        original = resolved.read_bytes()
+        modified = json.loads(original)
+        modified[0]["title"] = "Stale"
+        resolved.write_text(json.dumps(modified))
+        assert (
+            subprocess.run(
+                recheck + ["--offline"], cwd=wd, capture_output=True
+            ).returncode
+            != 0
+        )
+        assert json.loads((wd / "results/release.json").read_text()) == release
+        resolved.write_bytes(original)
         verify = [sys.executable, "scripts/evidence.py", "--offline", "--local"]
         subprocess.run(verify, cwd=wd, check=True)
         lookup = [
