@@ -434,7 +434,23 @@ async function law(k, params) {
       );
       continue;
     }
-    const [lines, refs, nodes] = data[lang];
+    const [lines, refs, nodes, token] = data[lang];
+    if (/^[a-f0-9]{64}$/.test(token)) {
+      const link = document.createElement("a");
+      link.className = "localPdf";
+      link.href = "local/pdf/" + token.slice(0, 2) + "/" + token + ".pdf";
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = t("本機 PDF", "PDF local") + " ↗";
+      pane.parentElement.querySelector(".group").append(link);
+    }
+    if (!lines.length) {
+      pane.textContent = t(
+        "未抽取到可讀文字，請查看 PDF 原件。",
+        "Não foi possível extrair texto. Consulte o PDF local.",
+      );
+      continue;
+    }
     const jumps = new Map();
     for (const [i, scope, value] of refs) {
       const target =

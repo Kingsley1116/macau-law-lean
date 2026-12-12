@@ -1,6 +1,7 @@
 """Optional smoke test with Playwright and installed Chrome, no web server."""
 
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 from playwright.sync_api import sync_playwright
 
@@ -53,6 +54,11 @@ with sync_playwright() as api:
         p.locator('a[href="#law/45888"]').first.click()
         p.wait_for_selector("#doc-cn .scroller")
         shot("law")
+        pdf = p.locator("article .localPdf").first.evaluate("(a) => a.href")
+        file = Path(unquote(urlsplit(pdf).path))
+        assert file.suffix == ".pdf"
+        with file.open("rb") as f:
+            assert f.read(4) == b"%PDF"
         p.locator('#doc-cn a[href="#basic/71"]').first.click()
         p.wait_for_selector("#article")
         p.select_option("#article", "a46")

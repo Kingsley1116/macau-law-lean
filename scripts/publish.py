@@ -6,6 +6,7 @@ import gzip
 import hashlib
 import io
 import json
+import os
 import sys
 from collections import Counter, defaultdict
 from contextlib import ExitStack, contextmanager
@@ -57,6 +58,18 @@ def writer(name, headers):
         if headers:
             out.writerow(headers.split())
         yield out.writerow
+
+
+def connect_pdf(url):
+    """Let a file:// browser use the stored PDF without a second copy."""
+    p = file(url)
+    local = LOCAL / "pdf" / p.name[:2] / (p.name + ".pdf")
+    if not local.is_symlink():
+        local.parent.mkdir(parents=True, exist_ok=True)
+        local.symlink_to(os.path.relpath(p, local.parent))
+    if not local.samefile(p):
+        raise ValueError(("Unexpected PDF destination", local))
+    return p.name
 
 
 def collect(partial):
@@ -192,6 +205,7 @@ def run(partial):
             )
     pdfs = {}
     pdf_files = {}
+    local_pdfs = {}
     with writer(RESULTS / "pdf.tsv.gz", "id lang url bytes sha256") as output:
         for part in sorted(Path(".cache/pdf").glob("[cp]*[0-9]")):
             lang = part.name[:2]
@@ -201,6 +215,7 @@ def run(partial):
                     continue
                 if ok:
                     if url not in pdf_files:
+                        local_pdfs[url] = connect_pdf(url)
                         with file(url).open("rb") as f:
                             pdf_files[url] = (
                                 file(url).stat().st_size,
@@ -408,13 +423,15 @@ def run(partial):
                         finding([key, lang, pos, kind, obs])
                         flags[kind] += 1
                         leads.append([key, lang, pos, kind, obs])
-                    if blocks:
-                        if parsed != "pdf":
+                    token = local_pdfs.get(pdfs.get((key, lang)), "")
+                    if blocks or token:
+                        if blocks and parsed != "pdf":
                             detail[lang] = targets
                         bundle[lang] = [
                             blocks,
                             [[pos, scope, target] for pos, scope, target in explicit],
                             [[i, label] for k, label, p, i in nodes if k == "A"],
+                            token,
                         ]
                 agreed = None
                 if starts and len(row) == 2:

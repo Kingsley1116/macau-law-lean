@@ -234,6 +234,7 @@ def check(use_lean=True, update=False, local=False):
             totals["target_conflicts"] += 1
     assert not official
     pdfs, editions = set(), set()
+    linked_pdfs = {}
     for r in rows(RESULTS / "pdf.tsv.gz"):
         key = r["id"], r["lang"]
         assert key in expected and key not in editions
@@ -243,6 +244,7 @@ def check(use_lean=True, update=False, local=False):
             continue
         assert index[key[0]][1 if key[1] == "cn" else 2][6] == r["url"]
         require(file(r["url"]), r["sha256"], int(r["bytes"]))
+        linked_pdfs[key] = file(r["url"])
         pdfs.add(r["url"])
         totals["pdf_records"] += 1
     assert len(pdfs) == stats["pdfs"]
@@ -319,12 +321,18 @@ def check(use_lean=True, update=False, local=False):
             content = json.loads(gzip.decompress(base64.b64decode(payload)))
             assert all(index[k][3] == i for k in content)
             for k, record in content.items():
-                for lang, (lines, citations, articles) in record.items():
+                for lang, (lines, citations, articles, token) in record.items():
+                    if token:
+                        raw = linked_pdfs.pop((k, lang))
+                        assert raw.name == token and (
+                            Path("site/local/pdf") / token[:2] / (token + ".pdf")
+                        ).samefile(raw)
                     assert index[k][1 if lang == "cn" else 2][4] == "stored"
                     assert all(
                         0 < pos <= len(lines) for pos, *_ in citations + articles
                     )
 
+        assert not linked_pdfs
     for r in rows(RESULTS / "citations.tsv.gz"):
         totals["explicit" if r["scope"] in ("D", "BL") else "mentions"] += 1
     for k, n in totals.items():

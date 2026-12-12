@@ -1,4 +1,4 @@
-"""Execute the real release path in isolation with two one-entry listings.
+"""Execute the real release path in isolation with two small test listings.
 
 Requires the original local Basic Law, a verified toolchain and Python venv.
 No network calls. Reuses only ignored caches, never the active release.
@@ -46,22 +46,55 @@ def run():
             dst.parent.mkdir(exist_ok=True)
             shutil.copy(file(u), dst)
             page = src / "list" / (l + "1")
-            page.write_text(f"""Total: 1<Text>-</Text>1<Text>/</Text>1
+            lang = "_cn" if l == "cn" else ""
+            issue = f"https://bo.dsaj.gov.mo/bo/ii/99/50/bo50{lang}.asp"
+            title = "第30/SACTC/99號批示" if l == "cn" else "Despacho n.º 30/SACTC/99"
+            other = "第31/SACTC/99號批示" if l == "cn" else "Despacho n.º 31/SACTC/99"
+            page.write_text(f"""Total: 3<Text>-</Text>1<Text>/</Text>1
                 <td class="col-md-9"><a href="/{l}/bo/a/link/9999">Fixture</a></td>
-                <td class="r">1999</td>""")
-            row = next(entries(page))
-            row.update(source="", state="unresolved")
-            (src / "resolved" / page.name).write_text(json.dumps([row]))
-            for dest in ("pdf", "status"):
-                (src / dest / page.name).write_text("{}")
+                <td class="r">1999</td>
+                <td class="col-md-9">{title}, A</td>
+                <td class="r"><a href="{issue}">1999/12/17</a></td>
+                <td class="col-md-9">{other}, B</td>
+                <td class="r"><a href="{issue}">1999/12/17</a></td>""")
+            rows = list(entries(page))
+            for row in rows:
+                row.update(source="", state="unresolved")
+            pdf = "https://images.bo.dsaj.gov.mo/bo/ii/99/50/sactc-30-99.pdf"
+            metadata = {}
+            if file(pdf).exists():
+                doc = src / file(pdf).relative_to(".cache")
+                doc.parent.mkdir(exist_ok=True)
+                shutil.copy(file(pdf), doc)
+                rows[1].update(source=pdf, state="stored", via="issue-pdf")
+                metadata[rows[1]["id"]] = [pdf, True]
+            (src / "resolved" / page.name).write_text(json.dumps(rows))
+            (src / "pdf" / page.name).write_text(json.dumps(metadata))
+            (src / "status" / page.name).write_text("{}")
         subprocess.run(
             ["scripts/current.sh", "--from", str(src), "--roundtrip"],
             cwd=wd,
             check=True,
         )
         release = json.loads((wd / "results/release.json").read_text())
-        assert release["roundtrip"]["files"] == 4
-        assert release["lists"] == {"pt": 1, "cn": 1}
+        assert release["roundtrip"]["files"] == 4 + int(bool(metadata))
+        assert release["lists"] == {"pt": 3, "cn": 3}
+        assert release["stats"]["paired_print"] == 2 - int(bool(metadata))
+        assert release["stats"].get("paired_pdf", 0) == int(bool(metadata))
+        verify = [sys.executable, "scripts/evidence.py", "--offline", "--local"]
+        subprocess.run(verify, cwd=wd, check=True)
+        for target in [
+            wd / ".cache/list/cn1",
+            wd / "site/local/0.js",
+            next((wd / ".cache/texts").glob("*.lean")),
+        ]:
+            original = target.read_bytes()
+            target.write_bytes(original + b" ")
+            assert (
+                subprocess.run(verify, cwd=wd, stderr=subprocess.DEVNULL).returncode
+                != 0
+            ), target
+            target.write_bytes(original)
         # Corruption must make an offline audit fail.
         with (wd / "site/catalogue.js").open("a") as f:
             f.write("  ")
