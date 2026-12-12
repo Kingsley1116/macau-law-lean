@@ -5,6 +5,7 @@ Keep the official fragment, including where several instruments share one URL.
 """
 
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -13,11 +14,12 @@ from urllib.parse import urljoin, urlsplit, urldefrag
 
 import requests
 import harvest
-from catalogue import ROOT
+from catalogue import ROOT, entries
 from harvest import LIST, clean, fetch, safe, links, norm, file
-from parse import source
+from parse import extract_section, source
 from lxml import html
 from legacy import linked_pdf, short_title
+from pdf_sources import original
 from targets import check_row, inspect, index, published
 
 
@@ -98,6 +100,63 @@ def by_abstract(base, content, title, summary):
                 candidates.add(url)
             break
     return next(iter(candidates)) if len(candidates) == 1 else ""
+
+
+def supplement_notice(r, pt):
+    """Confirm a Chinese notice filed under the office, not the notice title."""
+    frag = r.get("issue_fragment", "")
+    if not (
+        r.get("issue_problem") == "wrong-date"
+        and not r["source"]
+        and r["lang"] == "cn"
+        and pt["lang"] == "pt"
+        and pt["state"] == "stored"
+        and pt["id"] == r["id"]
+        and pt["url"] == r["url"].replace("_cn.asp", ".asp")
+        and re.fullmatch(r"sup\d*", frag)
+        and pt.get("issue_fragment") == frag
+    ):
+        return ""
+    date = re.search(r"\d{4}/\d{2}/\d{2}", r["issue"])
+    if not date or date[0] not in pt["issue"]:
+        return ""
+    y, m, d = map(int, date[0].split("/"))
+    s, anchors = source(r["url"], "cn")
+    cuts = [a for a in anchors if re.fullmatch(r"sup\d*", a)]
+    section, error = extract_section(s, anchors, frag, cuts)
+    if error:
+        return ""
+    tree = html.fromstring(section)
+    dates = re.findall(r"刊登日期[：:]\s*(\d+年\d+月\d+日)", tree.text_content())
+    if dates != [f"{y}年{m}月{d}日"]:
+        return ""
+    name, summary = norm(r["title"]), norm(r["summary"])
+    body = summary.removeprefix(name)
+    if not name or body == summary or len(body) < 15:
+        return ""
+    matches = [a for a in tree.xpath("//ul/li") if norm(a.text_content()) == body]
+    if len(matches) != 1:
+        return ""
+    item = matches[0]
+    office = item.getparent().getprevious()
+    if (
+        office is None
+        or office.tag != "p"
+        or norm(office.text_content()) != name + "佈告"
+    ):
+        return ""
+    links = item.xpath(".//a[@href]") + office.xpath(".//a[@href]")
+    if len(links) != 1:
+        return ""
+    url = clean(urljoin(r["url"], links[0].get("href").strip()))
+    base, marker = urldefrag(pt["source"])
+    if not marker or base.lower().endswith(".pdf"):
+        return ""
+    if url != other_language(base, "pt") + "#" + marker or not fetch(url):
+        return ""
+    if inspect(url, "cn", r["title"], r["issue"])[1] != url:
+        return ""
+    return url
 
 
 def linked_title(r, available):
@@ -220,11 +279,7 @@ def repair(watch=False):
                 if r["state"] != "stored":
                     changed |= pdf_only(r)
             if changed:
-                tmp = p.with_suffix(".repair")
-                tmp.write_text(json.dumps(rows, ensure_ascii=False))
-                tmp.replace(p)
-                (Path(".cache/status") / p.name).unlink(missing_ok=True)
-                (Path(".cache/pdf") / p.name).unlink(missing_ok=True)
+                save_rows(p, rows)
             done.add(p)
         if (
             not watch
@@ -235,5 +290,87 @@ def repair(watch=False):
         time.sleep(20)
 
 
+def save_rows(p, rows):
+    tmp = p.with_suffix(".repair")
+    tmp.write_text(json.dumps(rows, ensure_ascii=False))
+    tmp.replace(p)
+    (Path(".cache/status") / p.name).unlink(missing_ok=True)
+    (Path(".cache/pdf") / p.name).unlink(missing_ok=True)
+
+
+def paired_original(r, other):
+    """Resolve same-title alternatives only with an independent original PDF."""
+    if r["state"] != "ambiguous" or other.get("via") != "abstract":
+        return ""
+    date = re.search(r"\d{4}/\d{2}/\d{2}", r["issue"])
+    if (
+        not date
+        or date[0] not in other["issue"]
+        or r["url"].replace("_cn.asp", ".asp")
+        != other["url"].replace("_cn.asp", ".asp")
+        or r["issue_fragment"] != other["issue_fragment"]
+    ):
+        return ""
+    base, frag = urldefrag(other["source"])
+    if frag or base.lower().endswith(".pdf"):
+        return ""
+    url = other_language(base, other["lang"])
+    lang = r["lang"]
+    choices = issue_links(r["url"], lang).get(norm(r["title"]), set())
+    if not url or url not in choices or not fetch(url):
+        return ""
+    if inspect(url, lang, r["title"], r["issue"])[0] != "matched" or published(
+        url, lang
+    ) != date[0].replace("/", "-"):
+        return ""
+    pdf = original(other)
+    return url if pdf and pdf == original(dict(r, source=url, state="stored")) else ""
+
+
+def reconcile(paths):
+    """The other edition may have finished after the first pass."""
+    keys = set()
+    for p in paths:
+        for r in json.loads(p.read_text()):
+            if r["id"].isdigit() and r["state"] != "stored":
+                keys.add(r["id"])
+    if not keys:
+        return
+    sources = {}
+    pending = {}
+    for p in sorted(paths):
+        rows = json.loads(p.read_text())
+        if not any(r["id"] in keys for r in rows):
+            continue
+        for r, listed in zip(rows, entries(LIST / p.name), strict=True):
+            if r["id"] not in keys:
+                continue
+            assert listed["id"] == r["id"]
+            r["issue_fragment"] = urldefrag(listed["url"]).fragment
+            if r["state"] == "stored":
+                sources[r["id"], r["lang"]] = r
+            else:
+                pending[p] = rows
+    for p, rows in pending.items():
+        changed = False
+        for r in rows:
+            if r["state"] == "stored" or r["id"] not in keys:
+                continue
+            other = sources.get((r["id"], "pt" if r["lang"] == "cn" else "cn"))
+            if not other:
+                continue
+            if url := supplement_notice(r, other):
+                r.update(source=url, state="stored", via="supplement-link")
+            elif url := paired_original(r, other):
+                r.update(source=url, state="stored", via="paired-pdf")
+            else:
+                continue
+            print(r["via"], p.name, r["id"], url, flush=True)
+            changed = True
+        if changed:
+            save_rows(p, rows)
+
+
 if __name__ == "__main__":
     repair("--watch" in sys.argv)
+    reconcile(list(Path(".cache/resolved").glob("[cp]*[0-9]")))

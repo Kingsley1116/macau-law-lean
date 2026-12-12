@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from catalogue import short_title, page_overlap
+from fallback import paired_original, supplement_notice
 from harvest import error_page, norm, pending_partition, save_partition
 from legacy import align, common_pdf, pdf_index
 from targets import inspect, index, published, check_row
@@ -19,6 +20,91 @@ PDF = "https://images.bo.dsaj.gov.mo/bo/ii/99/50/sactc-30-99.pdf"
 
 
 class Sources(unittest.TestCase):
+    def test_same_date_and_heading_require_shared_original(self):
+        issue = BASE.replace("despce.asp", "bo43.asp")
+        r = dict(
+            lang="pt",
+            title="Rectificação",
+            state="ambiguous",
+            issue_fragment="",
+            url=issue,
+            issue="43 2011/10/26",
+        )
+        cn = dict(
+            r,
+            lang="cn",
+            url=issue.replace(".asp", "_cn.asp"),
+            state="stored",
+            via="abstract",
+            source=BASE.replace(".asp", "_cn.asp"),
+        )
+        with (
+            patch("fallback.other_language", return_value=BASE),
+            patch(
+                "fallback.issue_links",
+                return_value={"rectificacao": {BASE, BASE + "?b"}},
+            ),
+            patch("fallback.fetch", return_value=True),
+            patch("fallback.inspect", return_value=("matched", BASE, r["title"])),
+            patch("fallback.published", return_value="2011-10-26"),
+            patch("fallback.original", return_value=PDF) as pdf,
+        ):
+            self.assertEqual(paired_original(r, cn), BASE)
+            self.assertFalse(paired_original(r, dict(cn, via="redirect")))
+            pdf.side_effect = [PDF, PDF.replace("-30-", "-31-")]
+            self.assertFalse(paired_original(r, cn))
+
+    def test_notice_in_dated_supplement(self):
+        summary = "公告一則，關於公佈選民登記法的新舊條文編號對照表。"
+        item = f"<p>行政長官辦公室佈告：</p><ul><li><a href='notice_cn.asp#gce'>{summary}</a></li></ul>"
+        section = "<a name='sup'></a>" + item + "<p>刊登日期：2009年3月13日</p>"
+        other = "<a name='sup2'></a>" + item + "<p>刊登日期：2009年3月14日</p>"
+        folder = "https://bo.dsaj.gov.mo/bo/ii/2009/10/"
+        cn = dict(
+            id="1",
+            lang="cn",
+            title="行政長官辦公室",
+            summary="行政長官辦公室 , " + summary,
+            source="",
+            issue="第10期, 第二組, 副刊, 2009/03/13",
+            issue_problem="wrong-date",
+            issue_fragment="sup",
+            url=folder + "bo10_cn.asp",
+        )
+        pt = dict(
+            id="1",
+            lang="pt",
+            state="stored",
+            source=folder + "notice.asp#gce",
+            issue="B.O. 2009/03/13",
+            issue_fragment="sup",
+            url=folder + "bo10.asp",
+        )
+        target = folder + "notice_cn.asp#gce"
+        with (
+            patch(
+                "fallback.source",
+                return_value=(section + other, {"sup": [0], "sup2": [len(section)]}),
+            ) as source,
+            patch("fallback.other_language", return_value=target.split("#")[0]),
+            patch("fallback.fetch", return_value=True),
+            patch("fallback.inspect", return_value=("unconfirmed", target, "")),
+        ):
+            self.assertEqual(supplement_notice(cn, pt), target)
+            self.assertFalse(
+                supplement_notice(dict(cn, summary=cn["summary"] + "公告"), pt)
+            )
+            self.assertFalse(
+                supplement_notice(cn, dict(pt, source=folder + "notice.asp#other"))
+            )
+            self.assertFalse(
+                supplement_notice(
+                    dict(cn, issue_fragment="sup2"), dict(pt, issue_fragment="sup2")
+                )
+            )
+            source.return_value = (section + item, {"sup": [0]})
+            self.assertFalse(supplement_notice(cn, pt))
+
     def test_metadata_race(self):
         with tempfile.TemporaryDirectory() as t:
             source = Path(t) / "resolved"

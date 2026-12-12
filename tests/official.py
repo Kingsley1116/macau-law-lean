@@ -189,6 +189,64 @@ def amendment_scope():
         assert all(headings.count(n) == 1 for n in ["2", "3", "7", "12", "18"])
 
 
+def supplements():
+    """The publication date and the signing date are different fields."""
+    ids = {"27911": ("2009/02/19", "比較表"), "27928": ("2009/03/13", "條文編號對照表")}
+    catalogue = {
+        (r["id"], r["lang"]): r for r in rows("data/editions.tsv.gz") if r["id"] in ids
+    }
+    if (
+        len(catalogue) != 4
+        and json.loads(Path("results/release.json").read_text())["partial"]
+    ):
+        return
+    targets = {
+        r["id"]: r
+        for r in rows("results/targets.tsv.gz")
+        if r["id"] in ids and r["lang"] == "cn"
+    }
+    for k, (date, keyword) in ids.items():
+        cn, pt = catalogue[k, "cn"], catalogue[k, "pt"]
+        assert date in cn["issue"] and date in pt["issue"]
+        assert targets[k]["via"] == "supplement-link"
+        assert targets[k]["issue_problem"] == "wrong-date"
+        assert cn["source"].endswith("/avisosoficiais_cn.asp#gce")
+        assert pt["source"].endswith("/avisosoficiais.asp#gce")
+        left, _, _ = document(cn["source"], "cn", [])
+        right, _, _ = document(pt["source"], "pt", [])
+        assert len(left) == len(right) and keyword in left[1]
+        assert right[0] == "Anúncio" and "leis eleitorais" in right[1]
+
+
+def homonyms():
+    from pdf_sources import original
+
+    ids = {"20659": ("01", "126/2002"), "20660": ("02", "39/2002")}
+    editions = {
+        (r["id"], r["lang"]): r for r in rows("data/editions.tsv.gz") if r["id"] in ids
+    }
+    if (
+        len(editions) != 4
+        and json.loads(Path("results/release.json").read_text())["partial"]
+    ):
+        return
+    pdfs = set()
+    for k, (suffix, reference) in ids.items():
+        left, right = editions[k, "cn"], editions[k, "pt"]
+        assert left["source"].endswith("/rectif" + suffix + "_cn.asp")
+        assert right["source"].endswith("/rectif" + suffix + ".asp")
+        for r in (left, right):
+            body, _, _ = document(r["source"], r["lang"], [])
+            assert reference in r["summary"] and reference in "".join(body).replace(
+                " ", ""
+            )
+            assert published(r["source"], r["lang"]) == "2002-07-03"
+        pdf = original(left)
+        assert pdf and original(right) == pdf
+        pdfs.add(pdf)
+    assert len(pdfs) == 2
+
+
 def fiscal_code():
     from parse import structure
 
@@ -253,5 +311,7 @@ if __name__ == "__main__":
     navigation_and_definitions()
     rectification_check()
     amendment_scope()
+    supplements()
+    homonyms()
     fiscal_code()
     print("Local studies match the original Gazette sources.")
