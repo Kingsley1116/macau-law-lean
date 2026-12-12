@@ -75,6 +75,43 @@ def source(url, lang):
     return s, anchors
 
 
+FICHE = re.compile(r"""<table\b[^>]*\bclass=['"]ficha(?:cn|pt)?['"][^>]*>""", re.I)
+TOP = re.compile(r"""<table\b[^>]*\bclass=['"]fichatop(?:cn|pt)?['"][^>]*>""", re.I)
+
+
+def fiche_start(s, pos):
+    """If a name belongs to a nested metadata table, include the whole box."""
+    before = max(0, pos - 640)
+    matches = list(FICHE.finditer(s, before, pos))
+    if (
+        matches
+        and TOP.search(s, matches[-1].end(), pos)
+        and "</table" not in s[matches[-1].end() : pos].lower()
+    ):
+        return matches[-1].start()
+    return pos
+
+
+def extract_section(s, anchors, frag, boundaries):
+    locs = anchors.get(unquote(frag), [])
+    if len(locs) != 1:
+        return "", "anchor-missing" if not locs else "anchor-duplicate"
+    pos = locs[0]
+    cuts = {unquote(name) for name in boundaries}
+    start = fiche_start(s, pos)
+    # An adjacent official metadata box separates instruments even if its
+    # anchor was omitted from this catalogue or not successfully resolved.
+    end = len(s)
+    for name, places in anchors.items():
+        for loc in places:
+            if not pos < loc < end:
+                continue
+            begin = fiche_start(s, loc)
+            if name in cuts or begin != loc:
+                end = min(end, begin)
+    return s[start:end], ""
+
+
 def document(url, lang, boundaries):
     base, frag = urldefrag(url)
     s, anchors = source(base, lang)
@@ -84,19 +121,9 @@ def document(url, lang, boundaries):
         lines = [tidy(t) for t in s.splitlines() if t.strip()]
         return lines, [], "pdf" if lines else "no-text"
     if frag:
-        start = anchors.get(unquote(frag), [])
-        if len(start) != 1:
-            return [], [], "anchor-missing" if not start else "anchor-duplicate"
-        end = min(
-            (
-                i
-                for a in boundaries
-                for i in anchors.get(unquote(a), [])
-                if i > start[0]
-            ),
-            default=len(s),
-        )
-        s = s[start[0] : end]
+        s, problem = extract_section(s, anchors, frag, boundaries)
+        if problem:
+            return [], [], problem
     s = (
         re.split(
             r'<!-- Google tag|<img[^>]+title=[\'"](?:返回目錄|Voltar ao)', s, flags=re.I
@@ -130,6 +157,14 @@ def document(url, lang, boundaries):
                 "[Versão chinesa]",
             )
         ):
+            continue
+        if t in (
+            "《公報》原始 PDF 版本",
+            "Versão original em formato PDF",
+            "《公報》原始PDF版本",
+        ):
+            continue
+        if not links and len(blocks) == 1 and blocks[0] == t:
             continue
         blocks.append(t)
         for a in node.xpath(".//a[@href]"):
@@ -195,17 +230,21 @@ def heading(t):
 
 
 def quotations(blocks):
-    """Keep quoted amending provisions out of the host article sequence."""
-    quote = None
+    """Retain the outer quotation across nested quoted terms and paragraphs."""
+    opening = closing = None
+    depth = 0
     for i, t in enumerate(blocks, 1):
-        if quote is None and t.startswith(("“", "«", "「")) and heading(t[1:]):
-            quote = {"“": "”", "«": "»", "「": "」"}[t[0]]
-        if quote is None and re.search(r"seguinte redac[cç][aã]o\s*:\s*«", t, re.I):
-            quote = "»"
-        if quote:
-            yield i
-            if t.rstrip(" 。.;；").endswith(quote):
-                quote = None
+        if not depth:
+            if t.startswith(("“", "«", "「")) and heading(t[1:]):
+                opening = t[0]
+            elif match := re.search(r"seguinte redac[cç][aã]o\s*:\s*«", t, re.I):
+                opening = "«"
+                t = t[match.end() - 1 :]
+            else:
+                continue
+            closing = {"“": "”", "«": "»", "「": "」"}[opening]
+        yield i
+        depth = max(0, depth + t.count(opening) - t.count(closing))
 
 
 def structure(blocks):

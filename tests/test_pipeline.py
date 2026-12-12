@@ -2,6 +2,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -9,7 +10,7 @@ import roundtrip
 from analysis import compare, metrics, refs, terms
 from catalogue import entries, page
 from harvest import decode, key, norm, safe
-from parse import heading, number, quotations, structure
+from parse import document, extract_section, heading, number, quotations, structure
 from rules import rules
 
 
@@ -110,6 +111,39 @@ class Data(unittest.TestCase):
         _, refs0, _, issues = metrics(blocks, "cn", nodes, [])
         self.assertIn((5, "117", "quoted"), refs0)
         self.assertFalse(issues)
+
+    def test_nested_amendment_quotes(self):
+        for embedded in [
+            ["“第三條", "一、文中“用語”指甲。", "第四條", "二、文字。”"],
+            ["«Artigo 3.º", "1. O termo «obra» abrange", "Artigo 4.º", "Fim.»"],
+        ]:
+            blocks = ["第一條", *embedded, "第二條"]
+            self.assertEqual(list(quotations(blocks)), [2, 3, 4, 5])
+            self.assertEqual([n[1] for n in structure(blocks)], ["1", "2"])
+
+    def test_shared_metadata_sections(self):
+        def box(name):
+            return (
+                '<table class="fichacn"><tr><td>公報編號'
+                '<table class="fichatopcn"><tr><td>'
+                f'<a name="{name}"></a>頁數</td></tr></table></td></tr></table>'
+            )
+
+        first = box("1") + '<h2>批示一</h2><a name="inside"></a><p>第一條</p>'
+        s = "開頭" + first + box("2") + "<h2>批示二</h2>"
+        anchors = {
+            name: [s.index(f'<a name="{name}"')] for name in ["1", "inside", "2"]
+        }
+        self.assertEqual(extract_section(s, anchors, "1", []), (first, ""))
+        with patch("parse.source", return_value=(s, anchors)):
+            blocks, links, state = document(
+                "https://bo.dsaj.gov.mo/bo/example.asp#1", "cn", ["1"]
+            )
+            self.assertEqual((blocks, links, state), (["批示一", "第一條"], [], "html"))
+        self.assertEqual(
+            extract_section(s, {"1": [2, 4]}, "1", []), ("", "anchor-duplicate")
+        )
+        self.assertEqual(extract_section(s, anchors, "3", []), ("", "anchor-missing"))
 
     def test_links(self):
         lines = ["第一條", "本法律第二條。", "第四條"]
