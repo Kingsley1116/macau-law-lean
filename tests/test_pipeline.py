@@ -169,6 +169,31 @@ class Data(unittest.TestCase):
             "已廢止",
         )
 
+    def test_republication(self):
+        from dates import explicit
+        from parse import annex_start
+
+        cn = [
+            "第一條",
+            "附件三",
+            "第一條",
+            "本法律於一九九三年一月一日生效。",
+            "本法令自一九七八年六月一日起生效。",
+        ]
+        pt = [
+            "Artigo 1.º",
+            "ANEXO III",
+            "Artigo 1.º",
+            "A presente lei entra em vigor em 1 de Janeiro de 1993.",
+            "O presente decreto-lei entrará em vigor em 1 de Junho de 1978.",
+        ]
+        for blocks, lang in [(cn, "cn"), (pt, "pt")]:
+            nodes = structure(blocks)
+            ds = explicit(blocks, lang)
+            self.assertEqual(ds, [(4, "1993-01-01"), (5, "1978-06-01")])
+            self.assertFalse([d for pos, d in ds if pos < annex_start(nodes, blocks)])
+            self.assertFalse(metrics(blocks, lang, nodes, [])[3])
+
     def test_rules(self):
         self.assertEqual(sorted({r[0] for r in rules()}), list(range(1, 146)))
         for _, mode, literals, c, p in rules():

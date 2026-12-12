@@ -220,3 +220,8 @@ def structure(blocks):
         nodes.append((k, label, max(parents.values(), default=0), pos))
         parents[k] = len(nodes)
     return nodes
+
+
+def annex_start(nodes, blocks):
+    """One-based first annex position. Later numbering belongs to other scopes."""
+    return next((pos for k, label, parent, pos in nodes if k == "X"), len(blocks) + 1)

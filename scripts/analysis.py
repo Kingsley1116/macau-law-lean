@@ -3,7 +3,7 @@
 import re
 from collections import Counter, defaultdict
 
-from parse import fold, number, numerals, quotations, zhdigits
+from parse import annex_start, fold, number, numerals, quotations, zhdigits
 
 CN_REF = re.compile(rf"第({numerals})條(?:之([{zhdigits}]+)|[-－]([A-Za-z]+))?")
 PT_GROUP = re.compile(r"(\d+)\.?[º°o]", re.I)
@@ -104,13 +104,14 @@ def refs(s, lang):
 def metrics(blocks, lang, nodes, links, basic=False):
     quoted = set(quotations(blocks))
     targets = defaultdict(list)
-    articles = Counter(label for k, label, p, i in nodes if k == "A")
+    limit = annex_start(nodes, blocks)
+    articles = Counter(label for k, label, p, i in nodes if k == "A" and i < limit)
     issues = []
     addresses = []
     explicit = []
     inactive = set()
     for j, (k, label, p, i) in enumerate(nodes):
-        if k != "A":
+        if k != "A" or i >= limit:
             continue
         if articles[label] > 1:
             issues.append(("duplicate", i, label))
@@ -148,6 +149,8 @@ def metrics(blocks, lang, nodes, links, basic=False):
                 t[m.end() :],
             ):
                 scope = "self"
+            if i >= limit:
+                scope = "annex"
             if i in quoted:
                 scope = "quoted"
             addresses.append((i, target, scope))
@@ -157,7 +160,7 @@ def metrics(blocks, lang, nodes, links, basic=False):
                     issues.append(("absent", i, target))
                 elif target in inactive:
                     issues.append(("inactive", i, target))
-        if basic:
+        if basic or i >= limit or i in quoted:
             continue
         targets["rate"].extend(rates(t))
         targets["money"].extend(cash(t, lang))

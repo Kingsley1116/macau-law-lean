@@ -17,7 +17,7 @@ from basic import BASIC, extract
 from dates import explicit as dates
 from catalogue import LIST, ROOT, entries, page
 from harvest import file
-from parse import document, structure
+from parse import document, structure, annex_start
 from rules import rules
 from status import classify, diploma_code, status_table
 
@@ -235,7 +235,7 @@ def run(partial):
 
     with ExitStack() as stack:
         commencement = stack.enter_context(
-            writer(RESULTS / "dates.tsv.gz", "id lang block date")
+            writer(RESULTS / "dates.tsv.gz", "id lang block date scope")
         )
         edition = stack.enter_context(
             writer(
@@ -282,10 +282,15 @@ def run(partial):
                             blocks, links, parsed = document(
                                 url, lang, boundaries[base]
                             )
+                    nodes = structure(blocks)
                     if parsed == "html":
                         ds = dates(blocks, lang)
+                        limit = annex_start(nodes, blocks)
                         for pos, d in ds:
-                            commencement([key, lang, pos, d])
+                            commencement(
+                                [key, lang, pos, d, "host" if pos < limit else "annex"]
+                            )
+                        ds = [x for x in ds if x[0] < limit]
                         if len(ds) == 1:
                             starts[lang] = ds[0][1]
                     stats[state] += 1
@@ -307,7 +312,6 @@ def run(partial):
                             parsed,
                         ]
                     )
-                    nodes = structure(blocks)
                     if key == "BL":
                         assert [a[1] for a in nodes if a[0] == "A"] == list(
                             map(str, range(1, 146))

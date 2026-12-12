@@ -65,6 +65,14 @@
 
 [對照葡文](https://bo.dsaj.gov.mo/bo/i/1999/leibasicapt/default.asp#a81) · [Lean 證明](MacauLaw/Continuity.lean)
 
+## 七、兩個日期相差十五年，原因是比較了不同法規
+
+第 26/2024 號法律整合多份舊法。第一次比對[中文公報](https://bo.dsaj.gov.mo/bo/i/2025/01/lei26_cn.asp)與[葡文公報](https://bo.dsaj.gov.mo/bo/i/2025/01/lei26.asp)時，中文抽到 1978 年 6 月 1 日，葡文抽到 1993 年 1 月 1 日。回到附件逐段檢查，前者屬第 15/78/M 號法令，後者屬第 17/92/M 號法律。兩個日期在兩種語文都找得到。
+
+初版只辨識中文「自…日起」及葡文現在式，漏掉「於…日」與將來式。修正後，日期表另列附件來源，主文件比較只採第一份已辨識附件之前的獨立日期。這是一個抽取錯誤的實例。未能辨識的分界、其他整合文本或相對期限仍需人工覆核。
+
+[目錄紀錄 45419](site/index.html#law/45419) · [測試案例](tests/test_pipeline.py)
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.

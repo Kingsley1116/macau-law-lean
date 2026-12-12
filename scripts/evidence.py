@@ -85,6 +85,8 @@ def check(use_lean=True, update=False):
     assert all(stats[x] == n for x, n in status.items())
     dates = {}
     for rec in rows(RESULTS / "dates.tsv.gz"):
+        if rec["scope"] != "host":
+            continue
         dates.setdefault((rec["id"], rec["lang"]), []).append(rec["date"])
     confirmed = 0
     for key, record in index.items():

@@ -6,10 +6,10 @@ from parse import fold, number, numerals, quotations
 
 MONTHS = "janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro".split()
 CHINESE = re.compile(
-    rf"^本(?:法律|行政法規|法令|行政命令|批示|規章)自({numerals})年({numerals})月({numerals})日起生效。?$"
+    rf"^本(?:法律|行政法規|法令|行政命令|批示|規章)(?:自|於)({numerals})年({numerals})月({numerals})日起?生效。?$"
 )
 PORTUGUESE = re.compile(
-    r"^(?:a presente lei|o presente (?:regulamento administrativo|decreto-lei|despacho|regulamento)|a presente ordem executiva) entra em vigor (?:no dia |em )?(\d{1,2})(?:\.?º)? de ([a-z]+) de (\d{4})\.?$"
+    r"^(?:a presente lei|o presente (?:regulamento administrativo|decreto-lei|despacho|regulamento)|a presente ordem executiva) (?:entra|entrara) em vigor (?:no dia |em )?(\d{1,2})(?:\.?º)? de ([a-z]+) de (\d{4})\.?$"
 )
 
 
