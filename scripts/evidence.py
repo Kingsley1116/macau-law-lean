@@ -21,6 +21,7 @@ from legacy import common_pdf, publication, publication_id
 from readback import basic_blocks, text_chunk
 from rules import lean, rules
 from status import classify
+from pdf_sources import alternative, original
 from volumes import volume
 from locations import (
     SCAN,
@@ -525,6 +526,25 @@ def check(use_lean=True, update=False, local=False):
         key = r["id"], r["lang"]
         assert key in expected and key not in editions
         editions.add(key)
+        entry = index[key[0]][1 if key[1] == "cn" else 2]
+        assert r["via"] in ("issue", "metadata", "document")
+        if r["via"] == "issue":
+            assert r["unavailable_url"] != r["url"]
+            if local:
+                record = dict(
+                    state=entry[4],
+                    lang=key[1],
+                    title=entry[0],
+                    issue=entry[2],
+                    source=entry[9] or entry[3],
+                    url=entry[5],
+                )
+                assert original(record) == r["unavailable_url"]
+                assert alternative(record, r["unavailable_url"]) == r["url"]
+            if r["sha256"] != "-":
+                totals["pdf_from_issue"] += 1
+        elif r["via"] == "document":
+            assert r["url"] == entry[3]
         if r["sha256"] == "-":
             assert r["bytes"] == "0"
             continue

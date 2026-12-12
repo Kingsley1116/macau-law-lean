@@ -434,6 +434,29 @@ def navigation_and_definitions():
         assert any({a, b} == expected for a, b, i, j in terms(blocks))
 
 
+def issue_originals():
+    # The HTML boxes omit a leading zero, or use the publication year in
+    # place of the year in the number. The actual issue links have both.
+    ids = {
+        "31642": ("desprtui-1-2012.pdf", "desprtui-01-2012.pdf", "01/GPTUI/2012"),
+        "24366": ("despsef-83-2006.pdf", "despsef-83-2005.pdf", "83/2005"),
+    }
+    matches = {
+        (r["id"], r["lang"]): r for r in rows("results/pdf.tsv.gz") if r["id"] in ids
+    }
+    for k, (old, new, number) in ids.items():
+        for l in ("cn", "pt"):
+            r = matches[k, l]
+            assert r["via"] == "issue" and r["unavailable_url"].endswith("/" + old)
+            assert r["url"].endswith("/" + new)
+            raw = file(r["url"])
+            assert digest(raw) == r["sha256"]
+            printed = subprocess.check_output(
+                ["pdftotext", "-layout", str(raw), "-"], text=True
+            )
+            assert printed.count(number) >= 2
+
+
 def locations_check():
     from locations import (
         EXTRACTS,
@@ -498,6 +521,7 @@ def locations_check():
 
 if __name__ == "__main__":
     locations_check()
+    issue_originals()
     wage_check()
     verify_issues()
     navigation_and_definitions()

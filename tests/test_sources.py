@@ -197,6 +197,36 @@ class Sources(unittest.TestCase):
             self.assertEqual(inspect(BASE + "#ccc65", "pt", title)[1], "")
             self.assertEqual(document(base + "#ccac2", "pt", [])[0], [title, "Second"])
 
+    def test_issue_pdf_must_be_same_issue_with_verified_date(self):
+        from pdf_sources import alternative
+
+        url = "https://images.bo.dsaj.gov.mo/bo/ii/2011/43/despce-327-2011.pdf"
+        r = dict(
+            state="stored",
+            title="Despacho n.º 327/2011",
+            lang="pt",
+            url=BASE.replace("despce.asp", "bo43.asp"),
+            source=BASE + "#327",
+            issue="2011/10/26",
+        )
+        with (
+            patch("pdf_sources.linked_pdf", return_value=url) as linked,
+            patch("pdf_sources.published", return_value="2011-10-26") as day,
+            patch(
+                "pdf_sources.inspect", return_value=("matched", r["source"], "")
+            ) as check,
+        ):
+            self.assertEqual(alternative(r, ""), url)
+            self.assertEqual(alternative(dict(r, state="unresolved"), ""), "")
+            self.assertEqual(alternative(dict(r, issue="2011/10/25"), ""), "")
+            linked.return_value = url.replace("/43/", "/42/")
+            self.assertEqual(alternative(r, ""), "")
+            linked.return_value = url
+            check.return_value = ("unconfirmed", r["source"], "")
+            self.assertEqual(alternative(r, ""), "")
+            day.return_value = ""
+            self.assertEqual(alternative(r, ""), "")
+
     def test_anchors(self):
         title = "Despacho do Chefe do Executivo n.º 327/2011"
         s = '<a name="326"></a><h2>Despacho do Chefe do Executivo n.º 326/2011</h2>'

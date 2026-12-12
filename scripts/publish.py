@@ -27,7 +27,7 @@ import instalments
 from parse import document, structure, annex_start
 from rules import rules
 from status import classify, diploma_code, status_table, linked as linked_status
-from pdf_sources import original
+from pdf_sources import original, alternative
 from targets import inspect, published
 from volumes import volume
 
@@ -130,7 +130,16 @@ def metadata(path, records, partial):
         for key, (_, ok) in saved.items():
             if ok and not expected[key][1]:
                 raise ValueError(("missing previously stored PDF", path, key))
-    return expected
+    result = {k: (url, ok, "metadata", "") for k, (url, ok) in expected.items()}
+    for r in records:
+        key = r["id"]
+        primary, ok = expected.get(key, ("", False))
+        if ok:
+            if r["source"] == primary:
+                result[key] = (primary, ok, "document", "")
+        elif extra := alternative(r, primary):
+            result[key] = (extra, file(extra).is_file(), "issue", primary)
+    return result
 
 
 def collect(partial):
@@ -318,10 +327,12 @@ def run(partial):
     pdfs = {}
     pdf_files = {}
     local_pdfs = {}
-    with writer(RESULTS / "pdf.tsv.gz", "id lang url bytes sha256") as output:
+    with writer(
+        RESULTS / "pdf.tsv.gz", "id lang url bytes sha256 via unavailable_url"
+    ) as output:
         for part, items in sorted(pdf_partitions.items()):
             lang = part.name[:2]
-            for doc, (url, ok) in sorted(items.items()):
+            for doc, (url, ok, via, unavailable) in sorted(items.items()):
                 if (part.name, doc) in overlaps:
                     continue
                 doc = aliases.get(doc, doc)
@@ -330,7 +341,11 @@ def run(partial):
                 if ok:
                     add_pdf(url, pdf_files)
                     pdfs[doc, lang] = url
-                output([doc, lang, url, *pdf_files.get(url, (0, "-"))])
+                    if via == "issue":
+                        stats["pdf_from_issue"] += 1
+                output(
+                    [doc, lang, url, *pdf_files.get(url, (0, "-")), via, unavailable]
+                )
     stats["pdfs"] = len(pdf_files)
     stats["pdf_records"] = len(pdfs)
     volumes = {}

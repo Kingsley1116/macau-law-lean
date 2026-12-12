@@ -1,5 +1,6 @@
 """Collect linked original PDFs once per URL. Keep snapshots local."""
 
+import json
 import re
 import sys
 import time
@@ -10,6 +11,8 @@ from urllib.parse import urldefrag
 import harvest
 from harvest import fetch, safe
 from parse import source
+from legacy import linked_pdf
+from targets import inspect, published
 
 
 def original(r):
@@ -48,6 +51,43 @@ def original(r):
     return ""
 
 
+def alternative(r, primary):
+    """Second official route to a missing PDF, never inferred from a filename."""
+    if r["state"] != "stored" or (primary and harvest.file(primary).is_file()):
+        return ""
+    if r["source"].lower().endswith(".pdf"):
+        return ""
+    dest = linked_pdf(r)
+    if not dest or dest == primary:
+        return ""
+    # Require the unique item-level link on the same dated issue as the
+    # instrument, plus an independently matching heading and date in the HTML.
+    link = r["source"]
+    day = published(link, r["lang"])
+    if not day or day.replace("-", "/") not in r["issue"]:
+        return ""
+    if inspect(link, r["lang"], r["title"], r["issue"])[0] != "matched":
+        return ""
+    if dest.rsplit("/", 1)[0] != r["url"].rsplit("/", 1)[0].replace(
+        "https://bo.dsaj.gov.mo/", "https://images.bo.dsaj.gov.mo/"
+    ):
+        return ""
+    return dest
+
+
+def recover():
+    """Run after the PDF worker finishes and keep its primary-link evidence."""
+    seen = set()
+    for p in sorted(Path(".cache/pdf").glob("[cp]*[0-9]")):
+        items = json.loads(p.read_text())
+        for row in json.loads((Path(".cache/resolved") / p.name).read_text()):
+            primary = items.get(row["id"], ["", False])[0]
+            url = alternative(row, primary)
+            if url and url not in seen:
+                seen.add(url)
+                print("issue-pdf", p.name, row["id"], url, fetch(url), flush=True)
+
+
 def process(watch):
     dest = Path(".cache/pdf")
     dest.mkdir(exist_ok=True)
@@ -78,3 +118,5 @@ def process(watch):
 
 if __name__ == "__main__":
     process("--watch" in sys.argv)
+    if "--watch" not in sys.argv:
+        recover()
