@@ -167,6 +167,13 @@ python3 tests/portable.py --engine firefox
 python3 tests/portable.py --engine webkit
 ```
 
+<a id="reader-zip"></a>
+### 匯出離線文字版
+
+完整生成 `site/local/` 並將核查結果提交 Git 後，在儲存庫執行 `python3 scripts/pack_reader.py`。輸出為 `.cache/macau-law-reader-<短提交碼>.zip` 及同名的 `.sha256` 檔案。打包器使用目前 Git 提交的檔案、核查紀錄及校驗碼。它逐份驗證指定的文字分段，並在 ZIP 的 `site/index.html` 加上 `data-text-only` 標記，隱藏未隨附的本機 PDF 連結。未列入清單的快取、原始 PDF 和還原模組不會打包。
+
+解壓整個 ZIP，開啟 `site/index.html`。例如在「全部來源」勾選「搜尋本機全文」，搜尋「故現宜訂定權限」，便可在離線選讀範圍以外找到[第 545/99/M 號訓令](../site/index.html#law/18081)。要核對原件可使用頁內的官方連結。若要重新收集原件、生成本機 PDF 連結，請在原始 Git 儲存庫執行完整流程。
+
 ### 正文與附則同號
 
 `python3 scripts/lookup.py 17332 --article 11 --text` 定位到正文。要查看附則內的第 11 點，可從[這個位置](../site/index.html#law/17332?passage=appendix)開始。這份規章的編號規則只適用於指定標題，並要求在附則前依次出現 1 至 89，另有 16 個有序附則。只索引兩層各自的標題，排除文末重複目錄。中文第 73 條的例外還需原段落的 SHA-256 相符。葡文只把「número … deste Regulamento」這種明示正文編號加入同法查找。[核查說明](../REPORT.md#navigation)另有原刊頁碼。

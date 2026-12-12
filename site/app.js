@@ -1,6 +1,7 @@
 "use strict";
 const $ = (s) => document.querySelector(s);
 const main = $("main"),
+  textOnly = document.documentElement.hasAttribute("data-text-only"),
   info = window.RELEASE,
   stats = info.stats;
 const escapeHTML = (value) =>
@@ -1236,7 +1237,12 @@ async function law(k, params) {
         "law/" + k + (rowChoice.value ? "?item=" + rowChoice.value : "");
     };
   let data;
-  let message = "";
+  let message = textOnly
+    ? t(
+        "離線文字版 · 已收錄可抽取的文字。查閱公報原件及 PDF 需要網絡。",
+        "Edição de texto offline. O acesso aos originais do Boletim e aos PDF requer Internet.",
+      )
+    : "";
   try {
     data = (await chunk(r[3]))[k];
   } catch (error) {
@@ -1283,7 +1289,7 @@ async function law(k, params) {
       continue;
     }
     const [lines, refs, nodes, token] = data[lang];
-    if (/^[a-f0-9]{64}$/.test(token)) {
+    if (!textOnly && /^[a-f0-9]{64}$/.test(token)) {
       const link = document.createElement("a");
       link.className = "localPdf";
       link.href = "local/pdf/" + token.slice(0, 2) + "/" + token + ".pdf";
@@ -1350,10 +1356,10 @@ async function law(k, params) {
           link.hash = "page=" + point.page;
           link.textContent = t("本機", "Local · ") + pageLabel(point) + " ↗";
         }
-        // A reviewed whole issue can accompany a separate HTML body.
-        if (!lines.length) continue;
       }
     }
+    // Keep the issue description unless there is a separate HTML body to show.
+    if (entry[10] && !lines.length) continue;
     if (entry[11]?.empty) {
       pane.textContent = "";
       continue;
@@ -1361,7 +1367,7 @@ async function law(k, params) {
     if (!lines.length) {
       pane.textContent = t(
         "未抽取到可讀文字，請查看 PDF 原件。",
-        "Não foi possível extrair texto. Consulte o PDF local.",
+        "Não foi possível extrair texto. Consulte o PDF original.",
       );
       continue;
     }
