@@ -15,7 +15,7 @@ import passages
 import instalments
 from addresses import article_index, positions
 from catalogue import LIST, entries, page_overlap
-from codes import code_page, paired_body
+from codes import adoptions, code_page, paired_body
 from harvest import file
 from legacy import common_pdf, publication, publication_id
 from readback import basic_blocks, text_chunk
@@ -555,6 +555,27 @@ def check(use_lean=True, update=False, local=False):
         totals["pdf_records"] += 1
     assert len(pdfs) == stats["pdfs"]
     assert totals["pdf_records"] == sum(bool(e and e[6]) for x in cat for e in x[1:3])
+    approvals = {k: record[8] for k, record in index.items() if len(record) > 8}
+    assert len(approvals) == stats["codes_with_approval"]
+    assert len(set(approvals.values())) == stats["adopting_diplomas"]
+    pending = {(k, l) for k in approvals for l in ("cn", "pt")}
+    for a in rows(RESULTS / "adoptions.tsv.gz"):
+        k, l, parent = a["id"], a["lang"], a["adopting_id"]
+        pending.remove((k, l))
+        assert approvals[k] == parent and k != parent and (k, l) not in linked_pdfs
+        assert index[parent][1][6] == index[parent][2][6] == a["url"]
+        assert linked_pdfs[parent, l] == file(a["url"])
+        require(file(a["url"]), a["sha256"], int(a["bytes"]))
+        linked_pdfs[k, l] = file(a["url"])
+    assert not pending
+    if local:
+        records = (
+            (k, l, e[0], e[1], e[3], e[9], e[6])
+            for k, record in index.items()
+            for l, e in zip(("cn", "pt"), record[1:3])
+            if e and e[4] == "stored"
+        )
+        assert {k: parent for k, parent, pdf in adoptions(records)} == approvals
     volumes, extracts = set(), set()
     for r in rows(RESULTS / "volumes.tsv.gz"):
         key = r["id"], r["lang"]

@@ -434,6 +434,43 @@ def navigation_and_definitions():
         assert any({a, b} == expected for a, b, i, j in terms(blocks))
 
 
+def procedure():
+    from parse import structure
+
+    ids = {"17551", "17552"}
+    papers = [r for r in rows("results/adoptions.tsv.gz") if r["id"] in ids]
+    assert len(papers) == 4
+    for r in papers:
+        assert r["adopting_id"] == "17571" and r["url"].endswith("/dl-55-99.pdf")
+        # Pages 145 and 354 were read visually in the image-only publication.
+        assert (
+            digest(file(r["url"]))
+            == r["sha256"]
+            == "ba28909816867e8c1d76643c3b3ec5250254e4c5a40ca806980b22d2707043a8"
+        )
+    for lang, ref, proof, debts in [
+        ("cn", "第九百八十二條第二款", "證據", "債務"),
+        ("pt", "n.º 2 do artigo 981.º", "provas", "dívidas"),
+    ]:
+        entries = [
+            r
+            for r in rows("data/editions.tsv.gz")
+            if r["id"] in ids and r["lang"] == lang
+        ]
+        assert len(entries) == 2 and entries[0]["sha256"] == entries[1]["sha256"]
+        text = document(entries[0]["source"], lang, [])[0]
+        index = {label: pos for kind, label, _, pos in structure(text) if kind == "A"}
+        assert ref in text[index["986"] + 3]
+        assert proof in text[index["981"] + 2]
+        assert debts in text[index["982"] + 2]
+    flagged = [
+        r
+        for r in rows("results/review.tsv.gz")
+        if r["kind"] == "paired_passage" and r["id"] in ids
+    ]
+    assert {r["id"] for r in flagged if r["observation"] == "§986 · 982 / 981"} == ids
+
+
 def grouped_articles():
     from pdf_sources import original
     from parse import structure
@@ -566,6 +603,7 @@ def locations_check():
 
 if __name__ == "__main__":
     grouped_articles()
+    procedure()
     locations_check()
     issue_originals()
     wage_check()

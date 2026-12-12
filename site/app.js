@@ -462,6 +462,19 @@ function priceTable(key, rows) {
 }
 
 function casePanel(k) {
+  if (["17551", "17552"].includes(k)) {
+    const pdf = "https://images.bo.dsaj.gov.mo/bo/i/99/40/dl-55-99.pdf";
+    const point = (number, lang, description, printPage, scanPage) =>
+      `<div class="reference"><h3>${lang}</h3><a href="#law/${k}?article=${number}">${t(`第 ${number} 條第 2 款`, `Artigo ${number}.º, n.º 2`)} ↓</a><p>${description}</p>${anchor(pdf + "#page=" + scanPage, t("引文原刊第 " + printPage + " 頁", "Remissão original, p. " + printPage))}</div>`;
+    return `<section class="panel stack comparison">
+    <h2>${t("兩個條號都存在，引用的是哪一款？", "As duas remissões existem. Que disposições indicam?")}</h2>
+    <p>${t("第 986 條第 3 款涉及對財產目錄聲明異議的裁判。兩種文字都指向第二款，但所指條號不同。1999 年原刊也有同一差異。", "O artigo 986.º, n.º 3, trata da decisão das reclamações contra a relação de bens. Os dois textos indicam o n.º 2 de artigos diferentes. A diferença também se encontra no Boletim de 1999.")}</p>
+    <div class="columns">
+    ${point(982, "中文", t("債務分開羅列，另行編號。", "As dívidas são relacionadas em separado e têm numeração própria."), 4023, 354)}
+    ${point(981, "Português", t("何時指明證據，及進行必要證明措施後如何處理。", "Indicação de provas e decisão após as diligências probatórias necessárias."), 3814, 145)}
+    </div>
+    <div class="group"><a href="#law/${k}?article=986">${t("對讀第 986 條", "Comparar o artigo 986.º")} ↓</a><small>${t("只比較引用位置，沒有判定適用哪一款。", "Comparam-se as remissões sem decidir qual se aplica.")}</small></div></section>`;
+  }
   if (k === "17210")
     return `<section class="panel stack comparison">
     <h2>${t("為何第 1337 條單獨列出？", "Porque aparece o artigo 1337.º em separado?")}</h2>
@@ -548,6 +561,10 @@ async function law(k, params) {
     const contents = entry[9]
       ? anchor(entry[9], t("法典目錄", "Índice do código"))
       : "";
+    const approval = byID.get(r[8])?.[1 + i];
+    const adopting = approval
+      ? `<div class="adopting"><a href="#law/${e(r[8])}">${t("核准法規", "Diploma de aprovação")} · ${e(approval[0])}</a> ${anchor(approval[6], t("原刊 PDF", "PDF original"))}</div>`
+      : "";
     const volume = entry[10];
     const extract = volume?.includes("#page=");
     const official =
@@ -560,6 +577,7 @@ async function law(k, params) {
     ${listed ? `<p class="note">${t("目錄連結的標題、日期或定位需核對，請對照", "Divergência entre a ligação e o destino. Confirme no")} ${anchor(issueUrl, t("當期目錄", "sumário"))} · ${anchor(listed, t("原連結", "ligação inicial"))}</p>` : ""}
     <span class="muted">${e(displayIssue(issue))}</span><p>${e(summary)}</p>
     ${sourceRows ? `<small>${sourceRows}</small>` : ""}
+    ${adopting}
     ${volume ? `<p class="volume">${anchor(volume, extract ? t("批示摘錄，第 501 頁", "Extractos de despachos, p. 501") : t("整期公報或副刊 PDF", "PDF da edição ou suplemento"))}</p>` : ""}
     <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : extract ? t("此頁合併刊載五份批示的摘錄，未收錄批示全文。", "A página reúne extractos de cinco despachos, sem o texto integral.") : volume ? t("只定位到刊期，尚未核對文書所在頁。", "Só foi identificada a edição. A página do diploma não foi verificada.") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
   });
@@ -609,8 +627,14 @@ async function law(k, params) {
             ? t("本機整期 PDF", "Edição local em PDF")
             : t("本機 PDF", "PDF local")) + " ↗";
       pane.parentElement
-        .querySelector(entry[10] ? ".volume" : ".group")
+        .querySelector(r[8] ? ".adopting" : entry[10] ? ".volume" : ".group")
         .append(" ", link);
+      if (r[8] === "17571") {
+        link.hash = lang === "cn" ? "page=354" : "page=145";
+        const printed = lang === "cn" ? "4023" : "3814";
+        link.textContent =
+          t(`本機原刊第 ${printed} 頁`, `PDF local, p. ${printed}`) + " ↗";
+      }
       if (entry[10]) continue;
     }
     if (!lines.length) {
@@ -967,6 +991,14 @@ function research(params) {
       t(
         "澳門與柬埔寨的航班協定有兩處引用的條號不同。逐條對照原刊的中文、葡文和英文。",
         "Duas remissões diferem no acordo aéreo com o Camboja. Confira os textos chinês, português e inglês no Boletim.",
+      ),
+    ],
+    [
+      "law/17551",
+      t("證明措施，還是債務編號？", "Provas ou numeração de dívidas?"),
+      t(
+        "《民事訴訟法典》第 986 條兩個版本引用了不同的第二款。兩個條號都能找到，看看原刊寫了甚麼。",
+        "No artigo 986.º do Código de Processo Civil, as duas versões indicam o n.º 2 de artigos diferentes. Veja as páginas originais.",
       ),
     ],
     [

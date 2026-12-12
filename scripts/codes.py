@@ -94,6 +94,72 @@ def paired_body(source_url, lang, title, issue, download=False):
     return url
 
 
+def adopting_links(body, contents, lang):
+    """A code often links to the decree that adopted it from its own folder."""
+    folder = body.rsplit("/", 1)[0].lower()
+    if not folder.rsplit("/", 1)[-1].startswith("cod") or not folder.endswith(lang):
+        return set()
+    links = set()
+    for url in [contents, body]:
+        if not url:
+            continue
+        for a in html.fromstring(source(url, lang)[0]).xpath("//a[@href]"):
+            dest = urljoin(url, a.get("href").strip())
+            if not safe(dest) or urlsplit(dest).query or "#" in dest:
+                continue
+            path, leaf = dest.lower().rsplit("/", 1)
+            if path == folder and re.fullmatch(r"(?:dec)?lei[0-9]+[a-z]?\.asp", leaf):
+                links.add(dest.lower())
+    return links
+
+
+def adoptions(records):
+    """Require the same unique adopting record and original PDF in both languages.
+
+    The input is a sequence of (ID, language, printed title, abstract, source,
+    contents page, original PDF). The case of the leaf can vary between links.
+    """
+    parents = {}
+    codes = {}
+    for k, lang, title, abstract, url, contents, pdf in records:
+        if not k.isdecimal() or not url:
+            continue
+        if pdf and "/cod" in url.lower():
+            parents.setdefault((lang, url.lower()), []).append(
+                (k, title, abstract, pdf)
+            )
+        if not pdf and (
+            contents
+            or "/cod" in url.lower()
+            and ("法典" in title or norm(title).startswith("codigo"))
+        ):
+            codes.setdefault(k, {})[lang] = (title, url, contents)
+
+    for k, pair in sorted(codes.items()):
+        if set(pair) != {"cn", "pt"} or not any(x[2] for x in pair.values()):
+            continue
+        matches = []
+        for lang, (title, url, contents) in sorted(pair.items()):
+            options = set()
+            for link in adopting_links(url, contents, lang):
+                for parent, name, summary, pdf in parents.get((lang, link), []):
+                    prefix = name + ("核准" if lang == "cn" else " Aprova o ")
+                    titles = [title]
+                    if (
+                        lang == "pt"
+                        and title == "Código do Procedimento Administrativo"
+                    ):
+                        titles.append("Código de Procedimento Administrativo")
+                    if parent != k and any(
+                        norm(summary).startswith(norm(prefix + t)) for t in titles
+                    ):
+                        options.add((parent, pdf))
+            if len(options) == 1:
+                matches.append(next(iter(options)))
+        if len(matches) == 2 and matches[0] == matches[1]:
+            yield k, *matches[0]
+
+
 def collect():
     found = {}
     missing = {}

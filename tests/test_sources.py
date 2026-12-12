@@ -517,6 +517,44 @@ class Sources(unittest.TestCase):
             self.assertFalse(paired_body(cn, "pt", "Código", ""))
             self.assertFalse(paired_body(cn, "pt", "Código", ""))
 
+    def test_code_approval_needs_two_unique_links_and_a_shared_scan(self):
+        from codes import adoptions
+
+        rows = []
+        for l, title, prefix in [
+            ("cn", "《民法典》", "核准"),
+            ("pt", "Código Civil", "Aprova o "),
+        ]:
+            folder = "https://bo.dsaj.gov.mo/bo/i/99/31/codtest" + l + "/"
+            rows.append(("2", l, title, title, folder + "codtest01.asp", folder, ""))
+            rows.append(
+                (
+                    "3",
+                    l,
+                    "Decreto",
+                    "Decreto, " + prefix + title,
+                    folder + "declei39.asp",
+                    "",
+                    PDF,
+                )
+            )
+        with patch("codes.source", return_value=('<a href="declei39.asp">39</a>', {})):
+            self.assertEqual(list(adoptions(rows)), [("2", "3", PDF)])
+            self.assertFalse(list(adoptions(rows[:-1])))
+            self.assertFalse(list(adoptions(rows + [("4", *rows[1][1:])])))
+            self.assertFalse(list(adoptions(rows[:-1] + [(*rows[-1][:-1], PDF + "x")])))
+            self.assertFalse(
+                list(
+                    adoptions(
+                        rows[:-1] + [(*rows[-1][:3], "Decreto, revoga", *rows[-1][4:])]
+                    )
+                )
+            )
+        with patch(
+            "codes.source", return_value=('<a href="../cod2/declei39.asp">39</a>', {})
+        ):
+            self.assertFalse(list(adoptions(rows)))
+
     def test_article_destinations(self):
         from addresses import addresses, article_index
 

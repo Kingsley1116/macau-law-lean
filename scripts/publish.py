@@ -16,7 +16,7 @@ from urllib.parse import urldefrag
 from addresses import addresses, article_index
 from analysis import KINDS, compare, definition_edges, metrics
 from basic import BASIC, extract
-from codes import code_page
+from codes import adoptions, code_page
 from dates import explicit as dates
 from catalogue import LIST, ROOT, entries, page, page_overlap
 from harvest import file
@@ -348,6 +348,31 @@ def run(partial):
                 )
     stats["pdfs"] = len(pdf_files)
     stats["pdf_records"] = len(pdfs)
+    # A code and the adopting instrument keep separate edition identifiers.
+    approvals = {}
+    with writer(
+        RESULTS / "adoptions.tsv.gz", "id lang adopting_id url bytes sha256"
+    ) as output:
+        records = (
+            (
+                k,
+                lang,
+                r["title"],
+                r["summary"],
+                r["source"],
+                r.get("contents_url", ""),
+                pdfs.get((k, lang), ""),
+            )
+            for k, pair in pairs.items()
+            for lang, r in pair.items()
+            if r["state"] == "stored"
+        )
+        for k, parent, pdf in adoptions(records):
+            approvals[k] = parent
+            for lang in ("cn", "pt"):
+                output([k, lang, parent, pdf, *pdf_files[pdf]])
+    stats["codes_with_approval"] = len(approvals)
+    stats["adopting_diplomas"] = len(set(approvals.values()))
     volumes = {}
     volume_files = {}
     extract_files = {}
@@ -655,7 +680,9 @@ def run(partial):
                         flags[kind] += 1
                         leads.append([key, lang, pos, kind, obs])
                     token = local_pdfs.get(
-                        pdfs.get((key, lang)) or volumes.get((key, lang)), ""
+                        pdfs.get((approvals.get(key, key), lang))
+                        or volumes.get((key, lang)),
+                        "",
                     )
                     if blocks or token:
                         if blocks and parsed != "pdf":
@@ -785,6 +812,7 @@ def run(partial):
                         classify(statuses[key][3]) if key in statuses else "unknown",
                         agreed,
                         schedule,
+                        *([approvals[key]] if key in approvals else []),
                     ]
                 )
             payload = gz(texts)

@@ -40,16 +40,31 @@ def assets(rows, verify):
     wanted = {(r["id"], r["lang"]): [] for r in rows}
     for r in rows:
         if r["state"] == "stored":
-            wanted[r["id"], r["lang"]].append((r["source"], r["sha256"], r["bytes"]))
-    for table in ("results/pdf.tsv.gz", "results/volumes.tsv.gz"):
+            wanted[r["id"], r["lang"]].append(
+                (r["source"], r["sha256"], r["bytes"], "Stored source")
+            )
+    for table in (
+        "results/pdf.tsv.gz",
+        "results/volumes.tsv.gz",
+        "results/adoptions.tsv.gz",
+    ):
         with gzip.open(checked(table, manifest), "rt", newline="") as stream:
             for r in csv.DictReader(stream, delimiter="\t"):
                 key = r["id"], r["lang"]
                 if key not in wanted or r["sha256"] == "-":
                     continue
                 pdf = (r["url"], r["sha256"], r["bytes"])
-                if pdf not in wanted[key]:
-                    wanted[key].append(pdf)
+                if any(item[:3] == pdf for item in wanted[key]):
+                    continue
+                if parent := r.get("adopting_id"):
+                    kind = f"Adopting instrument PDF (#{parent})"
+                elif r.get("scope") == "extract":
+                    kind = f"Reviewed extract (printed page {r['printed_page']}, not the full instrument)"
+                elif r.get("scope") == "issue":
+                    kind = "Whole issue or supplement (no item-level match)"
+                else:
+                    kind = "PDF"
+                wanted[key].append((*pdf, kind))
     paths = {str(raw_path(url)) for group in wanted.values() for url, *_ in group}
     proofs = {}
     if "roundtrip" in manifest:
@@ -65,7 +80,7 @@ def assets(rows, verify):
         if not group and verify:
             raise ValueError(f"No stored document for {key}")
         result[key] = []
-        for url, sha, size in group:
+        for url, sha, size, kind in group:
             raw = raw_path(url)
             module = Path(".cache/texts") / (sha + ".lean")
             proof = proofs.get(str(raw))
@@ -82,7 +97,7 @@ def assets(rows, verify):
                 if digest(module) != proof["module_sha256"]:
                     raise ValueError(f"Lean module checksum mismatch: {module}")
                 verified.add(raw)
-            result[key].append((url, raw, module if proof else None))
+            result[key].append((url, raw, module if proof else None, kind))
     return result
 
 

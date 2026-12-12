@@ -237,6 +237,25 @@
 
 [Lean 證明](MacauLaw/Provisions.lean)對任意自然數核對三組註記和 2017 年兩個區間的成員是否相同，另算出三組合共 45 個號碼。[回歸測試](tests/official.py)從兩份法典網頁重取條號，再核對兩份法律原刊所列的數字。每個 1 到 2161 的整數在兩種語文都能找到唯一位置。合併標題只佔一處，點選該組任一號碼都會讀到相同的註記。這個核查不重建廢止前的條文，也不判斷某一日的適用法律。
 
+<a id="procedure"></a>
+
+## 十九、兩個第二款都在，談的是同一件事嗎？
+
+[《民事訴訟法典》第 986 條第 3 款](site/index.html#law/17551?article=986)涉及對財產目錄提出的聲明異議。法官要裁判有關財產是否存在、羅列是否恰當。兩個語文版本在這裏都提到另一條的第二款。
+
+| 第 986 條第 3 款所見 | 同一法典中該款的內容 | 1999 年原刊 |
+| --- | --- | --- |
+| [中文網頁](https://bo.dsaj.gov.mo/bo/i/99/40/codprocivcn/codprociv0001.asp)寫「第九百八十二條第二款」 | [第 982 條第 2 款](site/index.html#law/17551?article=982)規定債務另行編號，分開羅列。 | [印刷頁 4023，右欄](https://images.bo.dsaj.gov.mo/bo/i/99/40/dl-55-99.pdf#page=354) |
+| [葡文網頁](https://bo.dsaj.gov.mo/bo/i/99/40/codprocivpt/codprociv0001.asp)寫「n.º 2 do artigo 981.º」 | [第 981 條第 2 款](site/index.html#law/17551?article=981)涉及何時指明證據，以及實行必要證明措施後的裁判。 | [印刷頁 3814，右欄](https://images.bo.dsaj.gov.mo/bo/i/99/40/dl-55-99.pdf#page=145) |
+
+兩個目的條號在兩種語文都能找到。把第 986 條的提述逐個對消後，Lean 留下 982 和 981。逐頁查看原刊掃描，兩欄當年已分別印出這兩個號碼。這項比對沒有判定應採用哪一款，也沒有排除其後的更正、修法或裁判。
+
+同一案件在覆核表出現兩次。官方目錄編號 [17551](site/index.html#law/17551) 和 [17552](site/index.html#law/17552) 的日期均為 1999 年 10 月 4 日，兩者共用同一對正文，按語文分別核算的 SHA-256 也一致。此處只列作一例。兩個法典目錄均連往[第 55/99/M 號核准法令](site/index.html#law/17571)，其原刊在 10 月 8 日第一組第 40 期副刊。閱讀器把這份 PDF 標作核准法規的原刊，另列可含後來修訂的法典網頁。
+
+```sh
+.cache/env/bin/python scripts/lookup.py 17551 --article 986 --text --files
+```
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -264,3 +283,5 @@ No [Despacho n.º 355/2009](https://images.bo.dsaj.gov.mo/bo/i/2009/38/despce-35
 Os dois registos do Despacho do Secretário para a Economia e Finanças n.º 75/2001 apontam para a II Série do Boletim n.º 52, de 26 de Dezembro de 2001. A página de destino contém apenas o n.º 74. O [sumário da I Série](https://bo.dsaj.gov.mo/bo/i/2001/52/bo52.asp) e a [página 2364](https://images.bo.dsaj.gov.mo/bo/i/2001/52/despsef-75-2001.pdf) identificam o n.º 75 nas duas línguas. Conservámos a referência inicial no catálogo. Noutro caso, a [página 501 de 16 de Fevereiro de 2000](https://images.bo.dsaj.gov.mo/bo/ii/2000/07/extractos-7-2000.pdf#page=3) contém extractos de cinco despachos. O índice regista esta localização sem a contar como texto integral de cada despacho.
 
 No [Código Civil](site/index.html#law/17210), cada versão contém 2 116 números apresentados individualmente e três notas colectivas de revogação. O [artigo 72.º da Lei n.º 14/2017](https://images.bo.dsaj.gov.mo/bo/i/2017/34/lei-14-2017.pdf#page=35) abrange os artigos 1327.º a 1336.º e 1338.º a 1372.º. As três notas correspondem exactamente a esses 45 números. O artigo 1337.º aparece em separado e é referido no [artigo 42.º da Lei n.º 18/2022](https://images.bo.dsaj.gov.mo/bo/i/2022/52/lei-18-2022.pdf#page=18). O índice permite encontrar a nota colectiva a partir de qualquer número abrangido, sem reconstruir o texto anterior.
+
+No [artigo 986.º, n.º 3, do Código de Processo Civil](site/index.html#law/17551?article=986), a versão chinesa remete para o artigo 982.º, n.º 2, sobre a numeração separada das dívidas. A portuguesa remete para o artigo 981.º, n.º 2, sobre a indicação das provas e as diligências probatórias. As duas referências já se distinguem nas páginas [4023](https://images.bo.dsaj.gov.mo/bo/i/99/40/dl-55-99.pdf#page=354) e [3814](https://images.bo.dsaj.gov.mo/bo/i/99/40/dl-55-99.pdf#page=145) do suplemento de 8 de Outubro de 1999. Ambos os números existem. Os registos 17551 e 17552 conduzem ao mesmo par de textos e contam aqui como um único exemplo. A comparação não decide qual das disposições se aplica.

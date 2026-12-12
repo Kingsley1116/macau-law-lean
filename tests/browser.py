@@ -224,6 +224,16 @@ with sync_playwright() as api:
         p.goto(url + "#law/17551?article=652-C")
         p.locator("#doc-pt .highlight").filter(has_text="Artigo 652.º-C").wait_for()
         assert "條 - C" in p.locator("#doc-cn .highlight").inner_text()
+        assert p.locator('.adopting a[href="#law/17571"]').count() == 2
+        for page in (145, 354):
+            assert p.locator(f'.adopting .localPdf[href$="#page={page}"]').count() == 1
+        for number in (982, 981, 986):
+            p.locator(f'.comparison a[href$="article={number}"]').click()
+            p.locator("#doc-pt .highlight").filter(
+                has_text=f"Artigo {number}.º"
+            ).wait_for()
+        p.locator(".comparison").scroll_into_view_if_needed()
+        shot("procedure")
 
         p.goto(url + "#home?format=volume&q=cn280-28")
         p.wait_for_selector('a[href="#law/print-84a2fa5c91b74e1f"]')
