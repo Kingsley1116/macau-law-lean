@@ -53,7 +53,7 @@ def fetch(url):
                 if not r.content.startswith(b'%PDF'): return False
             elif not re.search(rb'<html|<!doctype',r.content[:3000],re.I): return False
             path.parent.mkdir(parents=True,exist_ok=True)
-            tmp=path.with_suffix('.part')
+            tmp=path.with_suffix(f'.{threading.get_ident()}.part')
             tmp.write_bytes(r.content)
             tmp.replace(path)
             return True
@@ -76,10 +76,10 @@ def links(url,lang):
 
 def resolve(path,pool):
     rows=list(entries(path))
-    issues={clean(r['url']) for r in rows if r['url']}
+    issues={urldefrag(clean(r['url'])).url for r in rows if r['url']}
     tables={u:links(u,path.name[:2]) for u,ok in zip(sorted(issues),pool.map(fetch,sorted(issues))) if ok}
     for r in rows:
-        r['url']=clean(r['url'])
+        r['url']=urldefrag(clean(r['url'])).url
         choices=tables.get(r['url'],{}).get(norm(r['title']),set())
         r['source']=next(iter(choices)) if len(choices)==1 else ''
         r['state']='ambiguous' if choices else 'unresolved'
