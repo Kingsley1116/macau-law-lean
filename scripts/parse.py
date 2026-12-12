@@ -1,123 +1,222 @@
 """Read document blocks, never treating a missing anchor as a whole instrument."""
-import re, unicodedata, subprocess
-from functools import lru_cache
-from urllib.parse import urldefrag,unquote, urljoin
-from lxml import html, etree
-from harvest import decode, file, clean
 
-digits='零一二三四五六七八九'
-scales={'十':10,'百':100,'千':1000,'萬':10000}
-zhdigits='〇零一二三四五六七八九十百千萬兩'
-numerals=f'[{zhdigits}0-9]+'
+import re
+import subprocess
+import unicodedata
+from functools import lru_cache
+from urllib.parse import unquote, urldefrag, urljoin
+
+from harvest import clean, decode, file
+from lxml import etree, html
+
+digits = "零一二三四五六七八九"
+scales = {"十": 10, "百": 100, "千": 1000, "萬": 10000}
+zhdigits = "〇零一二三四五六七八九十百千萬兩"
+numerals = f"[{zhdigits}0-9]+"
+
+
 def number(s):
-    s=s.replace('〇','零').replace('兩','二')
-    if s.isascii() and s.isdigit(): return int(s)
+    s = s.replace("〇", "零").replace("兩", "二")
+    if s.isascii() and s.isdigit():
+        return int(s)
     if not any(x in s for x in scales):
-        return int(''.join(str(digits.index(c)) if c in digits else c for c in s))
-    n=v=0
+        return int("".join(str(digits.index(c)) if c in digits else c for c in s))
+    n = v = 0
     for c in s:
-        if c=='萬':
-            n=(n+v)*10000
-            v=0
+        if c == "萬":
+            n = (n + v) * 10000
+            v = 0
         elif c in scales:
-            n+=(v or 1)*scales[c]
-            v=0
-        else:v=int(c) if c.isdigit() else digits.index(c)
-    return n+v
+            n += (v or 1) * scales[c]
+            v = 0
+        else:
+            v = int(c) if c.isdigit() else digits.index(c)
+    return n + v
+
+
 def roman(s):
-    table=dict(I=1,V=5,X=10,L=50,C=100,D=500,M=1000)
-    vals=[table[c] for c in s.upper()]
-    return sum(-a if a<b else a for a,b in zip(vals,vals[1:]+[0]))
+    table = dict(I=1, V=5, X=10, L=50, C=100, D=500, M=1000)
+    vals = [table[c] for c in s.upper()]
+    return sum(-a if a < b else a for a, b in zip(vals, vals[1:] + [0]))
+
+
 def tidy(s):
-    return ' '.join(s.split())
+    return " ".join(s.split())
+
+
 def fold(s):
-    return ''.join(c for c in unicodedata.normalize('NFD',s.lower()) if not unicodedata.combining(c))
+    return "".join(
+        c
+        for c in unicodedata.normalize("NFD", s.lower())
+        if not unicodedata.combining(c)
+    )
+
 
 @lru_cache(40)
-def source(url,lang):
-    raw=file(url).read_bytes()
-    if raw.startswith(b'%PDF'):
+def source(url, lang):
+    raw = file(url).read_bytes()
+    if raw.startswith(b"%PDF"):
         try:
-            p=subprocess.run(['pdftotext','-layout',str(file(url)),'-'],capture_output=True,timeout=40,check=True)
-            return p.stdout.decode('utf8','replace'),{}
-        except (OSError,subprocess.SubprocessError): return '',{}
-    s=decode(raw,lang)
-    anchors={}
-    for m in re.finditer(r'''<a\b[^>]*?\b(?:name|id)\s*=\s*["']?([^\s'">]+)''',s,re.I):
-        anchors.setdefault(m[1],[]).append(m.start())
-    return s,anchors
+            p = subprocess.run(
+                ["pdftotext", "-layout", str(file(url)), "-"],
+                capture_output=True,
+                timeout=40,
+                check=True,
+            )
+            return p.stdout.decode("utf8", "replace"), {}
+        except (OSError, subprocess.SubprocessError):
+            return "", {}
+    s = decode(raw, lang)
+    anchors = {}
+    for m in re.finditer(
+        r"""<a\b[^>]*?\b(?:name|id)\s*=\s*["']?([^\s'">]+)""", s, re.I
+    ):
+        anchors.setdefault(m[1], []).append(m.start())
+    return s, anchors
 
-def document(url,lang,boundaries):
-    base,frag=urldefrag(url)
-    s,anchors=source(base,lang)
-    if not s:return [],[],'no-text'
-    if s.lstrip().startswith('%PDF') or base.lower().endswith('.pdf'):
-        return [tidy(t) for t in s.splitlines() if t.strip()],[],'pdf'
+
+def document(url, lang, boundaries):
+    base, frag = urldefrag(url)
+    s, anchors = source(base, lang)
+    if not s:
+        return [], [], "no-text"
+    if s.lstrip().startswith("%PDF") or base.lower().endswith(".pdf"):
+        return [tidy(t) for t in s.splitlines() if t.strip()], [], "pdf"
     if frag:
-        start=anchors.get(unquote(frag),[])
-        if len(start)!=1:return [],[],'anchor-missing' if not start else 'anchor-duplicate'
-        end=min((i for a in boundaries for i in anchors.get(unquote(a),[]) if i>start[0]),default=len(s))
-        s=s[start[0]:end]
-    s=re.split(r'<!-- Google tag|<img[^>]+title=[\'"](?:返回目錄|Voltar ao)',s,flags=re.I)[0] if frag else s
+        start = anchors.get(unquote(frag), [])
+        if len(start) != 1:
+            return [], [], "anchor-missing" if not start else "anchor-duplicate"
+        end = min(
+            (
+                i
+                for a in boundaries
+                for i in anchors.get(unquote(a), [])
+                if i > start[0]
+            ),
+            default=len(s),
+        )
+        s = s[start[0] : end]
+    s = (
+        re.split(
+            r'<!-- Google tag|<img[^>]+title=[\'"](?:返回目錄|Voltar ao)', s, flags=re.I
+        )[0]
+        if frag
+        else s
+    )
     # Remove metadata tables (including title and amendment history), never their linked law.
-    try:tree=html.fromstring(s)
-    except (etree.ParserError,ValueError):return [],[],'html-error'
-    for e in tree.xpath('//script|//style|//noscript|//table[starts-with(@class,"ficha")]'):
+    try:
+        tree = html.fromstring(s)
+    except (etree.ParserError, ValueError):
+        return [], [], "html-error"
+    for e in tree.xpath(
+        '//script|//style|//noscript|//table[starts-with(@class,"ficha")]'
+    ):
         e.drop_tree()
-    blocks=[]
-    links=[]
-    for node in tree.xpath('//h1|//h2|//h3|//h4|//h5|//h6|//p|//li[not(.//p)]|//td[not(.//p or .//table or .//li or .//h2 or .//h3)]'):
-        t=tidy(node.text_content())
-        if not t or t.startswith(('請使用Adobe','請使用 Adobe','Para visualizar','Para a leitura','[葡文版本]','[中文版','[Versão chinesa]')): continue
+    blocks = []
+    links = []
+    for node in tree.xpath(
+        "//h1|//h2|//h3|//h4|//h5|//h6|//p|//li[not(.//p)]|//td[not(.//p or .//table or .//li or .//h2 or .//h3)]"
+    ):
+        t = tidy(node.text_content())
+        if not t or t.startswith(
+            (
+                "請使用Adobe",
+                "請使用 Adobe",
+                "Para visualizar",
+                "Para a leitura",
+                "[葡文版本]",
+                "[中文版",
+                "[Versão chinesa]",
+            )
+        ):
+            continue
         blocks.append(t)
-        for a in node.xpath('.//a[@href]'):
-            label=tidy(a.text_content())
-            if label: links.append((len(blocks),label,clean(urljoin(base,a.get('href')))))
-    return blocks,links,('empty' if not blocks else 'encoding' if any('�' in x for x in blocks) else 'html')
+        for a in node.xpath(".//a[@href]"):
+            label = tidy(a.text_content())
+            if label:
+                links.append((len(blocks), label, clean(urljoin(base, a.get("href")))))
+    return (
+        blocks,
+        links,
+        (
+            "empty"
+            if not blocks
+            else "encoding"
+            if any("�" in x for x in blocks)
+            else "html"
+        ),
+    )
 
-HEADING=re.compile(rf'^第({numerals})(編|章|節|條)(?:之([一二三四五六七八九十]+)|[-－]([a-z]+))?$')
-PT=re.compile(r'^(livro|capitulo|seccao|secao|artigo)\s+(\d+|[ivxlcdm]+)(?:\.?[º°o])?(?:[-–]([a-z]+))?$',re.I)
-PARAGRAPH=re.compile(rf'^(?:([{zhdigits}]+)、|(\d+)\.\s)')
-ITEM=re.compile(rf'^(?:[（(]([{zhdigits}\d]+)[）)]|([a-z]|\d+)\)\s)')
-ANNEX=re.compile(r'^附件([一二三四五六七八九十0-9]*)$|^anexo(?:\s+([ivxlcdm]+|\d+))?$')
+
+HEADING = re.compile(
+    rf"^第({numerals})(編|章|節|條)(?:之([一二三四五六七八九十]+)|[-－]([a-z]+))?$"
+)
+PT = re.compile(
+    r"^(livro|capitulo|seccao|secao|artigo)\s+(\d+|[ivxlcdm]+)(?:\.?[º°o])?(?:[-–]([a-z]+))?$",
+    re.I,
+)
+PARAGRAPH = re.compile(rf"^(?:([{zhdigits}]+)、|(\d+)\.\s)")
+ITEM = re.compile(rf"^(?:[（(]([{zhdigits}\d]+)[）)]|([a-z]|\d+)\)\s)")
+ANNEX = re.compile(
+    r"^附件([一二三四五六七八九十0-9]*)$|^anexo(?:\s+([ivxlcdm]+|\d+))?$"
+)
+
+
 def heading(t):
-    if len(t)>50:return None
-    t=fold(t.strip(' \u3000').strip('*').strip())
-    if t in ('artigo unico','獨一條','單一條'):return 'A','1'
-    if m:=HEADING.fullmatch(t):
-        suffix='-'+str(number(m[3])) if m[3] else "-"+m[4].upper() if m[4] else ''
-        return dict(編='B',章='C',節='S',條='A')[m[2]],str(number(m[1]))+suffix
-    if m:=PT.fullmatch(t):
-        k=dict(livro='B',capitulo='C',seccao='S',secao='S',artigo='A')[m[1]]
-        return k,str(int(m[2]) if m[2].isdigit() else roman(m[2]))+('-'+m[3].upper() if m[3] else '')
-    if m:=ANNEX.fullmatch(t):
-        return 'X',str(number(m[1]) if m[1] else roman(m[2]) if m[2] and not m[2].isdigit() else m[2] or 1)
+    if len(t) > 50:
+        return None
+    t = fold(t.strip(" \u3000").strip("*").strip())
+    if t in ("artigo unico", "獨一條", "單一條"):
+        return "A", "1"
+    if m := HEADING.fullmatch(t):
+        suffix = "-" + str(number(m[3])) if m[3] else "-" + m[4].upper() if m[4] else ""
+        return dict(編="B", 章="C", 節="S", 條="A")[m[2]], str(number(m[1])) + suffix
+    if m := PT.fullmatch(t):
+        k = dict(livro="B", capitulo="C", seccao="S", secao="S", artigo="A")[m[1]]
+        return k, str(int(m[2]) if m[2].isdigit() else roman(m[2])) + (
+            "-" + m[3].upper() if m[3] else ""
+        )
+    if m := ANNEX.fullmatch(t):
+        return "X", str(
+            number(m[1])
+            if m[1]
+            else roman(m[2])
+            if m[2] and not m[2].isdigit()
+            else m[2] or 1
+        )
+
 
 def quotations(blocks):
     """Keep quoted amending provisions out of the host article sequence."""
-    quote=None
-    for i,t in enumerate(blocks,1):
-        if quote is None and t.startswith(('“','«','「')) and heading(t[1:]):
-            quote={'“':'”','«':'»','「':'」'}[t[0]]
+    quote = None
+    for i, t in enumerate(blocks, 1):
+        if quote is None and t.startswith(("“", "«", "「")) and heading(t[1:]):
+            quote = {"“": "”", "«": "»", "「": "」"}[t[0]]
         if quote:
             yield i
-            if t.rstrip(' 。.;；').endswith(quote):quote=None
+            if t.rstrip(" 。.;；").endswith(quote):
+                quote = None
+
 
 def structure(blocks):
-    parents={}
-    nodes=[]
-    quoted=set(quotations(blocks))
-    order='XBCSAPI'
-    for pos,t in enumerate(blocks,1):
-        if pos in quoted:continue
-        h=heading(t)
-        if h:k,label=h
-        elif 'A' in parents and (m:=PARAGRAPH.match(t)):
-            k,label='P',str(number(m[1] or m[2]))
-        elif 'A' in parents and (m:=ITEM.match(t)):
-            k,label='I',str(number(m[1])) if m[1] else m[2]
-        else:continue
-        for below in order[order.index(k):]: parents.pop(below,None)
-        nodes.append((k,label,max(parents.values(),default=0),pos))
-        parents[k]=len(nodes)
+    parents = {}
+    nodes = []
+    quoted = set(quotations(blocks))
+    order = "XBCSAPI"
+    for pos, t in enumerate(blocks, 1):
+        if pos in quoted:
+            continue
+        h = heading(t)
+        if h:
+            k, label = h
+        elif "A" in parents and (m := PARAGRAPH.match(t)):
+            k, label = "P", str(number(m[1] or m[2]))
+        elif "A" in parents and (m := ITEM.match(t)):
+            k, label = "I", str(number(m[1])) if m[1] else m[2]
+        else:
+            continue
+        for below in order[order.index(k) :]:
+            parents.pop(below, None)
+        nodes.append((k, label, max(parents.values(), default=0), pos))
+        parents[k] = len(nodes)
     return nodes

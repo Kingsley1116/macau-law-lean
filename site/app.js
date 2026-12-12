@@ -1,315 +1,585 @@
-'use strict'
-const $=s=>document.querySelector(s)
-const main=$('main'), info=window.RELEASE, stats=info.stats
-const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const e=escapeHTML, fmt=n=>n.toLocaleString('en-US')
-let pt=false, catalogue=[], byID=new Map(), revision=0
-const t=(cn,por)=>pt?por:cn
-const page=(title,body,back='home')=>`<div class="frame section stack"><a class="crumb" href="#${back}">← ${t('法例目錄','Catálogo')}</a><h1>${title}</h1>${body}</div>`
-const anchor=(url,txt)=>/^https:\/\/(?:www\.|images\.)?bo\.dsaj\.gov\.mo\//i.test(url)?`<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${txt} ↗</a>`:''
-const opt=(k,v,sel)=>`<option value="${e(k)}"${String(k)===String(sel)?' selected':''}>${e(v)}</option>`
-const mode=k=>({right:t('權利','Direito'),power:t('職權','Competência'),ban:t('禁止','Proibição'),duty:t('義務','Dever'),permission:t('許可','Permissão'),status:t('法律地位或條件','Estatuto ou condição')})[k]
-async function unpack(s){
-  const data=Uint8Array.from(atob(s),c=>c.charCodeAt(0))
-  const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
-  return JSON.parse(await new Response(stream).text())
+"use strict";
+const $ = (s) => document.querySelector(s);
+const main = $("main"),
+  info = window.RELEASE,
+  stats = info.stats;
+const escapeHTML = (value) =>
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const e = escapeHTML,
+  fmt = (n) => n.toLocaleString("en-US");
+let pt = false,
+  catalogue = [],
+  byID = new Map(),
+  revision = 0;
+const t = (cn, por) => (pt ? por : cn);
+const page = (title, body, back = "home") =>
+  `<div class="frame section stack"><a class="crumb" href="#${back}">← ${t("法例目錄", "Catálogo")}</a><h1>${title}</h1>${body}</div>`;
+const anchor = (url, txt) =>
+  /^https:\/\/(?:www\.|images\.)?bo\.dsaj\.gov\.mo\//i.test(url)
+    ? `<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${txt} ↗</a>`
+    : "";
+const opt = (k, v, sel) =>
+  `<option value="${e(k)}"${String(k) === String(sel) ? " selected" : ""}>${e(v)}</option>`;
+const mode = (k) =>
+  ({
+    right: t("權利", "Direito"),
+    power: t("職權", "Competência"),
+    ban: t("禁止", "Proibição"),
+    duty: t("義務", "Dever"),
+    permission: t("許可", "Permissão"),
+    status: t("法律地位或條件", "Estatuto ou condição"),
+  })[k];
+async function unpack(s) {
+  const data = Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const stream = new Blob([data])
+    .stream()
+    .pipeThrough(new DecompressionStream("gzip"));
+  return JSON.parse(await new Response(stream).text());
 }
-const pending=new Map(), cache=new Map()
-window.receive=(i,data)=>pending.get(i)?.(unpack(data))
-function chunk(i){
-  if(cache.has(i))return cache.get(i)
-  const p=new Promise((resolve,reject)=>{
-    const script=document.createElement('script')
-    script.src='local/'+i+'.js'
-    pending.set(i,resolve)
-    script.onerror=()=>reject(Error('local'))
-    script.onload=()=>{pending.delete(i);script.remove()}
-    document.head.append(script)
-  })
-  if(cache.size>=4)cache.delete(cache.keys().next().value)
-  cache.set(i,p)
-  return p
+const pending = new Map(),
+  cache = new Map();
+window.receive = (i, data) => pending.get(i)?.(unpack(data));
+function chunk(i) {
+  if (cache.has(i)) return cache.get(i);
+  const p = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "local/" + i + ".js";
+    pending.set(i, resolve);
+    script.onerror = () => reject(Error("local"));
+    script.onload = () => {
+      pending.delete(i);
+      script.remove();
+    };
+    document.head.append(script);
+  });
+  if (cache.size >= 4) cache.delete(cache.keys().next().value);
+  cache.set(i, p);
+  return p;
 }
-const heading=r=>r[pt?2:1]||r[pt?1:2]
-const docTitle=k=>k==='BL'?t('澳門基本法','Lei Básica de Macau'):byID.has(k)?heading(byID.get(k))[0]:k
-function nav(view){
-  document.documentElement.lang=t('zh-Hant-MO','pt')
-  $('#lang').textContent=t('Português','繁體中文')
-  const items={home:t('法例目錄','Catálogo'),basic:t('基本法','Lei Básica'),lab:t('規則實驗','Simulador'),research:t('研究發現','Estudos')}
-  $('nav').innerHTML=Object.entries(items).map(([key,label])=>`<a href="#${key}"${key===(view==='law'?'home':view)?' aria-current="page"':''}>${label}</a>`).join('')
-  $('footer').innerHTML=`<span>${t('獨立研究專案 · 資料僅供研究，請核對正式公報。','Estudo independente · Consulte o Boletim Oficial.')}</span><a href="../REPORT.md">${t('研究報告','Relatório')} ↗</a><a href="../results/release.json">${t('核查紀錄','Resultados')} ↗</a>`
+const heading = (r) => r[pt ? 2 : 1] || r[pt ? 1 : 2];
+const docTitle = (k) =>
+  k === "BL"
+    ? t("澳門基本法", "Lei Básica de Macau")
+    : byID.has(k)
+      ? heading(byID.get(k))[0]
+      : k;
+function nav(view) {
+  document.documentElement.lang = t("zh-Hant-MO", "pt");
+  $("#lang").textContent = t("Português", "繁體中文");
+  const items = {
+    home: t("法例目錄", "Catálogo"),
+    basic: t("基本法", "Lei Básica"),
+    lab: t("規則實驗", "Simulador"),
+    research: t("研究發現", "Estudos"),
+  };
+  $("nav").innerHTML = Object.entries(items)
+    .map(
+      ([key, label]) =>
+        `<a href="#${key}"${key === (view === "law" ? "home" : view) ? ' aria-current="page"' : ""}>${label}</a>`,
+    )
+    .join("");
+  $("footer").innerHTML =
+    `<span>${t("獨立研究專案 · 資料僅供研究，請核對正式公報。", "Estudo independente · Consulte o Boletim Oficial.")}</span><a href="../REPORT.md">${t("研究報告", "Relatório")} ↗</a><a href="../results/release.json">${t("核查紀錄", "Resultados")} ↗</a>`;
 }
-function tiles(){
-  const counters=[[stats.catalogue_records,t('目錄紀錄','Registos')],[stats.basic_articles,t('基本法條文','Artigos da Lei Básica')],[stats.rules,t('形式化規則','Regras formais')],[stats.nodes,t('結構項目','Elementos estruturais')]]
-  return '<div class="stats"><div class="frame">'+counters.map(([n,s])=>`<div><b>${fmt(n)}</b><span>${s}</span></div>`).join('')+'</div></div>'
+function tiles() {
+  const counters = [
+    [stats.catalogue_records, t("目錄紀錄", "Registos")],
+    [stats.basic_articles, t("基本法條文", "Artigos da Lei Básica")],
+    [stats.rules, t("形式化規則", "Regras formais")],
+    [stats.nodes, t("結構項目", "Elementos estruturais")],
+  ];
+  return (
+    '<div class="stats"><div class="frame">' +
+    counters
+      .map(([n, s]) => `<div><b>${fmt(n)}</b><span>${s}</span></div>`)
+      .join("") +
+    "</div></div>"
+  );
 }
-const kinds=[
-  ['all','全部類別','Todos os tipos'],['law','法律','Leis'],['reg','行政法規','Regulamentos administrativos'],
-  ['dl','法令','Decretos-leis'],['order','批示','Despachos'],['other','其他文書','Outros diplomas']]
-function kind(r){
-  const name=(r[1]?.[0]||'')+' '+(r[2]?.[0]||'')
-  return /號法律|\bLei n\./i.test(name)&&!/法令|Decreto-Lei/i.test(name)?'law':
-    /行政法規|Regulamento Administrativo/i.test(name)?'reg':/號法令|Decreto-Lei/i.test(name)?'dl':
-    /批示|Despacho/i.test(name)?'order':'other'
+const kinds = [
+  ["all", "全部類別", "Todos os tipos"],
+  ["law", "法律", "Leis"],
+  ["reg", "行政法規", "Regulamentos administrativos"],
+  ["dl", "法令", "Decretos-leis"],
+  ["order", "批示", "Despachos"],
+  ["other", "其他文書", "Outros diplomas"],
+];
+function kind(r) {
+  const name = (r[1]?.[0] || "") + " " + (r[2]?.[0] || "");
+  return /號法律|\bLei n\./i.test(name) && !/法令|Decreto-Lei/i.test(name)
+    ? "law"
+    : /行政法規|Regulamento Administrativo/i.test(name)
+      ? "reg"
+      : /號法令|Decreto-Lei/i.test(name)
+        ? "dl"
+        : /批示|Despacho/i.test(name)
+          ? "order"
+          : "other";
 }
-const searchBar=(id,label,q)=>`<form class="bar" id="${id}"><input name="q" type="search" aria-label="${label}" placeholder="${label}" value="${e(q)}"><button class="primary">${t('搜尋','Pesquisar')}</button></form>`
-let lastSearch='home'
-function home(params){
-  const q=params.get('q')||'', type=params.get('type')||'all', full=params.get('text')==='1'
-  const cur=Math.max(1,parseInt(params.get('p'))||1)
-  lastSearch='home?'+params
-  main.innerHTML=`<div class="hero"><div class="frame"><div class="eyebrow">Macau Law in Lean &nbsp; / &nbsp; 4.36.0</div>
-    <h1>${t('澳門法例形式化研究','Direito de Macau em Lean')}</h1>
-    <p>${t('對讀中葡法例，追查條文引用，用 Lean 4 驗證法律規則。','Compare textos em chinês e português, siga remissões e teste regras jurídicas com Lean 4.')}</p></div></div>${tiles()}
+const searchBar = (id, label, q) =>
+  `<form class="bar" id="${id}"><input name="q" type="search" aria-label="${label}" placeholder="${label}" value="${e(q)}"><button class="primary">${t("搜尋", "Pesquisar")}</button></form>`;
+let lastSearch = "home";
+function home(params) {
+  const q = params.get("q") || "",
+    type = params.get("type") || "all",
+    full = params.get("text") === "1";
+  const cur = Math.max(1, parseInt(params.get("p")) || 1);
+  lastSearch = "home?" + params;
+  main.innerHTML = `<div class="hero"><div class="frame"><div class="eyebrow">Macau Law in Lean &nbsp; / &nbsp; 4.36.0</div>
+    <h1>${t("澳門法例形式化研究", "Direito de Macau em Lean")}</h1>
+    <p>${t("對讀中葡法例，追查條文引用，用 Lean 4 驗證法律規則。", "Compare textos em chinês e português, siga remissões e teste regras jurídicas com Lean 4.")}</p></div></div>${tiles()}
     <div class="frame section">
-    <div class="group"><h2>${t('法例目錄','Catálogo de diplomas')}</h2><div class="flex">
-    <label><input type="checkbox" id="full" ${full?'checked':''}>${t('搜尋本機全文','Texto integral local')}</label>
-    <select id="type" aria-label="${t('法規類別','Tipo')}">${kinds.map(a=>opt(a[0],a[pt?2:1],type)).join('')}</select></div></div>
-    ${searchBar('search',t('輸入法規編號、中葡名稱或關鍵字','Número, título ou palavra-chave'),q)}
+    <div class="group"><h2>${t("法例目錄", "Catálogo de diplomas")}</h2><div class="flex">
+    <label><input type="checkbox" id="full" ${full ? "checked" : ""}>${t("搜尋本機全文", "Texto integral local")}</label>
+    <select id="type" aria-label="${t("法規類別", "Tipo")}">${kinds.map((a) => opt(a[0], a[pt ? 2 : 1], type)).join("")}</select></div></div>
+    ${searchBar("search", t("輸入法規編號、中葡名稱或關鍵字", "Número, título ou palavra-chave"), q)}
     <div class="group"><span class="muted" id="count" role="status"></span>
-    <div class="flex"><a href="#basic/1">${t('《基本法》中葡對讀','Ler a Lei Básica')} →</a></div></div>
-    <div id="matches"></div></div>`
-  const query=(p=1)=>{
-    const a=new URLSearchParams()
-    const value=$('#search input').value.trim()
-    if(value)a.set('q',value)
-    if($('#type').value!=='all')a.set('type',$('#type').value)
-    if($('#full').checked)a.set('text',1)
-    if(p!==1)a.set('p',p)
-    return 'home?'+a
-  }
-  const submit=ev=>{ev?.preventDefault();location.hash=query()}
-  $('#search').onsubmit=submit
-  $('#type').onchange=submit
-  $('#full').onchange=submit
-  const needle=Model.fold(q), seq=revision
-  const filtered=catalogue.filter(r=>r[0]!=='BL'&&(type==='all'||r.kind===type))
-  const render=rows=>{
-    if(seq!==revision)return
-    const pages=Math.max(1,Math.ceil(rows.length/20)),n=Math.min(cur,pages)
-    $('#count').textContent=t(`共 ${fmt(rows.length)} 項 · 按目錄編號排列`,`${fmt(rows.length)} registos · Por número de catálogo`)
-    $('#matches').innerHTML=rows.length?`<div class="list">${rows.slice(20*n-20,20*n).map(r=>{
-      const [title,summary,issue]=heading(r)
-      const label=kinds.find(a=>a[0]===r.kind)[pt?2:1]
-      const desc=summary.startsWith(title)?summary.slice(title.length).replace(/^[\s,，:：-]+/,''):summary
-      return `<a class="row" href="#law/${e(r[0])}"><span class="tag">${label}</span><span><strong>${e(title)}</strong>
-      <span class="desc">${e(desc)}</span><span class="meta">${e(issue)} · ${r[1]&&r[2]?'中 / PT':r[1]?'中':'PT'}</span></span><span class="arrow">→</span></a>`
-    }).join('')}</div><div class="pager"><button id="prev" ${n===1?'disabled':''}>← ${t('上一頁','Anterior')}</button>${n} / ${pages}<button id="next" ${n===pages?'disabled':''}>${t('下一頁','Seguinte')} →</button></div>`:
-      `<p class="notice">${t('找不到紀錄，請更改關鍵字或類別。','Sem resultados. Altere a pesquisa ou o tipo.')}</p>`
-    if(rows.length){
-      $('#prev').onclick=()=>location.hash=query(n-1)
-      $('#next').onclick=()=>location.hash=query(n+1)
+    <div class="flex"><a href="#basic/1">${t("《基本法》中葡對讀", "Ler a Lei Básica")} →</a></div></div>
+    <div id="matches"></div></div>`;
+  const query = (p = 1) => {
+    const a = new URLSearchParams();
+    const value = $("#search input").value.trim();
+    if (value) a.set("q", value);
+    if ($("#type").value !== "all") a.set("type", $("#type").value);
+    if ($("#full").checked) a.set("text", 1);
+    if (p !== 1) a.set("p", p);
+    return "home?" + a;
+  };
+  const submit = (ev) => {
+    ev?.preventDefault();
+    location.hash = query();
+  };
+  $("#search").onsubmit = submit;
+  $("#type").onchange = submit;
+  $("#full").onchange = submit;
+  const needle = Model.fold(q),
+    seq = revision;
+  const filtered = catalogue.filter(
+    (r) => r[0] !== "BL" && (type === "all" || r.kind === type),
+  );
+  const render = (rows) => {
+    if (seq !== revision) return;
+    const pages = Math.max(1, Math.ceil(rows.length / 20)),
+      n = Math.min(cur, pages);
+    $("#count").textContent = t(
+      `共 ${fmt(rows.length)} 項 · 按目錄編號排列`,
+      `${fmt(rows.length)} registos · Por número de catálogo`,
+    );
+    $("#matches").innerHTML = rows.length
+      ? `<div class="list">${rows
+          .slice(20 * n - 20, 20 * n)
+          .map((r) => {
+            const [title, summary, issue] = heading(r);
+            const label = kinds.find((a) => a[0] === r.kind)[pt ? 2 : 1];
+            const desc = summary.startsWith(title)
+              ? summary.slice(title.length).replace(/^[\s,，:：-]+/, "")
+              : summary;
+            return `<a class="row" href="#law/${e(r[0])}"><span class="tag">${label}</span><span><strong>${e(title)}</strong>
+      <span class="desc">${e(desc)}</span><span class="meta">${e(issue)} · ${r[1] && r[2] ? "中 / PT" : r[1] ? "中" : "PT"}</span></span><span class="arrow">→</span></a>`;
+          })
+          .join(
+            "",
+          )}</div><div class="pager"><button id="prev" ${n === 1 ? "disabled" : ""}>← ${t("上一頁", "Anterior")}</button>${n} / ${pages}<button id="next" ${n === pages ? "disabled" : ""}>${t("下一頁", "Seguinte")} →</button></div>`
+      : `<p class="notice">${t("找不到紀錄，請更改關鍵字或類別。", "Sem resultados. Altere a pesquisa ou o tipo.")}</p>`;
+    if (rows.length) {
+      $("#prev").onclick = () => (location.hash = query(n - 1));
+      $("#next").onclick = () => (location.hash = query(n + 1));
     }
-  }
-  if(!full||!needle)return render(filtered.filter(r=>r.search.includes(needle)))
-  searchFull(filtered,needle,seq,render)
+  };
+  if (!full || !needle)
+    return render(filtered.filter((r) => r.search.includes(needle)));
+  searchFull(filtered, needle, seq, render);
 }
-let previous=null
-async function searchFull(rows,needle,seq,render){
-  const key=needle+'|'+$('#type').value
-  if(previous?.key===key)return render(previous.rows)
-  const results=[]
-  const groups=new Map()
-  for(const r of rows){
-    if(!groups.has(r[3]))groups.set(r[3],[])
-    groups.get(r[3]).push(r)
+let previous = null;
+async function searchFull(rows, needle, seq, render) {
+  const key = needle + "|" + $("#type").value;
+  if (previous?.key === key) return render(previous.rows);
+  const results = [];
+  const groups = new Map();
+  for (const r of rows) {
+    if (!groups.has(r[3])) groups.set(r[3], []);
+    groups.get(r[3]).push(r);
   }
-  let n=0
-  try{
-    for(const [index,group] of groups){
-      if(seq!==revision)return
-      $('#count').textContent=t('搜尋中','A pesquisar')+` · ${++n} / ${groups.size}`
-      const texts=await chunk(index)
-      for(const r of group){
-        if(Object.values(texts[r[0]]||{}).some(([lines])=>Model.fold(lines.join('\n')).includes(needle)))results.push(r)
+  let n = 0;
+  try {
+    for (const [index, group] of groups) {
+      if (seq !== revision) return;
+      $("#count").textContent =
+        t("搜尋中", "A pesquisar") + ` · ${++n} / ${groups.size}`;
+      const texts = await chunk(index);
+      for (const r of group) {
+        if (
+          Object.values(texts[r[0]] || {}).some(([lines]) =>
+            Model.fold(lines.join("\n")).includes(needle),
+          )
+        )
+          results.push(r);
       }
     }
-    if(seq===revision){previous={key,rows:results};render(results)}
-  }catch{
-    if(seq===revision)$('#count').textContent=t('全文檔不完整。請取消全文搜尋或執行 scripts/current.sh --roundtrip。','Faltam ficheiros locais. Desactive a opção ou execute scripts/current.sh --roundtrip.')
+    if (seq === revision) {
+      previous = { key, rows: results };
+      render(results);
+    }
+  } catch {
+    if (seq === revision)
+      $("#count").textContent = t(
+        "全文檔不完整。請取消全文搜尋或執行 scripts/current.sh --roundtrip。",
+        "Faltam ficheiros locais. Desactive a opção ou execute scripts/current.sh --roundtrip.",
+      );
   }
 }
-const baseUrl=l=>'https://bo.dsaj.gov.mo/bo/i/1999/leibasica'+l+'/default.asp'
-function basic(path){
-  const k=/^\d+$/.test(path)?'a'+path:path||'a1'
-  const row=BASIC.find(r=>r[0]===k)
-  if(!row)return missing()
-  const num=Number(k.slice(1)),idx=BASIC.indexOf(row)
-  const links=BASIC.map(r=>opt(r[0],r[pt?4:3],k)).join('')
-  const navi=(j,icon)=>BASIC[j]?`<a class="action" href="#basic/${BASIC[j][0]}">${icon} ${e(BASIC[j][pt?4:3].slice(0,22))}</a>`:''
-  const sections=BASIC.filter((r,i)=>r[0].match(/^a\d+$/)&&r[1]!==BASIC[i-1]?.[1])
-  const panes=['cn','pt'].map((l,i)=>`<article lang="${i?'pt':'zh-Hant'}" class="panel paper scroller"><div class="group"><h3>${e(row[3+i])}</h3>
-    ${anchor(baseUrl(l)+'#'+k,i?'Fonte':'原文')}</div>
-    ${row[5+i].split('\n').map(p=>`<p>${e(p)}</p>`).join('')}
-    <div class="flex">${row[7+i].map((url,j)=>anchor(url,'['+(j+1)+']')).join('')}</div></article>`)
-  const selections=RULES.filter(r=>r[0]===num)
-  main.innerHTML=page(t('澳門基本法','Lei Básica de Macau'),`
-    <div class="group"><select id="article" aria-label="${t('條文','Artigo')}">${links}</select>
-    <div class="flex">${navi(idx-1,'←')}${navi(idx+1,'→')}</div></div>
-    <div class="flex"><span class="muted">${t('章','Capítulo')}</span>${sections.map(r=>`<a class="tag" href="#basic/${r[0]}">${r[1]}</a>`).join('')}
-    <a href="#basic/an1">${t('附件與修正案','Anexos e alterações')}</a></div>
-    <div class="columns">${(pt?panes.reverse():panes).join('')}</div>
-    <div class="panel"><div class="group"><h2>${t('條文內的提述','Remissões')}</h2>
+const baseUrl = (l) =>
+  "https://bo.dsaj.gov.mo/bo/i/1999/leibasica" + l + "/default.asp";
+function basic(path) {
+  const k = /^\d+$/.test(path) ? "a" + path : path || "a1";
+  const row = BASIC.find((r) => r[0] === k);
+  if (!row) return missing();
+  const num = Number(k.slice(1)),
+    idx = BASIC.indexOf(row);
+  const links = BASIC.map((r) => opt(r[0], r[pt ? 4 : 3], k)).join("");
+  const navi = (j, icon) =>
+    BASIC[j]
+      ? `<a class="action" href="#basic/${BASIC[j][0]}">${icon} ${e(BASIC[j][pt ? 4 : 3].slice(0, 22))}</a>`
+      : "";
+  const sections = BASIC.filter(
+    (r, i) => r[0].match(/^a\d+$/) && r[1] !== BASIC[i - 1]?.[1],
+  );
+  const panes = ["cn", "pt"].map(
+    (
+      l,
+      i,
+    ) => `<article lang="${i ? "pt" : "zh-Hant"}" class="panel paper scroller"><div class="group"><h3>${e(row[3 + i])}</h3>
+    ${anchor(baseUrl(l) + "#" + k, i ? "Fonte" : "原文")}</div>
+    ${row[5 + i]
+      .split("\n")
+      .map((p) => `<p>${e(p)}</p>`)
+      .join("")}
+    <div class="flex">${row[7 + i].map((url, j) => anchor(url, "[" + (j + 1) + "]")).join("")}</div></article>`,
+  );
+  const selections = RULES.filter((r) => r[0] === num);
+  main.innerHTML = page(
+    t("澳門基本法", "Lei Básica de Macau"),
+    `
+    <div class="group"><select id="article" aria-label="${t("條文", "Artigo")}">${links}</select>
+    <div class="flex">${navi(idx - 1, "←")}${navi(idx + 1, "→")}</div></div>
+    <div class="flex"><span class="muted">${t("章", "Capítulo")}</span>${sections.map((r) => `<a class="tag" href="#basic/${r[0]}">${r[1]}</a>`).join("")}
+    <a href="#basic/an1">${t("附件與修正案", "Anexos e alterações")}</a></div>
+    <div class="columns">${(pt ? panes.reverse() : panes).join("")}</div>
+    <div class="panel"><div class="group"><h2>${t("條文內的提述", "Remissões")}</h2>
     <div class="flex" id="ref"></div></div></div>
-    ${selections.length?`<div class="panel"><h2>${t('規則測試','Testar regras')}</h2><p class="muted">${t('每項只測試所列條件。取消勾選表示該事實不成立。','Só se testam os pressupostos indicados. Desmarque para negar o facto.')}</p>
-    ${selections.map((r,j)=>`<fieldset class="rule" data-rule="${j}"><legend>${mode(r[1])} · ${e(r[pt?4:3])}</legend>
-    ${r[2].map(([c,p,b])=>`<label><input type="checkbox" ${b?'checked':''}>${e(t(c,p))}</label>`).join('')}
-    <div class="outcome" aria-live="polite"></div></fieldset>`).join('')}</div>`:
-    `<p class="note">${t('此處為文字摘錄。表格、圖案及修正沿革請對照官方版本。','Excerto textual. Confira quadros, imagens e alterações na fonte oficial.')}</p>`}
-    <p class="muted">${t('點閱章、條或附件可比對兩種文本。模型每條選取部分規則，並未涵蓋所有解釋。','Cada modelo cobre regras seleccionadas. Consulte também as interpretações oficiais.')}</p>`)
-  $('#article').onchange=ev=>location.hash='basic/'+ev.target.value
-  const references={18:[8],51:[52],55:[47,49],70:[68],89:[19],97:[98,99],102:[101]}
-  $('#ref').innerHTML=(references[num]||[]).map(n=>`<a class="tag" href="#basic/${n}">${t('第'+n+'條','Artigo '+n)} →</a>`).join('')||t('未識別本法條號','Sem remissão interna detectada')
-  for(const fs of document.querySelectorAll('[data-rule]')){
-    const r=selections[+fs.dataset.rule]
-    fs.onchange=()=>{
-      const ok=Model.applies(r[2],Array.from(fs.querySelectorAll('input'),x=>x.checked))
-      const out=fs.querySelector('.outcome')
-      out.classList.toggle('good',ok)
-      out.textContent=ok?'✓ '+t('條件滿足，推出','Pressupostos verificados · ')+r[pt?4:3]:t('條件未滿足，這條規則無法推出結論。','Pressupostos insuficientes. A regra não permite concluir.')
+    ${
+      selections.length
+        ? `<div class="panel"><h2>${t("規則測試", "Testar regras")}</h2><p class="muted">${t("每項只測試所列條件。取消勾選表示該事實不成立。", "Só se testam os pressupostos indicados. Desmarque para negar o facto.")}</p>
+    ${selections
+      .map(
+        (
+          r,
+          j,
+        ) => `<fieldset class="rule" data-rule="${j}"><legend>${mode(r[1])} · ${e(r[pt ? 4 : 3])}</legend>
+    ${r[2].map(([c, p, b]) => `<label><input type="checkbox" ${b ? "checked" : ""}>${e(t(c, p))}</label>`).join("")}
+    <div class="outcome" aria-live="polite"></div></fieldset>`,
+      )
+      .join("")}</div>`
+        : `<p class="note">${t("此處為文字摘錄。表格、圖案及修正沿革請對照官方版本。", "Excerto textual. Confira quadros, imagens e alterações na fonte oficial.")}</p>`
     }
-    fs.onchange()
+    <p class="muted">${t("點閱章、條或附件可比對兩種文本。模型每條選取部分規則，並未涵蓋所有解釋。", "Cada modelo cobre regras seleccionadas. Consulte também as interpretações oficiais.")}</p>`,
+  );
+  $("#article").onchange = (ev) => (location.hash = "basic/" + ev.target.value);
+  const references = INTERNAL;
+  $("#ref").innerHTML =
+    (references[num] || [])
+      .map(
+        (n) =>
+          `<a class="tag" href="#basic/${n}">${t("第" + n + "條", "Artigo " + n)} →</a>`,
+      )
+      .join("") || t("未識別本法條號", "Sem remissão interna detectada");
+  for (const fs of document.querySelectorAll("[data-rule]")) {
+    const r = selections[+fs.dataset.rule];
+    fs.onchange = () => {
+      const ok = Model.applies(
+        r[2],
+        Array.from(fs.querySelectorAll("input"), (x) => x.checked),
+      );
+      const out = fs.querySelector(".outcome");
+      out.classList.toggle("good", ok);
+      out.textContent = ok
+        ? "✓ " +
+          t("條件滿足，推出", "Pressupostos verificados · ") +
+          r[pt ? 4 : 3]
+        : t(
+            "條件未滿足，這條規則無法推出結論。",
+            "Pressupostos insuficientes. A regra não permite concluir.",
+          );
+    };
+    fs.onchange();
   }
 }
-async function law(k,params){
-  if(k==='BL')return basic('1')
-  const r=byID.get(k)
-  if(!r)return missing()
-  const seq=revision
-  const panes=['cn','pt'].map((l,i)=>{
-    const entry=r[1+i]
-    if(!entry)return '<div class="notice">'+t('缺少目錄紀錄','Sem registo')+'</div>'
-    const [title,summary,issue,url,state,issueUrl]=entry
-    const official=anchor(url,t('公報原文','Original'))||anchor(issueUrl,t('公報目錄','Sumário'))
-    return `<article class="panel stack" lang="${i?'pt':'zh-Hant'}">
-    <div class="group"><span class="tag">${i?'Português':'繁體中文'}</span>${official}</div><h2>${e(title)}</h2>
+async function law(k, params) {
+  if (k === "BL") return basic("1");
+  const r = byID.get(k);
+  if (!r) return missing();
+  const seq = revision;
+  const panes = ["cn", "pt"].map((l, i) => {
+    const entry = r[1 + i];
+    if (!entry)
+      return (
+        '<div class="notice">' + t("缺少目錄紀錄", "Sem registo") + "</div>"
+      );
+    const [title, summary, issue, url, state, issueUrl, pdf] = entry;
+    const official =
+      anchor(url, t("公報原文", "Original")) ||
+      anchor(issueUrl, t("公報目錄", "Sumário"));
+    return `<article class="panel stack" lang="${i ? "pt" : "zh-Hant"}">
+    <div class="group"><span class="tag">${i ? "Português" : "繁體中文"}</span>${official} ${pdf ? anchor(pdf, "PDF") : ""}</div><h2>${e(title)}</h2>
     <span class="muted">${e(issue)}</span><p>${e(summary)}</p>
-    <div id="doc-${l}">${state==='stored'?t('正在載入…','A carregar…'):t('未能取得匹配原文','Sem correspondência de texto')}</div></article>`
-  })
-  main.innerHTML=page(e(docTitle(k)),`<p class="note">${t('按公布版本展示，未確認現行效力。表格、附件和修訂請以公報為準。','Versão publicada, sem certificação de vigência. Confirme quadros, anexos e alterações no Boletim Oficial.')}</p>
-    <div class="columns">${(pt?panes.reverse():panes).join('')}</div><p class="muted">${t('目錄編號','Registo')} · ${e(k)}</p>`,e(lastSearch))
-  let data
-  try{data=(await chunk(r[3]))[k]}catch{}
-  if(seq!==revision)return
-  for(const lang of ['cn','pt']){
-    const pane=$('#doc-'+lang)
-    if(!pane||r[lang==='cn'?1:2][4]!=='stored')continue
-    if(!data?.[lang]){
-      pane.textContent=t('沒有可讀文字。請查看官方原文或生成本機全文。','Texto local indisponível. Consulte a fonte oficial ou gere os textos locais.')
-      continue
+    <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
+  });
+  main.innerHTML = page(
+    e(docTitle(k)),
+    `<p class="note">${t("按公布版本展示，未確認現行效力。表格、附件和修訂請以公報為準。", "Versão publicada, sem certificação de vigência. Confirme quadros, anexos e alterações no Boletim Oficial.")}</p>
+    <div class="columns">${(pt ? panes.reverse() : panes).join("")}</div><p class="muted">${t("目錄編號", "Registo")} · ${e(k)}</p>`,
+    e(lastSearch),
+  );
+  let data;
+  try {
+    data = (await chunk(r[3]))[k];
+  } catch {}
+  if (seq !== revision) return;
+  for (const lang of ["cn", "pt"]) {
+    const pane = $("#doc-" + lang);
+    if (!pane || r[lang === "cn" ? 1 : 2][4] !== "stored") continue;
+    if (!data?.[lang]) {
+      pane.textContent = t(
+        "沒有可讀文字。請查看官方原文或生成本機全文。",
+        "Texto local indisponível. Consulte a fonte oficial ou gere os textos locais.",
+      );
+      continue;
     }
-    const [lines,refs,nodes]=data[lang]
-    const jumps=new Map()
-    for(const [i,scope,value] of refs){
-      const target=scope==='BL'&&/^\d+$/.test(value)?'#basic/'+value:lookup.get(value)
-      if(!target)continue
-      if(!jumps.has(i))jumps.set(i,[])
-      jumps.get(i).push(`<a class="tag" href="${target}">↗ ${scope==='BL'?t('基本法 ','Lei Básica ')+value:e(docTitle(target.slice(5)))}</a>`)
+    const [lines, refs, nodes] = data[lang];
+    const jumps = new Map();
+    for (const [i, scope, value] of refs) {
+      const target =
+        scope === "BL" && /^\d+$/.test(value)
+          ? "#basic/" + value
+          : lookup.get(value);
+      if (!target) continue;
+      if (!jumps.has(i)) jumps.set(i, []);
+      jumps
+        .get(i)
+        .push(
+          `<a class="tag" href="${target}">↗ ${scope === "BL" ? t("基本法 ", "Lei Básica ") + value : e(docTitle(target.slice(5)))}</a>`,
+        );
     }
-    pane.innerHTML=`<div class="stack">${nodes.length?`<select aria-label="${t('跳至條文','Ir para artigo')}">${opt('','— '+t('條文','Artigo')+' —')}${nodes.map(([n,v])=>opt(n,lines[n-1])).join('')}</select>`:''}
-    <div class="scroller paper" tabindex="0">${lines.map((s,i)=>`<p>${e(s)} ${(jumps.get(i+1)||[]).join(' ')}</p>`).join('')}</div></div>`
-    const scroll=pane.querySelector('.scroller')
-    const go=n=>{
-      scroll.querySelector('.highlight')?.classList.remove('highlight')
-      const p=scroll.children[n-1]
-      if(p){p.classList.add('highlight');scroll.scrollTop+=p.getBoundingClientRect().top-scroll.getBoundingClientRect().top}
-      else scroll.scrollTop=0
-    }
-    const select=pane.querySelector('select')
-    if(select)select.onchange=()=>go(+select.value)
-    if(params.get('lang')===lang)go(+params.get('pos'))
+    pane.innerHTML = `<div class="stack">${nodes.length ? `<select aria-label="${t("跳至條文", "Ir para artigo")}">${opt("", "— " + t("條文", "Artigo") + " —")}${nodes.map(([n, v]) => opt(n, lines[n - 1])).join("")}</select>` : ""}
+    <div class="scroller paper" tabindex="0">${lines.map((s, i) => `<p>${e(s)} ${(jumps.get(i + 1) || []).join(" ")}</p>`).join("")}</div></div>`;
+    const scroll = pane.querySelector(".scroller");
+    const go = (n) => {
+      scroll.querySelector(".highlight")?.classList.remove("highlight");
+      const p = scroll.children[n - 1];
+      if (p) {
+        p.classList.add("highlight");
+        scroll.scrollTop +=
+          p.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+      } else scroll.scrollTop = 0;
+    };
+    const select = pane.querySelector("select");
+    if (select) select.onchange = () => go(+select.value);
+    if (params.get("lang") === lang) go(+params.get("pos"));
   }
 }
-function lab(){
-  const field=(k,label,initial)=>`<label>${label}<input name="${k}" type="number" required min="0" max="10000" value="${initial}"></label>`
-  const yes=(k,label,initial=false)=>`<label><input name="${k}" type="checkbox" ${initial?'checked':''}>${label}</label>`
-  main.innerHTML=page(t('規則實驗','Simulador de regras'),`
-    <p>${t('改動一項事實，看哪些法律條件隨之改變。計算在本機進行，毋須提交個人資料。','Altere um facto para testar as condições legais. Os cálculos são locais.')}</p>
-    <div class="columns"><div class="panel stack"><h2>${t('立法會表決','Votação na Assembleia')}</h2>
-    <p>${t('如果剛好一半議員出席，全票贊成足夠嗎？','Se estiver presente exactamente metade dos deputados, basta a unanimidade dos presentes?')}</p>
-    <form id="votes">${field('total',t('全體議員','Total de deputados'),32)}${field('present',t('出席','Presentes'),16)}${field('yes',t('贊成','Votos a favor'),16)}
+function lab() {
+  const field = (k, label, initial) =>
+    `<label>${label}<input name="${k}" type="number" required min="0" max="10000" value="${initial}"></label>`;
+  const yes = (k, label, initial = false) =>
+    `<label><input name="${k}" type="checkbox" ${initial ? "checked" : ""}>${label}</label>`;
+  main.innerHTML = page(
+    t("規則實驗", "Simulador de regras"),
+    `
+    <p>${t("改動一項事實，看哪些法律條件隨之改變。計算在本機進行，毋須提交個人資料。", "Altere um facto para testar as condições legais. Os cálculos são locais.")}</p>
+    <div class="columns"><div class="panel stack"><h2>${t("立法會表決", "Votação na Assembleia")}</h2>
+    <p>${t("如果剛好一半議員出席，全票贊成足夠嗎？", "Se estiver presente exactamente metade dos deputados, basta a unanimidade dos presentes?")}</p>
+    <form id="votes">${field("total", t("全體議員", "Total de deputados"), 32)}${field("present", t("出席", "Presentes"), 16)}${field("yes", t("贊成", "Votos a favor"), 16)}
     <div aria-live="polite"></div></form>
-    <p class="muted">${t('假設席位及投票均有效。一般通過須超過全體一半，發回原案重議須至少全體三分之二。','Pressupõem-se mandatos e votos válidos. Maioria de todos os deputados na regra geral e pelo menos dois terços na reapreciação do texto original.')}</p></div>
-    <div class="panel stack"><h2>${t('身分與任職條件','Residência e cargos')}</h2>
-    <p>${t('年滿四十歲，連續通常居澳十九年，能通過哪幾項條件？','Com quarenta anos de idade e dezanove de residência habitual, que condições se verificam?')}</p>
-    <form id="person">${field('age',t('周歲','Idade'),40)}${field('years',t('連續通常居澳年數','Anos consecutivos de residência habitual em Macau'),19)}
-    <label>${t('國籍','Nacionalidade')} <select name="citizen">${opt('cn',t('中國','Chinesa'))}${opt('pt',t('葡萄牙','Portuguesa'))}</select></label>
-    ${yes('born',t('在澳門出生','Nascimento em Macau'))}${yes('domicile',t('以澳門為永久居住地','Domicílio permanente em Macau'))}
-    <div aria-live="polite"></div></form><p class="muted">${t('限定中國或葡萄牙公民，假設不循父母身分取得資格。只測試所列條件，未處理選任程序。','Só para cidadãos chineses ou portugueses, sem aquisição por filiação. Não se avalia o procedimento de nomeação.')}</p></div></div>`)
-  function bind(id,labels,fn){
-    const f=$('#'+id)
-    f.onsubmit=ev=>ev.preventDefault()
-    f.oninput=()=>{
-      const values=f.checkValidity()&&fn(f.elements)
-      f.querySelector('div').innerHTML=values?values.map((v,i)=>`<div class="outcome group ${v?'good':''}"><a href="#basic/${labels[i][0]}">${labels[i][1]} ↗</a><strong>${v?t('✓ 滿足','✓ Sim'):t('不滿足','Não')}</strong></div>`).join(''):`<p class="note">${t('請確認數值範圍及相互關係。','Verifique os valores e a sua relação.')}</p>`
+    <p class="muted">${t("假設席位及投票均有效。一般通過須超過全體一半，發回原案重議須至少全體三分之二。", "Pressupõem-se mandatos e votos válidos. Maioria de todos os deputados na regra geral e pelo menos dois terços na reapreciação do texto original.")}</p></div>
+    <div class="panel stack"><h2>${t("身分與任職條件", "Residência e cargos")}</h2>
+    <p>${t("年滿四十歲，連續通常居澳十九年，能通過哪幾項條件？", "Com quarenta anos de idade e dezanove de residência habitual, que condições se verificam?")}</p>
+    <form id="person">${field("age", t("周歲", "Idade"), 40)}${field("years", t("連續通常居澳年數", "Anos consecutivos de residência habitual em Macau"), 19)}
+    <label>${t("國籍", "Nacionalidade")} <select name="citizen">${opt("cn", t("中國", "Chinesa"))}${opt("pt", t("葡萄牙", "Portuguesa"))}</select></label>
+    ${yes("born", t("在澳門出生", "Nascimento em Macau"))}${yes("domicile", t("以澳門為永久居住地", "Domicílio permanente em Macau"))}
+    <div aria-live="polite"></div></form><p class="muted">${t("限定中國或葡萄牙公民，假設不循父母身分取得資格。只測試所列條件，未處理選任程序。", "Só para cidadãos chineses ou portugueses, sem aquisição por filiação. Não se avalia o procedimento de nomeação.")}</p></div></div>`,
+  );
+  function bind(id, labels, fn) {
+    const f = $("#" + id);
+    f.onsubmit = (ev) => ev.preventDefault();
+    f.oninput = () => {
+      const values = f.checkValidity() && fn(f.elements);
+      f.querySelector("div").innerHTML = values
+        ? values
+            .map(
+              (v, i) =>
+                `<div class="outcome group ${v ? "good" : ""}"><a href="#basic/${labels[i][0]}">${labels[i][1]} ↗</a><strong>${v ? t("✓ 滿足", "✓ Sim") : t("不滿足", "Não")}</strong></div>`,
+            )
+            .join("")
+        : `<p class="note">${t("請確認數值範圍及相互關係。", "Verifique os valores e a sua relação.")}</p>`;
+    };
+    f.oninput();
+  }
+  bind(
+    "votes",
+    [
+      [77, t("開會法定人數", "Quórum")],
+      [77, t("一般通過門檻", "Maioria geral")],
+      [51, t("原案重議門檻", "Reapreciação")],
+    ],
+    (f) => {
+      const a = +f.total.value,
+        b = +f.present.value,
+        c = +f.yes.value;
+      return a > 0 && c <= b && b <= a && Model.votes(a, b, c);
+    },
+  );
+  bind(
+    "person",
+    [
+      [24, t("永久性居民", "Residência permanente")],
+      [63, t("主要官員條件", "Principais cargos")],
+      [46, t("行政長官條件", "Chefe do Executivo")],
+    ],
+    (f) =>
+      +f.age.value <= 130 &&
+      +f.years.value <= +f.age.value &&
+      Model.person(
+        +f.age.value,
+        +f.years.value,
+        f.citizen.value === "cn",
+        f.born.checked,
+        f.domicile.checked,
+      ),
+  );
+}
+const labels = {
+  link: ["文字與連結", "Texto e ligação"],
+  "basic-absent": ["基本法條號", "Artigo da Lei Básica"],
+  inactive: ["廢止標記", "Marca de revogação"],
+  absent: ["同法查找", "Remissão interna"],
+  cycle: ["定義互引", "Definições recíprocas"],
+  paired_basic: ["基本法連結", "Ligações à Lei Básica"],
+  paired_self: ["同法條號", "Artigos internos"],
+  paired_diploma: ["文書連結", "Ligações a diplomas"],
+  paired_time: ["時間", "Tempo"],
+  paired_rate: ["百分比", "Percentagens"],
+  paired_money: ["金額", "Montantes"],
+};
+function research() {
+  const studies = [
+    [
+      "basic/77",
+      t("一半出席，全票仍不足？", "Unanimidade sem maioria?"),
+      t(
+        "32 人中 16 人出席，全體出席者贊成仍未超過全體議員的一半。",
+        "Com 16 de 32 deputados presentes, 16 votos não excedem metade do total.",
+      ),
+    ],
+    [
+      "law/45888",
+      t("相同提述，不同連結", "Mesmas remissões, ligações distintas"),
+      t(
+        "第 7/2025 號法律重公布的文本同時提及基本法第 50、64 條。中、葡頁面分別連到其中一條。",
+        "No texto republicado pela Lei n.º 7/2025, as duas línguas mencionam os artigos 50.º e 64.º, mas ligam a artigos diferentes.",
+      ),
+    ],
+    [
+      "law/46531",
+      t("第 130 條藏在哪裏？", "Onde está o artigo 130.º?"),
+      t(
+        "第 5/2026 號法律只有 50 條。第 46 條內的第 130 條屬於正在修改的第 8/2021 號法律。",
+        "A Lei n.º 5/2026 tem 50 artigos. O artigo 130.º citado no artigo 46.º pertence à Lei n.º 8/2021.",
+      ),
+    ],
+  ];
+  main.innerHTML = page(
+    t("研究發現", "Estudos"),
+    `
+  <div class="cards">${studies.map(([href, title, p], i) => `<a class="panel" href="#${href}"><small>0${i + 1}</small><h3>${title} ↗</h3><p>${p}</p></a>`).join("")}</div>
+  <h2>${t("核查範圍", "Âmbito da análise")}</h2>
+  <div class="panel stack"><p>${t(`中、葡目錄分別有 ${fmt(info.lists.cn)} 及 ${fmt(info.lists.pt)} 筆，另收錄基本法。已取得 ${fmt(stats.stored)} 筆版本的原始文件，當中 ${fmt(stats.with_blocks)} 筆抽取到文字。共識別 ${fmt(stats.mentions)} 次條號提述和 ${fmt(stats.explicit)} 個指定類型連結。`, `Listas com ${fmt(info.lists.cn)} e ${fmt(info.lists.pt)} registos, mais a Lei Básica. ${fmt(stats.stored)} versões com ficheiro e ${fmt(stats.with_blocks)} com blocos de texto. ${fmt(stats.mentions)} remissões textuais e ${fmt(stats.explicit)} ligações seleccionadas.`)}</p>
+  <p>${info.roundtrip ? t(`Lean 已逐一還原並核對 ${fmt(info.roundtrip.files)} 份檔案，包含目錄及公報索引頁。`, `O Lean reconstituiu ${fmt(info.roundtrip.files)} ficheiros, incluindo índices e sumários.`) : t("全文還原核查尚未完成。", "Verificação integral pendente.")}</p></div>
+  <div class="group"><h2>${t("待覆核樣本", "Amostras para revisão")}</h2><select id="filter" aria-label="${t("類別", "Categoria")}">${Object.keys(
+    labels,
+  )
+    .filter((k) => info.indicators[k])
+    .map((k) => opt(k, labels[k][+pt] + " · " + fmt(info.indicators[k])))
+    .join("")}</select></div>
+  <p class="note">${t("這些是機器比對線索，可能來自翻譯、排版、修訂引文或抽取限制。雙語欄按中文 / 葡文列出各自獨有的值。", "Indícios automáticos sujeitos a diferenças de redacção, alterações e limites de extracção. Valores exclusivos na ordem chinês / português.")}</p>
+  <div class="list" id="leads"></div>`,
+  );
+  $("#filter").onchange = () => {
+    $("#leads").innerHTML = REVIEW.filter((x) => x[3] === $("#filter").value)
+      .map(
+        ([key, lang, pos, kind, obs]) =>
+          `<a class="row" href="#law/${e(key)}?lang=${lang}&amp;pos=${pos}"><span class="tag">${e(key)}</span><span><strong>${e(docTitle(key))}</strong><span class="desc">${e(obs)}</span></span><span class="arrow">→</span></a>`,
+      )
+      .join("");
+  };
+  $("#filter").onchange();
+}
+function missing() {
+  main.innerHTML = page(t("找不到紀錄", "Registo não encontrado"), "");
+}
+const lookup = new Map();
+function route() {
+  revision++;
+  const [hash, query] = location.hash.slice(1).split("?");
+  const [view = "home", id] = hash.split("/");
+  if (view === "content") return main.focus();
+  nav(view || "home");
+  const params = new URLSearchParams(query);
+  if (view === "basic") basic(id);
+  else if (view === "lab") lab();
+  else if (view === "law") law(id, params);
+  else if (view === "research") research();
+  else home(params);
+  document.title =
+    ($("h1")?.textContent || "澳門法例") + " · Macau Law in Lean";
+  main.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+async function start() {
+  catalogue = await unpack(CATALOGUE);
+  catalogue.sort((a, b) => (Number(b[0]) || 0) - (Number(a[0]) || 0));
+  byID = new Map(catalogue.map((r) => [r[0], r]));
+  const codes = {
+    法律: "lei",
+    法令: "dl",
+    行政法規: "rega",
+    行政命令: "orde",
+    行政長官批示: "despce",
+    行政長官公告: "avce",
+  };
+  for (const r of catalogue) {
+    r.kind = kind(r);
+    r.search = Model.fold([r[0], r[1]?.[1], r[2]?.[1]].join("|"));
+    const m = r[1]?.[0].match(/^第(\d+)\/(\d+)(?:\/M)?號(.+)$/);
+    if (m && Object.hasOwn(codes, m[3])) {
+      const key = codes[m[3]] + "-" + Number(m[1]) + "-" + m[2];
+      lookup.set(key, lookup.has(key) ? null : "#law/" + r[0]);
     }
-    f.oninput()
   }
-  bind('votes',[[77,t('開會法定人數','Quórum')],[77,t('一般通過門檻','Maioria geral')],[51,t('原案重議門檻','Reapreciação')]],f=>{
-    const a=+f.total.value,b=+f.present.value,c=+f.yes.value
-    return a>0&&c<=b&&b<=a&&Model.votes(a,b,c)
-  })
-  bind('person',[[24,t('永久性居民','Residência permanente')],[63,t('主要官員條件','Principais cargos')],[46,t('行政長官條件','Chefe do Executivo')]],f=>
-    +f.age.value<=130&&+f.years.value<=+f.age.value&&Model.person(+f.age.value,+f.years.value,f.citizen.value==='cn',f.born.checked,f.domicile.checked))
+  $("#lang").onclick = () => {
+    pt = !pt;
+    route();
+  };
+  window.addEventListener("hashchange", route);
+  route();
 }
-const labels={
-  link:['文字與連結','Texto e ligação'], 'basic-absent':['基本法條號','Artigo da Lei Básica'],
-  inactive:['廢止標記','Marca de revogação'],absent:['同法查找','Remissão interna'],cycle:['定義互引','Definições recíprocas'],
-  paired_basic:['基本法連結','Ligações à Lei Básica'],paired_self:['同法條號','Artigos internos'],
-  paired_diploma:['文書連結','Ligações a diplomas'],paired_time:['時間','Tempo'],paired_rate:['百分比','Percentagens'],paired_money:['金額','Montantes']
-}
-function research(){
-  const studies=[
-    ['basic/77',t('一半出席，全票仍不足？','Unanimidade sem maioria?'),t('32 人中 16 人出席，全體出席者贊成仍未超過全體議員的一半。','Com 16 de 32 deputados presentes, 16 votos não excedem metade do total.')],
-    ['law/45888',t('相同提述，不同連結','Mesmas remissões, ligações distintas'),t('第 7/2025 號法律重公布的文本同時提及基本法第 50、64 條。中、葡頁面分別連到其中一條。','No texto republicado pela Lei n.º 7/2025, as duas línguas mencionam os artigos 50.º e 64.º, mas ligam a artigos diferentes.')],
-    ['law/46531',t('第 130 條藏在哪裏？','Onde está o artigo 130.º?'),t('第 5/2026 號法律只有 50 條。第 46 條內的第 130 條屬於正在修改的第 8/2021 號法律。','A Lei n.º 5/2026 tem 50 artigos. O artigo 130.º citado no artigo 46.º pertence à Lei n.º 8/2021.')]
-  ]
-  main.innerHTML=page(t('研究發現','Estudos'),`
-  <div class="cards">${studies.map(([href,title,p],i)=>`<a class="panel" href="#${href}"><small>0${i+1}</small><h3>${title} ↗</h3><p>${p}</p></a>`).join('')}</div>
-  <h2>${t('核查範圍','Âmbito da análise')}</h2>
-  <div class="panel stack"><p>${t(`中、葡目錄分別有 ${fmt(info.lists.cn)} 及 ${fmt(info.lists.pt)} 筆，另收錄基本法。已取得 ${fmt(stats.stored)} 筆版本的原始文件，當中 ${fmt(stats.with_blocks)} 筆抽取到文字。共識別 ${fmt(stats.mentions)} 次條號提述和 ${fmt(stats.explicit)} 個指定類型連結。`,`Listas com ${fmt(info.lists.cn)} e ${fmt(info.lists.pt)} registos, mais a Lei Básica. ${fmt(stats.stored)} versões com ficheiro e ${fmt(stats.with_blocks)} com blocos de texto. ${fmt(stats.mentions)} remissões textuais e ${fmt(stats.explicit)} ligações seleccionadas.`)}</p>
-  <p>${info.roundtrip?t(`Lean 已逐一還原並核對 ${fmt(info.roundtrip.files)} 份檔案，包含目錄及公報索引頁。`,`O Lean reconstituiu ${fmt(info.roundtrip.files)} ficheiros, incluindo índices e sumários.`):t('全文還原核查尚未完成。','Verificação integral pendente.')}</p></div>
-  <div class="group"><h2>${t('待覆核樣本','Amostras para revisão')}</h2><select id="filter" aria-label="${t('類別','Categoria')}">${Object.keys(labels).filter(k=>info.indicators[k]).map(k=>opt(k,labels[k][+pt]+' · '+fmt(info.indicators[k]))).join('')}</select></div>
-  <p class="note">${t('這些是機器比對線索，可能來自翻譯、排版、修訂引文或抽取限制。雙語欄按中文 / 葡文列出各自獨有的值。','Indícios automáticos sujeitos a diferenças de redacção, alterações e limites de extracção. Valores exclusivos na ordem chinês / português.')}</p>
-  <div class="list" id="leads"></div>`)
-  $('#filter').onchange=()=>{
-    $('#leads').innerHTML=REVIEW.filter(x=>x[3]===$('#filter').value).map(([key,lang,pos,kind,obs])=>`<a class="row" href="#law/${e(key)}?lang=${lang}&amp;pos=${pos}"><span class="tag">${e(key)}</span><span><strong>${e(docTitle(key))}</strong><span class="desc">${e(obs)}</span></span><span class="arrow">→</span></a>`).join('')
-  }
-  $('#filter').onchange()
-}
-function missing(){main.innerHTML=page(t('找不到紀錄','Registo não encontrado'),'')}
-const lookup=new Map()
-function route(){
-  revision++
-  const [hash,query]=location.hash.slice(1).split('?')
-  const [view='home',id]=hash.split('/')
-  if(view==='content')return main.focus()
-  nav(view||'home')
-  const params=new URLSearchParams(query)
-  if(view==='basic')basic(id)
-  else if(view==='lab')lab()
-  else if(view==='law')law(id,params)
-  else if(view==='research')research()
-  else home(params)
-  document.title=($('h1')?.textContent||'澳門法例')+' · Macau Law in Lean'
-  main.focus({preventScroll:true})
-  window.scrollTo(0,0)
-}
-async function start(){
-  catalogue=await unpack(CATALOGUE)
-  byID=new Map(catalogue.map(r=>[r[0],r]))
-  const codes={'法律':'lei','法令':'dl','行政法規':'rega','行政命令':'orde','行政長官批示':'despce','行政長官公告':'avce'}
-  for(const r of catalogue){
-    r.kind=kind(r)
-    r.search=Model.fold([r[0],r[1]?.[1],r[2]?.[1]].join('|'))
-    const m=r[1]?.[0].match(/^第(\d+)\/(\d+)(?:\/M)?號(.+)$/)
-    if(m&&Object.hasOwn(codes,m[3])){
-      const key=codes[m[3]]+'-'+Number(m[1])+'-'+m[2]
-      lookup.set(key,lookup.has(key)?null:'#law/'+r[0])
-    }
-  }
-  $('#lang').onclick=()=>{pt=!pt;route()}
-  window.addEventListener('hashchange',route)
-  route()
-}
-start().catch(err=>{main.textContent='無法載入離線索引 · Erro ao carregar o índice · '+err.message;console.error(err)})
+start().catch((err) => {
+  main.textContent =
+    "無法載入離線索引 · Erro ao carregar o índice · " + err.message;
+  console.error(err);
+});

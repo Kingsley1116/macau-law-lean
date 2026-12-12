@@ -1,110 +1,184 @@
 """Resolve each listing against its Gazette issue. Fetch shared pages once."""
-import hashlib, json, re, threading, time, sys, unicodedata
-from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import urljoin, urlsplit, urldefrag
-from pathlib import Path
-import requests
-from lxml import html
-from catalogue import LIST, entries
 
-BASE='https://bo.dsaj.gov.mo'
-BASIC={l:f'{BASE}/bo/i/1999/leibasica{l}/default.asp' for l in ('cn','pt')}
-CACHE=Path('.cache/files')
+import hashlib
+import json
+import re
+import sys
+import threading
+import time
+import unicodedata
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from urllib.parse import urldefrag, urljoin, urlsplit
+
+import requests
+from catalogue import LIST, entries
+from lxml import html
+
+BASE = "https://bo.dsaj.gov.mo"
+BASIC = {l: f"{BASE}/bo/i/1999/leibasica{l}/default.asp" for l in ("cn", "pt")}
+CACHE = Path(".cache/files")
+
+
 def key(url):
     return hashlib.sha256(urldefrag(url).url.encode()).hexdigest()
+
+
 def file(url):
-    k=key(url)
-    return CACHE/k[:2]/k
-def decode(b,lang):
-    m=re.search(rb'charset\s*=\s*["\']?([\w-]+)',b[:3000],re.I)
-    enc=m[1].lower().decode() if m else ''
-    if enc in ('utf-8','utf8'): return b.decode('utf8','replace')
-    if enc in ('big5','big-5','big5-hkscs') or (not enc and lang=='cn'):
-        try: return b.decode('cp950')
-        except UnicodeDecodeError: return b.decode('big5hkscs','replace')
-    return b.decode('cp1252','replace')
+    k = key(url)
+    return CACHE / k[:2] / k
+
+
+def decode(b, lang):
+    m = re.search(rb'charset\s*=\s*["\']?([\w-]+)', b[:3000], re.I)
+    enc = m[1].lower().decode() if m else ""
+    if enc in ("utf-8", "utf8"):
+        return b.decode("utf8", "replace")
+    if enc in ("big5", "big-5", "big5-hkscs") or (not enc and lang == "cn"):
+        try:
+            return b.decode("cp950")
+        except UnicodeDecodeError:
+            return b.decode("big5hkscs", "replace")
+    return b.decode("cp1252", "replace")
+
+
 def clean(url):
-    return url.replace('http://bo.dsaj.gov.mo/','https://bo.dsaj.gov.mo/').replace('https://bo.io.gov.mo/','https://bo.dsaj.gov.mo/').replace('http://bo.io.gov.mo/','https://bo.dsaj.gov.mo/')
+    return (
+        url.replace("http://bo.dsaj.gov.mo/", "https://bo.dsaj.gov.mo/")
+        .replace("https://bo.io.gov.mo/", "https://bo.dsaj.gov.mo/")
+        .replace("http://bo.io.gov.mo/", "https://bo.dsaj.gov.mo/")
+    )
+
+
 def safe(url):
-    p=urlsplit(url)
-    return p.scheme=='https' and p.netloc in ('bo.dsaj.gov.mo','images.bo.dsaj.gov.mo') and p.path.startswith(('/bo/','//bo/','/BO/'))
-local=threading.local()
-lock=threading.Lock()
-last=0
-INTERVAL=.23
+    p = urlsplit(url)
+    return (
+        p.scheme == "https"
+        and p.netloc in ("bo.dsaj.gov.mo", "images.bo.dsaj.gov.mo")
+        and p.path.startswith(("/bo/", "//bo/", "/BO/"))
+    )
+
+
+local = threading.local()
+lock = threading.Lock()
+last = 0
+INTERVAL = 0.23
+
+
 def fetch(url):
     global last
-    url=urldefrag(url).url
-    path=file(url)
-    if path.exists(): return True
-    if not safe(url): return False
-    if not hasattr(local,'http'): local.http=requests.Session()
+    url = urldefrag(url).url
+    path = file(url)
+    if path.exists():
+        return True
+    if not safe(url):
+        return False
+    if not hasattr(local, "http"):
+        local.http = requests.Session()
     for attempt in range(3):
         with lock:
-            time.sleep(max(0,last+INTERVAL-time.monotonic()))
-            last=time.monotonic()
+            time.sleep(max(0, last + INTERVAL - time.monotonic()))
+            last = time.monotonic()
         try:
-            r=local.http.get(url,timeout=35)
-            if r.status_code in (403,404,410): return False
-            if r.status_code==429:
-                with lock: last=time.monotonic()+60
+            r = local.http.get(url, timeout=35)
+            if r.status_code in (403, 404, 410):
+                return False
+            if r.status_code == 429:
+                with lock:
+                    last = time.monotonic() + 60
             r.raise_for_status()
-            if not safe(r.url) or len(r.content)<200: return False
-            if url.lower().endswith('.pdf'):
-                if not r.content.startswith(b'%PDF'): return False
-            elif not re.search(rb'<html|<!doctype',r.content[:3000],re.I): return False
-            path.parent.mkdir(parents=True,exist_ok=True)
-            tmp=path.with_suffix(f'.{threading.get_ident()}.part')
+            if not safe(r.url) or len(r.content) < 200:
+                return False
+            if url.lower().endswith(".pdf"):
+                if not r.content.startswith(b"%PDF"):
+                    return False
+            elif not re.search(rb"<html|<!doctype", r.content[:3000], re.I):
+                return False
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(f".{threading.get_ident()}.part")
             tmp.write_bytes(r.content)
             tmp.replace(path)
             return True
         except requests.RequestException as e:
-            print(url,e,flush=True)
+            print(url, e, flush=True)
             time.sleep(2**attempt)
     return False
 
+
 def norm(s):
-    return re.sub(r'[^a-z0-9\u3400-\u9fff]','',unicodedata.normalize('NFKD',s.lower()))
-def links(url,lang):
-    tree=html.fromstring(decode(file(url).read_bytes(),lang))
-    found={}
-    for a in tree.xpath('//a[@href]'):
-        title=norm(a.text_content())
-        dest=clean(urljoin(url,a.get('href').strip()))
-        if not title or not safe(dest) or dest==url: continue
-        found.setdefault(title,set()).add(dest)
+    return re.sub(
+        r"[^a-z0-9\u3400-\u9fff]", "", unicodedata.normalize("NFKD", s.lower())
+    )
+
+
+def links(url, lang):
+    tree = html.fromstring(decode(file(url).read_bytes(), lang))
+    found = {}
+    for a in tree.xpath("//a[@href]"):
+        title = norm(a.text_content())
+        dest = clean(urljoin(url, a.get("href").strip()))
+        if not title or not safe(dest) or dest == url:
+            continue
+        found.setdefault(title, set()).add(dest)
     return found
 
-def resolve(path,pool):
-    rows=list(entries(path))
-    issues={urldefrag(clean(r['url'])).url for r in rows if r['url']}
-    tables={u:links(u,path.name[:2]) for u,ok in zip(sorted(issues),pool.map(fetch,sorted(issues))) if ok}
+
+def resolve(path, pool):
+    rows = list(entries(path))
+    issues = {urldefrag(clean(r["url"])).url for r in rows if r["url"]}
+    tables = {
+        u: links(u, path.name[:2])
+        for u, ok in zip(sorted(issues), pool.map(fetch, sorted(issues)))
+        if ok
+    }
     for r in rows:
-        r['url']=urldefrag(clean(r['url'])).url
-        choices=tables.get(r['url'],{}).get(norm(r['title']),set())
-        r['source']=next(iter(choices)) if len(choices)==1 else ''
-        r['state']='ambiguous' if choices else 'unresolved'
-    urls=sorted({urldefrag(r['source']).url for r in rows if r['source']})
-    status=dict(zip(urls,pool.map(fetch,urls)))
+        r["url"] = urldefrag(clean(r["url"])).url
+        choices = tables.get(r["url"], {}).get(norm(r["title"]), set())
+        r["source"] = next(iter(choices)) if len(choices) == 1 else ""
+        r["state"] = "ambiguous" if choices else "unresolved"
+    urls = sorted({urldefrag(r["source"]).url for r in rows if r["source"]})
+    status = dict(zip(urls, pool.map(fetch, urls)))
     for r in rows:
-        if r['source']: r['state']='stored' if status[urldefrag(r['source']).url] else 'unavailable'
+        if r["source"]:
+            r["state"] = (
+                "stored" if status[urldefrag(r["source"]).url] else "unavailable"
+            )
     return rows
 
+
 def run(watch):
-    out=Path('.cache/resolved')
-    out.mkdir(parents=True,exist_ok=True)
+    out = Path(".cache/resolved")
+    out.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(4) as pool:
-        for url in BASIC.values(): assert fetch(url),url
+        for url in BASIC.values():
+            assert fetch(url), url
         while True:
-            paths=sorted((p for p in LIST.glob('*') if p.name[2:].isdigit()),key=lambda p:int(p.name[2:]))
+            paths = sorted(
+                (p for p in LIST.glob("*") if p.name[2:].isdigit()),
+                key=lambda p: int(p.name[2:]),
+            )
             for path in paths:
-                dest=out/path.name
-                if dest.exists(): continue
-                rows=resolve(path,pool)
-                tmp=dest.with_suffix('.part')
-                tmp.write_text(json.dumps(rows,ensure_ascii=False))
+                dest = out / path.name
+                if dest.exists():
+                    continue
+                rows = resolve(path, pool)
+                tmp = dest.with_suffix(".part")
+                tmp.write_text(json.dumps(rows, ensure_ascii=False))
                 tmp.replace(dest)
-                print(path,len(rows),sum(r['state']=='stored' for r in rows),flush=True)
-            if not watch or (LIST/'complete').exists() and len(paths)==len(list(LIST.glob('[cp]*[0-9]'))): break
+                print(
+                    path,
+                    len(rows),
+                    sum(r["state"] == "stored" for r in rows),
+                    flush=True,
+                )
+            if (
+                not watch
+                or (LIST / "complete").exists()
+                and len(paths) == len(list(LIST.glob("[cp]*[0-9]")))
+            ):
+                break
             time.sleep(3)
-if __name__=='__main__': run('--watch' in sys.argv)
+
+
+if __name__ == "__main__":
+    run("--watch" in sys.argv)

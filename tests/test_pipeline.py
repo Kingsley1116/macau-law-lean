@@ -1,0 +1,160 @@
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import roundtrip
+from analysis import compare, metrics, refs, terms
+from catalogue import entries, page
+from harvest import decode, key, norm, safe
+from parse import heading, number, quotations, structure
+from rules import rules
+
+
+class Data(unittest.TestCase):
+    def test_encodings(self):
+        for lang, source, enc in [
+            ("cn", "澳門基本法", "big5"),
+            ("pt", "Região · Artigo 1.º", "cp1252"),
+        ]:
+            self.assertEqual(decode(source.encode(enc), lang), source)
+        self.assertEqual(
+            decode(b"charset=utf-8 " + "澳門".encode(), "cn"), "charset=utf-8 澳門"
+        )
+
+    def test_listing(self):
+        with tempfile.TemporaryDirectory() as t:
+            p = Path(t) / "cn1"
+            raw = """找到1項結果<Text>-</Text>瀏覽: 1<Text>/</Text>1
+              <td class="col-md-9"><a href="/cn/bo/a/link/123">第1號法律</a>, 摘要</td>
+              <td class="r"><a href='https://bo.dsaj.gov.mo/bo/i/'>第1期</a></td>"""
+            p.write_text(raw)
+            r = list(entries(p))[0]
+            self.assertEqual((r["id"], r["title"]), ("123", "第1號法律"))
+            p.write_text(raw.replace("找到1", "找到2"))
+            with self.assertRaises(ValueError):
+                page(p)
+            p.write_text("<html>Unavailable</html>")
+            with self.assertRaises(ValueError):
+                page(p)
+
+    def test_integrity(self):
+        self.assertTrue(safe("https://bo.dsaj.gov.mo/bo/i/test.asp"))
+        self.assertFalse(safe("https://bo.dsaj.gov.mo.example.com/bo/test"))
+        self.assertFalse(safe("file:///bo/other"))
+        self.assertEqual(
+            key("https://bo.dsaj.gov.mo/bo/x#1"), key("https://bo.dsaj.gov.mo/bo/x#2")
+        )
+        self.assertEqual(norm("Portaria n.º 2/2022"), norm("PORTARIA N.o 2 / 2022"))
+
+    def test_headings(self):
+        self.assertEqual(number("一百零二"), 102)
+        self.assertEqual(number("十五萬"), 150000)
+        self.assertEqual(number("二零二六"), 2026)
+        for a, b in [
+            ("第九章", "CAPÍTULO IX"),
+            ("第一百四十五條", "Artigo 145.º"),
+            ("附件二", "Anexo II"),
+            ("第一節", "SECÇÃO I"),
+            ("第三條-A", "Artigo 3.º-A"),
+        ]:
+            self.assertIsNotNone(heading(a))
+            self.assertEqual(heading(a), heading(b))
+        self.assertIsNone(heading("本法律第三條"))
+        self.assertIsNone(heading("artigo 1.º da lei"))
+
+    def test_hierarchy(self):
+        a = structure(
+            [
+                "第一章",
+                "第一節",
+                "第一條",
+                "一、試驗",
+                "（一）款",
+                "第二條",
+                "（一）直接",
+                "附件一",
+                "第一條",
+            ]
+        )
+        self.assertEqual([p for k, n, p, i in a], [0, 1, 2, 3, 4, 2, 6, 0, 8])
+        self.assertEqual(
+            structure(["Artigo 1.º", "1. Teste", "a) Sim", "b) Não"])[-1],
+            ("I", "b", 2, 4),
+        )
+
+    def test_quotes(self):
+        blocks = [
+            "第四十六條",
+            "“第一百二十四條",
+            "一、條文",
+            "第一百三十條",
+            "本法律第一百一十七條。”",
+            "第四十七條",
+        ]
+        self.assertEqual(list(quotations(blocks)), [2, 3, 4, 5])
+        nodes = structure(blocks)
+        self.assertEqual(len(nodes), 2)
+        _, refs0, _, issues = metrics(blocks, "cn", nodes, [])
+        self.assertIn((5, "117", "quoted"), refs0)
+        self.assertFalse(issues)
+
+    def test_links(self):
+        lines = ["第一條", "本法律第二條。", "第四條"]
+        edges = [
+            (
+                1,
+                "第七十一條",
+                "https://bo.dsaj.gov.mo/bo/i/1999/leibasica/index_cn.asp#a72",
+            )
+        ]
+        ts, _, _, issues = metrics(lines, "cn", structure(lines), edges)
+        self.assertIn(("absent", 2, "2"), issues)
+        self.assertIn(("gap", 0, "1…4"), issues)
+        self.assertIn(("link", 1, "71→72"), issues)
+        self.assertEqual(ts["basic"], ["72"])
+        self.assertEqual(
+            [v for _, v in refs("artigos 98.º e 99.º", "pt")], ["98", "99"]
+        )
+        self.assertEqual(
+            sorted(v for _, v in refs("第九十八條和九十九條", "cn")), ["98", "99"]
+        )
+
+    def test_time_amount_and_rate(self):
+        a = metrics(["十日內，澳門元五萬元，百分之十五"], "cn", [], [])[0]
+        b = metrics(["10 dias, 50 000 patacas, 15%"], "pt", [], [])[0]
+        self.assertEqual(a["money"], ["50000"])
+        self.assertEqual(a["rate"], ["15"])
+        self.assertEqual(a["time"], ["10d"])
+        self.assertFalse(list(compare(a, b)))
+        b["rate"] = ["16"]
+        self.assertEqual(list(compare(a, b)), [("rate", ["15"], ["16"])])
+
+    def test_definitions(self):
+        self.assertEqual(
+            terms(["“甲項”：包括乙項", "“乙項”：不含甲項"]), [("乙項", "甲項", 2, 1)]
+        )
+
+    def test_rules(self):
+        self.assertEqual(sorted({r[0] for r in rules()}), list(range(1, 146)))
+        for _, mode, literals, c, p in rules():
+            self.assertTrue(mode and literals and c and p)
+            self.assertTrue(all(a and b for a, b, _ in literals))
+
+    @unittest.skipUnless(os.environ.get("TEST_LEAN"), "requires built Lean")
+    def test_identical_binary(self):
+        with tempfile.TemporaryDirectory() as d:
+            old = roundtrip.ROOT
+            roundtrip.ROOT = Path(d)
+            self.addCleanup(setattr, roundtrip, "ROOT", old)
+            p = Path(d) / "data"
+            p.write_bytes(bytes(range(256)) * 100)
+            self.assertEqual(list(roundtrip.verify([p]))[0][1], 25600)
+            name = "X"
+            raw = b"abc"
+            with self.assertRaises(ValueError):
+                roundtrip.compile_and_compare(
+                    {name: (raw, roundtrip.code(b"abd", name))}
+                )
