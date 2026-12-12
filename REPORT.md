@@ -445,14 +445,17 @@
 
 檔名不同也可能載有同一篇。[第 110/GM/88 號批示](site/index.html#law/print-4d2d05576f184efc)在葡文目錄連到 [`ds-110-88.pdf` 第 1 頁](https://images.bo.dsaj.gov.mo/bo/i/88/43/ds-110-88.pdf#page=1)，中文目錄連到 [`pt-126-88-cn.pdf` 第 3 頁](https://images.bo.dsaj.gov.mo/bo/i/88/43/pt-126-88-cn.pdf#page=3)。翻到兩份掃描的印刷頁碼 **4208**，都能讀到該批示的標題。閱讀器保留兩個檔案、兩個 PDF 頁序和一個印刷頁碼。
 
-另有四篇可以從整期或副刊找回。表中連結可跳至標題所在頁。整期掃描沒有分拆成獨立文書，也沒有假設掃描包含兩種語文的全文。
+四篇的兩份目錄都指向別的文書，另一篇的單篇連結沒有取得檔案。五篇都可以從整期或副刊找回。表中連結可跳至標題所在頁。整期掃描沒有分拆成獨立文書，也沒有假設掃描包含兩種語文的全文。
 
 | 批示 | 目錄圖示連到的標題 | 核對的印刷頁 | PDF 頁序 |
 | --- | --- | ---: | ---: |
+| [90/82](site/index.html#law/print-2654f1d1591dbf03) | 中文目錄的單篇 PDF 未能取得 | [1942](https://images.bo.dsaj.gov.mo/bo/i/82/43/bo-i-43-82.pdf#page=18) | 18 |
 | [100/GM/89](site/index.html#law/print-dcb76d5f4fd4a711) | 第 159/89/M 號訓令 | [4938](https://images.bo.dsaj.gov.mo/bo/i/89/36/bo-i-36-89.pdf#page=60) | 60 |
 | [9/SASAS/90](site/index.html#law/print-6d4e0a5fb437ee28) | 第 7/SASAS/90 號批示 | [1060](https://images.bo.dsaj.gov.mo/bo/i/90/11/bo-i-11-sup-90.pdf#page=6) | 6 |
-| [1/SAJ/97](site/index.html#law/print-0ebd1e60636b9166) | 中文目錄指向第 11/GM/97 號批示 | [724](https://images.bo.dsaj.gov.mo/bo/ii/97/08/bo-ii-8-97.pdf#page=12) | 12 |
+| [1/SAJ/97](site/index.html#law/print-0ebd1e60636b9166) | 第 11/GM/97 號批示 | [724](https://images.bo.dsaj.gov.mo/bo/ii/97/08/bo-ii-8-97.pdf#page=12) | 12 |
 | [148/SATOP/97](site/index.html#law/print-2b3ff730977e6b0a) | 第 147/SATOP/97 號批示 | [4985](https://images.bo.dsaj.gov.mo/bo/ii/97/48/bo-ii-48-97.pdf#page=9) | 9 |
+
+[第 52/SAASO/97 號批示](site/index.html#law/print-7545569d8437144b)也能從另一份目錄找回。葡文圖示連至[第 3805 頁](https://images.bo.dsaj.gov.mo/bo/ii/97/35/satop-106-97.pdf#page=1)的第 106/SATOP/97 號批示。中文圖示連至[第 3806 頁](https://images.bo.dsaj.gov.mo/bo/ii/97/35/saaso-52-97.pdf#page=1)，頁內的葡文標題、委員會名稱及委任事項均吻合。目錄語文不能用來推斷掃描頁用了哪一種文字。
 
 **覆核範圍。** 從中葡連結不同、多篇共用一檔、檔名與編號或文書類型不同的紀錄抽查，逐頁比對標題及頁碼。相同的目錄文字和網址只記一次判斷，目錄中重複出現的紀錄仍分別保留。詳見[連結覆核表](data/scan-checks.tsv)及[整期頁碼表](data/issue-pages.tsv)。同一檔可對一篇相符、對另一篇不符。檔案雜湊改變時，舊頁碼和結論不會沿用。這是針對異常的抽查，結果不能用來估算整份公報的錯誤率。
 
@@ -514,4 +517,4 @@ O [Despacho n.º 17/GM/95](site/index.html#law/13217) mandou publicar dois despa
 
 No [sumário português de 18 de Agosto de 1999](https://bo.dsaj.gov.mo/bo/ii/99/33/bo33.asp), os ícones dos despachos n.os 15, 16 e 17/SACTC/99 apontam para a [página 4804](https://images.bo.dsaj.gov.mo/bo/ii/99/33/sactc-14-99.pdf#page=1), onde figura o n.º 14. Pelo [sumário chinês](https://bo.dsaj.gov.mo/bo/ii/99/33/bo33_cn.asp) chega-se à [página 4805](https://images.bo.dsaj.gov.mo/bo/ii/99/33/sactc-15-99.pdf#page=1), onde se lêem os três títulos. O leitor permite [comparar as ligações](site/index.html#law/print-8f5ce124dceadfa1).
 
-Por outro lado, o [Despacho n.º 110/GM/88](site/index.html#law/print-4d2d05576f184efc) aparece na primeira página de um ficheiro e na terceira de outro. O título e o número impresso da página, 4208, coincidem. A [tabela acima](#scans) permite ainda consultar quatro despachos nas edições completas. A revisão incide sobre ligações que suscitaram dúvidas. Não permite estimar uma taxa de erro global. Uma ligação excluída continua registada para consulta. Cada localização verificada depende do SHA-256 do ficheiro examinado.
+Por outro lado, o [Despacho n.º 110/GM/88](site/index.html#law/print-4d2d05576f184efc) aparece na primeira página de um ficheiro e na terceira de outro. O título e o número impresso da página, 4208, coincidem. A [tabela acima](#scans) permite ainda consultar cinco despachos nas edições completas. A revisão incide sobre ligações que suscitaram dúvidas. Não permite estimar uma taxa de erro global. Uma ligação excluída continua registada para consulta. Cada localização verificada depende do SHA-256 do ficheiro examinado.

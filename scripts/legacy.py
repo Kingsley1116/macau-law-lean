@@ -26,6 +26,89 @@ PRINTED_TITLE = re.compile(
 )
 
 
+def unlinked_heading(row, icon):
+    # Only extend the old rules for an image before the first visible text.
+    # An existing HTML title link or an icon in the abstract is out of scope.
+    if icon.find(".//img") is None or icon.text_content().strip():
+        return False
+    seen = False
+    # Stop at block boundaries even when a closing tag is missing.
+    for part in row.xpath(".//a | .//text() | .//ul | .//ol | .//li | .//p | .//hr"):
+        if part is icon:
+            seen = True
+        elif isinstance(part, str):
+            if part.strip():
+                return seen
+        elif part.tag != "a" or part.text_content().strip():
+            return False
+    return False
+
+
+def row_title(row, a):
+    text = " ".join(row.text_content().split())
+    labels = (" ".join(e.text_content().split()) for e in row.iter("b", "strong"))
+    bold = next(labels, "")
+    if unlinked_heading(row, a):
+        # Sometimes the first bold element wraps only the icon.
+        bold = bold or next(filter(None, labels), "")
+        # The comma in Despacho, n.º 29/GM/89 belongs to the title.
+        if bold.startswith("Despacho, n.") and text.startswith(bold):
+            text = text.replace("Despacho, n.", "Despacho n.", 1)
+            bold = bold.replace("Despacho, n.", "Despacho n.", 1)
+        # A Chinese order can be plain text or span several tags.
+        # Require a separator (including the old control character), or
+        # a complete bold heading immediately followed by abstract prose.
+        order = re.match(r"第[0-9][0-9a-zA-Z./-]*號批示", text.replace("/ ", "/"))
+        if order:
+            rest = order.string[order.end() :]
+            if rest.startswith((" ", "——", "－", "\x19")) or (
+                bold == order[0] and rest.startswith(("關於", "訂定", "免除"))
+            ):
+                return order[0]
+    name = short_title(text)
+    prefix = short_title(bold)
+    # The last digit can fall outside the bold tag (6/SAAEJ/95).
+    if name.startswith((prefix + " ", prefix + ". ")) and PRINTED_TITLE.fullmatch(
+        prefix
+    ):
+        return prefix
+    return name
+
+
+def standalone_title(a):
+    # Some issues omit the paragraph around an icon and its heading.
+    # Require an entire block: image link, bold serial, then abstract list.
+    previous = a.getprevious()
+    before = previous.tail if previous is not None else a.getparent().text
+    label = a.getnext()
+    if (
+        a.getparent().tag != "div"
+        or (previous is not None and previous.tag not in ("p", "ul"))
+        or (before or "").strip()
+        or a.find("img") is None
+        or a.text_content().strip()
+        or (a.tail or "").strip()
+        or label is None
+        or label.tag not in ("b", "strong")
+        or len(label)
+        or (label.tail or "").strip()
+    ):
+        return ""
+    abstract = label.getnext()
+    if (
+        abstract is None
+        or abstract.tag != "ul"
+        or not len(abstract)
+        or abstract[0].tag != "li"
+        or not abstract[0].text_content().strip()
+    ):
+        return ""
+    title = " ".join(label.text_content().split()).removesuffix(":")
+    if re.fullmatch(r"(Despacho|Portaria) n\.[º°o] ?[0-9][0-9a-zA-Z./-]*", title):
+        return title
+    return ""
+
+
 def pdf_index(base, s):
     targets = defaultdict(set)
     tree = html.fromstring(s)
@@ -38,22 +121,14 @@ def pdf_index(base, s):
         for parent in a.iterancestors():
             if parent.tag not in ("p", "li"):
                 continue
-            text = parent.text_content()
-            name = short_title(text)
-            # Older rows can separate the title from the abstract only by
-            # font weight. Never use a later bold citation in that abstract.
-            first = parent.xpath(".//b|.//strong")
-            if first:
-                prefix = short_title(first[0].text_content())
-                # The last digit can fall outside the bold tag (6/SAAEJ/95).
-                if name.startswith(
-                    (prefix + " ", prefix + ". ")
-                ) and PRINTED_TITLE.fullmatch(prefix):
-                    name = prefix
+            name = row_title(parent, a)
             if name and re.search(r"\d", name) and len(name) < 160:
                 targets[norm(name)].add(url)
             break
         else:
+            if title := standalone_title(a):
+                targets[norm(title)].add(url)
+                continue
             # An unmatched closing paragraph tag can leave the complete
             # title and PDF icon alone just before the abstract (Sup. 8/1989).
             label = a.getparent()
