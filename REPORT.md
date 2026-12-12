@@ -273,6 +273,26 @@
 
 這兩例顯示為何要保留[原始行序](results/listing.tsv.gz)。總共五處有編號文書在分頁交界整行重複，中文三處、葡文兩處。每一行都保留原始位置。補回的兩份正文列入版本表，沒有為它們編造目錄位置。這只描述本次收集的分頁狀態，不能確定哪一環節造成差異。網站更新後行序也可能改變。
 
+## 二十一、兩個「條」字相連，少的是「及」、「至」，還是別的字？
+
+「第八條第九條」和「第二十三條第二十六條」同樣缺少連接兩個條號的字。若一律補「及」，會把第二例的範圍改為兩個端點。若一律補「至」，又無法解釋後三例。[逐例對讀](site/index.html#law/41847)可切換五個年份，查看每個版本的來源。
+
+| 文書及位置 | 中文網頁 | 中文原刊 | 葡文原刊 |
+| --- | --- | --- | --- |
+| [第 5/91/M 號法令第十條](site/index.html#law/10118?article=10) | [第八條第九條](https://bo.dsaj.gov.mo/bo/i/91/04/declei05_cn.asp) | [第八條及第九條，第 268 頁](https://images.bo.dsaj.gov.mo/bo/i/91/04/dl-5-91.pdf#page=21) | [artigos 8.º e 9.º，第 251 頁](https://images.bo.dsaj.gov.mo/bo/i/91/04/dl-5-91.pdf#page=4) |
+| [第 6/92/M 號法令第三十五條第一款](site/index.html#law/10849?article=35) | [第二十三條第二十六條](https://bo.dsaj.gov.mo/bo/i/92/04/declei06_cn.asp) | [第二十三條至二十六條，第 280 頁](https://images.bo.dsaj.gov.mo/bo/i/92/04/dl-6-92.pdf#page=10) | [23.º a 26.º，第 276 頁](https://images.bo.dsaj.gov.mo/bo/i/92/04/dl-6-92.pdf#page=6) |
+| [第 333/99/M 號訓令第十四條第一款](site/index.html#law/17456?article=14) | [第九條第一條ｂ項](https://bo.dsaj.gov.mo/bo/i/99/37/port333_cn.asp) | [第九條第一款 b 項，第 3450 頁](https://images.bo.dsaj.gov.mo/bo/i/99/37/pt-333-99.pdf#page=5) | [alínea b) do n.º 1 do artigo 9.º，同頁](https://images.bo.dsaj.gov.mo/bo/i/99/37/pt-333-99.pdf#page=5) |
+| [第 407/2006 號行政長官批示引言](site/index.html#law/25576) | [第五十條第五十條](https://bo.dsaj.gov.mo/bo/i/2006/52/extra/despce_cn.asp#407) | [第五十條，特刊第 4 頁](https://images.bo.dsaj.gov.mo/bo/i/2006/52/extra/despce-407-2006.pdf#page=1) | [artigo 50.º，同頁](https://images.bo.dsaj.gov.mo/bo/i/2006/52/extra/despce-407-2006.pdf#page=1) |
+| [第 40/2020 號社會文化司司長批示引言](site/index.html#law/41847) | [第五十四條第四條](https://bo.dsaj.gov.mo/bo/i/2020/19/despsasc_cn.asp#40) | [第五十四條第四條，第 4243 頁](https://images.bo.dsaj.gov.mo/bo/i/2020/19/despsasc-40-2020.pdf#page=1) | [n.º 4 do artigo 54.º，同頁](https://images.bo.dsaj.gov.mo/bo/i/2020/19/despsasc-40-2020.pdf#page=1) |
+
+1992 年同一段的「第十五條A」對應葡文「15.º-A」。保留字母後，兩種文字的條號清單一致。即使如此，單看清單仍無法分辨「及」和「至」。2006 年的中文網頁在連結內外各寫一次「第五十條」。原刊同頁的第 406 號批示也引用這一條，故須從第 407 號的標題開始比對。
+
+2020 年一例在印刷時已經如此。批示更改一項學位課程的教學場所總址。[葡文網頁](https://bo.dsaj.gov.mo/bo/i/2020/19/despsasc.asp#40)也指向第 10/2017 號法律《高等教育制度》[第五十四條](site/index.html#law/38914?article=54)第四款，其內容涉及修改課程的預先許可。[第四條](site/index.html#law/38914?article=4)談平等入學。可對照[法律原文](https://bo.dsaj.gov.mo/bo/i/2017/32/lei10_cn.asp)。這項比較說明兩個讀法所指的內容，未裁定哪個讀法具法律效力。
+
+另外兩例可以說明這個檢查的局限。第 6/83/M 號法律及第 37/84/M 號法令修改《純利稅章程》時，中文譯本都把八個條號連寫，見 [1983 年 8 月 27 日第 1719 頁](https://images.bo.dsaj.gov.mo/bo/i/83/27/lei-6-83-cn.pdf#page=1)和 [1984 年 5 月 19 日第 1023 頁](https://images.bo.dsaj.gov.mo/bo/i/84/18/dl-37-84-cn.pdf#page=1)。這兩串列舉在印刷頁也沒有分隔符號。單憑相連的條號不能判定文字有誤。
+
+[相連條號清單](site/index.html#research?kind=adjacent)標出同一段落連寫的兩個或以上完整條號。每串只列一次。程式保留網頁原文，沒有插入連詞、改換款號或補列第二十四及第二十五條。[驗證程式](tests/official.py)核對七份 PDF 的 SHA-256。表中前三份為掃描影像，讀法來自逐頁目視核對，後兩份另檢查 PDF 文字層。
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -304,3 +324,5 @@ No [Código Civil](site/index.html#law/17210), cada versão contém 2 116 númer
 No [artigo 986.º, n.º 3, do Código de Processo Civil](site/index.html#law/17551?article=986), a versão chinesa remete para o artigo 982.º, n.º 2, sobre a numeração separada das dívidas. A portuguesa remete para o artigo 981.º, n.º 2, sobre a indicação das provas e as diligências probatórias. As duas referências já se distinguem nas páginas [4023](https://images.bo.dsaj.gov.mo/bo/i/99/40/dl-55-99.pdf#page=354) e [3814](https://images.bo.dsaj.gov.mo/bo/i/99/40/dl-55-99.pdf#page=145) do suplemento de 8 de Outubro de 1999. Ambos os números existem. Os registos 17551 e 17552 conduzem ao mesmo par de textos e contam aqui como um único exemplo. A comparação não decide qual das disposições se aplica.
 
 As listas recolhidas têm 46 121 linhas cada. Há três repetições entre páginas na lista chinesa e duas na portuguesa. A primeira não contém o registo [20267](site/index.html#law/20267), relativo ao Despacho do Chefe do Executivo n.º 9/2002. A segunda não contém o [6883](site/index.html#law/6883), relativo à Lei n.º 7/86/M. Em ambos os casos os sumários do Boletim, as ligações recíprocas, as datas e o PDF comum confirmam a outra versão. Os dois textos recuperados não acrescentam linhas às listas originais.
+
+A [lista de remissões contíguas](site/index.html#research?kind=adjacent) detecta dois números de artigo seguidos no texto chinês. A tabela da secção 21 liga cada ocorrência à página impressa. Em 1991 o original liga os artigos 8.º e 9.º por «及». Em 1992 usa «至» para delimitar o intervalo de 23.º a 26.º. Em 1999 lê-se «款» no original e «條» na página em linha. Em 2006 só a versão em linha repete o artigo 50.º dentro do mesmo despacho. No [Despacho n.º 40/2020](site/index.html#law/41847) a sequência já consta da publicação. O texto português remete para o n.º 4 do [artigo 54.º](site/index.html#law/38914?article=54), sobre a alteração de cursos. O [artigo 4.º](site/index.html#law/38914?article=4) trata da igualdade de acesso. O programa assinala a sequência sem corrigir o texto ou decidir o sentido jurídico.

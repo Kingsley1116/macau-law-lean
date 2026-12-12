@@ -20,8 +20,11 @@ from parse import (
 # In a printed range only the endpoints are mentioned. Never invent inner terms.
 CN_ITEM = (
     rf"({numerals})(?:\s*[-－]\s*([A-Za-z]+))?條"
-    rf"(?:之([{zhdigits}]+)|\s*[-－]\s*([A-Za-z]+))?"
+    rf"(?:之([{zhdigits}]+)|\s*[-－]\s*([A-Za-z]+)"
+    # Some older texts write 第十五條A. Exclude paragraph letters like 條A及B項.
+    rf"|([A-Z])(?=、第|，(?:第|條文|內容)|及(?:第|{numerals}月)|$))?"
 )
+ADJACENT = re.compile(rf"(?:第{numerals}條){{2,}}")
 CN_ELIDED = rf"(?:{numerals}[至和及、或]第?)*"
 CN_REF = re.compile(rf"{CN_ITEM}|({numerals})(?=[至和及、或])")
 CN_PART = rf"(?:第{numerals}[款項](?:[及、至或]第{numerals}[款項])*)?"
@@ -154,8 +157,8 @@ def refs(s, lang):
             continue
         for m in token.finditer(s, group.start(), group.end()):
             if lang == "cn":
-                letter = m[2] or m[4]
-                target = str(number(m[1] or m[5])) + (
+                letter = m[2] or m[4] or m[5]
+                target = str(number(m[1] or m[6])) + (
                     "-" + str(number(m[3]))
                     if m[3]
                     else "-" + letter.upper()
@@ -208,6 +211,8 @@ def metrics(blocks, lang, nodes, links, basic=False, edges=None):
         if len(block) > 200000 or i in grouped:
             continue
         t = fold(block) if lang == "pt" else block
+        if lang == "cn" and "條第" in t:
+            issues.extend(("adjacent", i, match[0]) for match in ADJACENT.finditer(t))
         for m, target in refs(t, lang):
             if (
                 i in heading_positions

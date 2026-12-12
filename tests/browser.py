@@ -237,6 +237,18 @@ with sync_playwright() as api:
         p.locator(".comparison").scroll_into_view_if_needed()
         shot("procedure")
 
+        p.goto(url + "#research?kind=adjacent")
+        p.locator('#leads a[href^="#law/41847?"]').click()
+        p.locator("#doc-cn .highlight").filter(has_text="第五十四條第四條").wait_for()
+        p.locator(".comparison").scroll_into_view_if_needed()
+        shot("adjoining")
+        p.locator('.comparison a[href="#law/38914?article=54"]').click()
+        p.locator("#doc-pt .highlight").filter(has_text="Artigo 54.º").wait_for()
+        p.goto(url + "#law/41847")
+        p.locator('.comparison a[href="#law/10849"]').click()
+        p.wait_for_selector('.localPdf[href$="#page=10"]')
+        assert p.locator('.localPdf[href$="#page=6"]').count() == 1
+        assert "第二十三條至二十六條" in p.locator(".comparison").inner_text()
         p.goto(url + "#law/20267")
         p.wait_for_selector(".counterpart")
         assert p.locator(".counterpart").count() == 1 and p.locator(

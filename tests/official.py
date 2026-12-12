@@ -539,6 +539,92 @@ def issue_originals():
             assert printed.count(number) >= 2
 
 
+def adjoining_numbers():
+    # The first three publications are image scans examined at the pages
+    # cited in REPORT. Bind the readings to those exact files.
+    cases = {
+        "10118": (
+            "第八條第九條",
+            "artigos 8.º e 9.º",
+            "360d8a7f9f9d573d98e20a2ffdbaf66ea39c4f235d6ac104f241e4880f217907",
+        ),
+        "10849": (
+            "第二十三條第二十六條",
+            "15.º-A, 23.º a 26.º",
+            "9e77f36203e1f427da6a08ae75f2cb3e1e8b39761f637b769af0ffe1142f933b",
+        ),
+        "17456": (
+            "第九條第一條",
+            "alínea b) do n.º 1 do artigo 9.º",
+            "8b35aa4f478dbf7c1f375482f7a7571b0bfe15b8b97ee0b6bc903ef9cc2b6e28",
+        ),
+        "25576": (
+            "第五十條第五十條",
+            "artigo 50.º",
+            "0a2a4d6b441affdba3894aba46c0af07d3623cc06ef0420008e9246e35b582df",
+        ),
+        "41847": (
+            "第五十四條第四條",
+            "n.º 4 do artigo 54.º",
+            "d4e05a37ae529336959b5b0b7d2bc98ede9192918425048b45893e480073f30b",
+        ),
+    }
+    # In these older translations an entire enumeration is printed without
+    # separators. Each Chinese translation has its own publication and file.
+    lists = {
+        "5233": (
+            "第四條第十條第二十四條第二十五條第三十七條第四十條第四十二條第四十四條",
+            "6328af08706eafc8e3c90453134339d1bc34420fc6f1326d7ccda10e41c63fd3",
+        ),
+        "5622": (
+            "第十二條第二十三條第三十七條第四十三條第四十四條第四十五條第五十六條第五十七條",
+            "3a02c1356fd0ee9853c9110ed1ff95d33ea672602d4e90c75c57d935cedb242a",
+        ),
+    }
+    scans = {
+        (r["id"], r["lang"]): r
+        for r in rows("results/pdf.tsv.gz")
+        if r["id"] in cases or r["id"] in lists
+    }
+    editions = {
+        (r["id"], r["lang"]): r
+        for r in rows("data/editions.tsv.gz")
+        if r["id"] in cases
+    }
+    found = {}
+    for r in rows("results/review.tsv.gz"):
+        if r["kind"] == "adjacent":
+            assert r["lang"] == "cn" and r["id"] != "20752"
+            found[r["id"], r["observation"]] = int(r["block"])
+        if r["kind"] == "paired_passage" and r["id"] == "10849":
+            assert not r["observation"].startswith("§35 · ")
+    for k, (run, sha) in lists.items():
+        assert [obs for key, obs in found if key == k] == [run]
+        assert digest(file(scans[k, "cn"]["url"])) == sha
+        assert scans[k, "cn"]["url"] != scans[k, "pt"]["url"]
+    for k, (cn, pt, sha) in cases.items():
+        first = scans[k, "cn"]
+        assert first["url"] == scans[k, "pt"]["url"]
+        pdf = file(first["url"])
+        assert digest(pdf) == first["sha256"] == sha
+        blocks = document(editions[k, "cn"]["source"], "cn", [])[0]
+        assert cn in blocks[found[k, cn] - 1]
+        assert pt in " ".join(document(editions[k, "pt"]["source"], "pt", [])[0])
+        if k not in ("25576", "41847"):
+            continue
+        text = "".join(
+            subprocess.check_output(
+                ["pdftotext", "-raw", "-f", "1", "-l", "1", str(pdf), "-"], text=True
+            ).split()
+        )
+        if k == "25576":
+            # The same printed page includes another order using article 50.
+            lead = text.split("第407/2006號行政長官批示")[1]
+            assert lead.count("第五十條") == 1 and "第五十條賦予" in lead
+        else:
+            assert cn in text and "n.º4doartigo54.º" in text
+
+
 def extract_boundaries():
     from locations import correction_anchor
 
@@ -699,6 +785,7 @@ if __name__ == "__main__":
     grouped_articles()
     procedure()
     historical_pages()
+    adjoining_numbers()
     extract_boundaries()
     issue_counterparts()
     locations_check()

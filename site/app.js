@@ -470,7 +470,83 @@ function priceTable(key, rows) {
   <small>${t("依原文次序列出。相同年份可屬不同供應商。點擊數值查看本機原文。", "Ordem de publicação. Um ano pode repetir-se para fornecedores diferentes. Seleccione o valor para consultar o texto local.")}</small></details>`;
 }
 
+// Page numbers in the printed issue and the two PDF viewer destinations.
+const adjoining = new Map([
+  [
+    "10118",
+    [
+      1991,
+      "第八條第九條",
+      "第八條及第九條",
+      "artigos 8.º e 9.º",
+      [268, 21],
+      [251, 4],
+    ],
+  ],
+  [
+    "10849",
+    [
+      1992,
+      "第二十三條第二十六條",
+      "第二十三條至二十六條",
+      "23.º a 26.º",
+      [280, 10],
+      [276, 6],
+    ],
+  ],
+  [
+    "17456",
+    [
+      1999,
+      "第九條第一條ｂ項",
+      "第九條第一款ｂ項",
+      "alínea b) do n.º 1 do artigo 9.º",
+      [3450, 5],
+      [3450, 5],
+    ],
+  ],
+  [
+    "25576",
+    [2006, "第五十條第五十條", "第五十條", "artigo 50.º", [4, 1], [4, 1]],
+  ],
+  [
+    "41847",
+    [
+      2020,
+      "第五十四條第四條",
+      "第五十四條第四條",
+      "n.º 4 do artigo 54.º",
+      [4243, 1],
+      [4243, 1],
+    ],
+  ],
+]);
+function adjacentCase(k) {
+  const [, online, printed, por, cnPage, ptPage] = adjoining.get(k);
+  const pdf = byID.get(k)[1][6];
+  const source = ([page, no], lang) =>
+    anchor(
+      pdf + "#page=" + no,
+      lang + t("原刊第 " + page + " 頁", " · p. " + page),
+    );
+  return `<section class="panel stack comparison">
+ <h2>${t("相連條號在原刊也一樣嗎？", "A sequência também aparece no Boletim?")}</h2>
+ <div class="columns">
+ <div class="reference"><h3>${t("中文網頁", "Página em chinês")}</h3><p lang="zh-Hant">${online}</p></div>
+ <div class="reference"><h3>${t("公報原刊", "Boletim Oficial")}</h3><p lang="zh-Hant">${printed}</p><p lang="pt">${por}</p>
+ <div class="flex">${source(cnPage, "中文")} ${source(ptPage, "Português")}</div></div></div>
+ ${
+   k === "41847"
+     ? `<p>${t("這份批示更改課程的教學場所總址。葡文引用《高等教育制度》第五十四條第四款。可分別打開兩條，核對各自內容。", "O despacho altera a sede do estabelecimento de ensino. A versão portuguesa remete para o n.º 4 do artigo 54.º do Regime do ensino superior. Compare os dois artigos.")}</p>
+ <div class="group"><a href="#law/38914?article=54">${t("第五十四條 · 課程運作", "Artigo 54.º · Funcionamento de cursos")} ↗</a>
+ <a href="#law/38914?article=4">${t("第四條 · 平等入學", "Artigo 4.º · Igualdade de acesso")} ↗</a></div>`
+     : ""
+ }
+ <div class="flex">${Array.from(adjoining, ([id, [year]]) => (id === k ? `<strong>${year}</strong>` : `<a href="#law/${id}">${year}</a>`)).join("")}
+ <a href="#research?kind=adjacent">${t("全部相連條號", "Todas as ocorrências")} →</a></div></section>`;
+}
 function casePanel(k) {
+  if (adjoining.has(k)) return adjacentCase(k);
   if (["17551", "17552"].includes(k)) {
     const pdf = "https://images.bo.dsaj.gov.mo/bo/i/99/40/dl-55-99.pdf";
     const point = (number, lang, description, printPage, scanPage) =>
@@ -648,9 +724,16 @@ async function law(k, params) {
       pane.parentElement
         .querySelector(r[8] ? ".adopting" : entry[10] ? ".volume" : ".group")
         .append(" ", link);
-      if (r[8] === "17571") {
-        link.hash = lang === "cn" ? "page=354" : "page=145";
-        const printed = lang === "cn" ? "4023" : "3814";
+      const pages =
+        r[8] === "17571"
+          ? [
+              [4023, 354],
+              [3814, 145],
+            ]
+          : adjoining.get(k)?.slice(4);
+      if (pages) {
+        const [printed, pdfPage] = pages[lang === "cn" ? 0 : 1];
+        link.hash = "page=" + pdfPage;
         link.textContent =
           t(`本機原刊第 ${printed} 頁`, `PDF local, p. ${printed}`) + " ↗";
       }
@@ -936,6 +1019,7 @@ function wageLab(jump) {
 }
 
 const labels = {
+  adjacent: ["相連條號", "Remissões contíguas"],
   gap: ["條號跳號", "Salto de numeração"],
   duplicate: ["同號條文", "Numeração repetida"],
   link: ["文字與連結", "Texto e ligação"],
@@ -970,7 +1054,9 @@ function noteLinks(key, lang, pos, kind, obs) {
 function observations(key) {
   const rows = REVIEW.filter((x) => x[0] === key);
   if (!rows.length) return "";
-  const high = rows.some((x) => ["link", "paired_passage"].includes(x[3]));
+  const high = rows.some((x) =>
+    ["link", "paired_passage", "adjacent"].includes(x[3]),
+  );
   return `<details class="panel findings" ${high ? "open" : ""}><summary>${t("待覆核線索", "Indícios para revisão")} · ${fmt(rows.length)}</summary>
     <p class="muted">${t("機器抽取結果，請核對來源。雙語差異依次為中文及葡文各自獨有的值。", "Confira a fonte. As diferenças bilingues mostram os valores exclusivos em chinês e em português, respectivamente.")}</p>
     ${rows
@@ -1020,6 +1106,17 @@ function research(params) {
       t(
         "澳門與柬埔寨的航班協定有兩處引用的條號不同。逐條對照原刊的中文、葡文和英文。",
         "Duas remissões diferem no acordo aéreo com o Camboja. Confira os textos chinês, português e inglês no Boletim.",
+      ),
+    ],
+    [
+      "law/41847",
+      t(
+        "兩個「條」字連在一起，原刊怎樣寫？",
+        "Duas referências seguidas. Que diz o original?",
+      ),
+      t(
+        "五份文書逐頁對照。網頁可能少了一個字，原刊也可能已經印了兩個「條」字。",
+        "Compare cinco diplomas. Em alguns falta um carácter em linha. Noutro a sequência já aparece no Boletim.",
       ),
     ],
     [

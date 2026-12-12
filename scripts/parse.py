@@ -295,6 +295,8 @@ def heading(t):
         # Check a complete heading before an inline title. Otherwise the
         # space in "第六百五十二條 - A" makes this look like another 652.
         short = FOOTNOTES.sub("", t) if "*" in t else t
+        if m := re.fullmatch(rf"第({numerals})條([A-Z])", short):
+            return "A", str(number(m[1])) + "-" + m[2]
         if any(c in short for c in "-－–"):
             joined = LETTER_SEP.sub("-", short)
             if HEADING.fullmatch(joined.lower()) or PT.fullmatch(joined):

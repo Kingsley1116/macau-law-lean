@@ -65,6 +65,7 @@ class Data(unittest.TestCase):
             ("附件二", "Anexo II"),
             ("第一節", "SECÇÃO I"),
             ("第三條-A", "Artigo 3.º-A"),
+            ("第十五條A", "Artigo 15.º-A"),
             ("\x04第八百五十一條", "Artigo 851.º"),
             ("第九百三十條*，**", "Artigo 930.º*, **"),
             ("第六百五十二條 - A*", "Artigo 652.º- A*"),
@@ -271,6 +272,40 @@ class Data(unittest.TestCase):
                         document("https://bo.dsaj.gov.mo/bo/page.asp", lang, [])[2],
                         "html",
                     )
+
+    def test_one_finding_per_contiguous_list(self):
+        run = "第四條第十條第二十四條第二十五條"
+        self.assertEqual(
+            metrics([run + "及第三條"], "cn", [], [])[3], [("adjacent", 1, run)]
+        )
+
+    def test_older_letters_and_adjacent_numbers(self):
+        blocks = [
+            "第十五條A、第二十三條第二十六條",
+            "第五十條第五十條",
+            "第五十四條第四款",
+        ]
+        _, mentions, _, issues = metrics(blocks, "cn", [], [])
+        self.assertEqual(
+            [m[1] for m in mentions], ["15-A", "23", "26", "50", "50", "54"]
+        )
+        self.assertEqual(
+            issues,
+            [
+                ("adjacent", 1, "第二十三條第二十六條"),
+                ("adjacent", 2, "第五十條第五十條"),
+            ],
+        )
+        for text in (
+            "第三條B，D及E款",
+            "第三條C及D項",
+            "第三條F）項",
+            "第三條A至F項",
+            "第三條a項",
+        ):
+            self.assertEqual([n for _, n in refs(text, "cn")], ["3"])
+        for text in ("第三條A及四月二十日", "第三條A，條文如下", "第三條A，第三條B"):
+            self.assertEqual([n for _, n in refs(text, "cn")][0], "3-A")
 
     def test_inline_extract_has_its_own_context_and_stop(self):
         raw = (
