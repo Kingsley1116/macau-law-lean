@@ -1,0 +1,29 @@
+{
+  "name": "macau-law-public",
+  "version": "1.0.0",
+  "description": "Bilingual public edition of Macau Law in Lean",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": "^22.23.0 || ^24.22.0 || ^26.12.0"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.ts",
+    "dev": "npm run generate && cf dev",
+    "typecheck": "cf workers types && tsc --noEmit && tsc -p tsconfig.worker.json",
+    "build": "npm run typecheck && npm run generate && cf build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.ts",
+    "dry-run": "npm run build && cf deploy --prebuilt --dry-run",
+    "deploy": "npm run build && cf deploy --prebuilt"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
+    "@resvg/resvg-js": "2.6.2",
+    "@types/node": "24.19.5",
+    "cf": "1.1.0",
+    "sharp": "0.35.6",
+    "typescript": "6.0.3",
+    "vite": "8.4.2"
+  }
+}
