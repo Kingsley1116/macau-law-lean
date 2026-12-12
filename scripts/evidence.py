@@ -17,6 +17,7 @@ import scopes
 import passages
 import instalments
 import readings
+import shared
 import periods
 from addresses import article_index, positions
 from catalogue import LIST, entries, page_overlap
@@ -397,10 +398,13 @@ def check(use_lean=True, update=False, local=False):
     approvals = {k: record[8] for k, record in index.items() if len(record) > 8}
     related = set(approvals) | set(approvals.values())
     code_rows = {}
+    reviewed, displayed_pages, host_pdfs = {}, {}, {}
     for r in rows("data/editions.tsv.gz"):
         key, lang = r["id"], r["lang"]
         if key in related:
             code_rows[key, lang] = r
+        if (key, lang) in shared.KEYS:
+            reviewed[key, lang] = r
         e = index[key][1 if lang == "cn" else 2]
         if (
             r["state"] == "stored"
@@ -408,6 +412,9 @@ def check(use_lean=True, update=False, local=False):
             and r["extraction"] not in ("html", "basic", "encoding")
         ):
             assert e[11:] == [{"empty": r["extraction"]}]
+        elif len(e) == 12 and "parent" in e[11]:
+            assert key not in approvals and not e[6] and r["extraction"] == "html"
+            displayed_pages[key, lang] = e[11]
         elif len(e) > 11:
             assert key in approvals and len(e) == 12 and set(e[11]) == {"date"}
         assert lang in ("cn", "pt")
@@ -662,6 +669,8 @@ def check(use_lean=True, update=False, local=False):
         assert index[key[0]][1 if key[1] == "cn" else 2][6] == r["url"]
         require(file(r["url"]), r["sha256"], int(r["bytes"]))
         linked_pdfs[key] = file(r["url"])
+        if key in reviewed:
+            host_pdfs[key] = r["sha256"]
         pdfs.add(r["url"])
         totals["pdf_records"] += 1
     assert len(pdfs) == stats["pdfs"]
@@ -686,6 +695,29 @@ def check(use_lean=True, update=False, local=False):
             if e and e[4] == "stored"
         )
         assert {k: parent for k, parent, pdf in adoptions(records)} == approvals
+    shared_pages = shared.references(reviewed, host_pdfs)
+    assert {k: v.display() for k, v in shared_pages.items()} == displayed_pages
+    assert len(shared_pages) == stats["shared_records"]
+    shared_urls = set()
+    for r in rows(RESULTS / "shared.tsv.gz"):
+        key = r["id"], r["lang"]
+        location = shared_pages.pop(key)
+        host = location.parent, r["lang"]
+        assert key not in linked_pdfs
+        assert r["url"] == index[host[0]][1 if host[1] == "cn" else 2][6]
+        assert linked_pdfs[host] == file(r["url"]) and r["sha256"] == host_pdfs[host]
+        assert (
+            r["parent"],
+            r["fragment"],
+            int(r["page"]),
+            r["printed_page"],
+        ) == location
+        require(file(r["url"]), r["sha256"], int(r["bytes"]))
+        shared_urls.add(r["url"])
+        linked_pdfs[key] = linked_pdfs[host]
+        if local:
+            assert not original(reviewed[key]) and original(reviewed[host]) == r["url"]
+    assert not shared_pages and len(shared_urls) == stats["shared_pdfs"]
     volumes, extracts = set(), set()
     for r in rows(RESULTS / "volumes.tsv.gz"):
         key = r["id"], r["lang"]

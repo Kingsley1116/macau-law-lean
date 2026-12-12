@@ -228,6 +228,28 @@ class Sources(unittest.TestCase):
             self.assertEqual(document(row["source"], "pt", [])[0], [full, "Fifth"])
             self.assertEqual(inspect(BASE + "#5", "pt", title)[1], BASE + "#5")
 
+    def test_shared_scan_requires_reviewed_page_and_both_digests(self):
+        from shared import HTML_SHA256, PDF_SHA256, references
+
+        item, host = ("18364", "pt"), ("18319", "pt")
+        row = dict(
+            state="stored", source=BASE, issue="1999/12/20", sha256=HTML_SHA256[host]
+        )
+        editions = {item: dict(row, source=BASE + "#A5"), host: row}
+        files = {host: PDF_SHA256["18319"]}
+        self.assertEqual(references(editions, files)[item].page, 41)
+        self.assertFalse(references(editions, {host: "changed"}))
+        self.assertFalse(references(editions, {**files, item: "own-pdf"}))
+        for field, replacement in (
+            ("source", BASE + "#5"),
+            ("issue", "2000/01/01"),
+            ("state", "unresolved"),
+            ("sha256", "changed"),
+        ):
+            with self.subTest(field=field):
+                changed = dict(editions[item], **{field: replacement})
+                self.assertFalse(references({item: changed, host: row}, files))
+
     def test_issue_pdf_must_be_same_issue_with_verified_date(self):
         from pdf_sources import alternative
 

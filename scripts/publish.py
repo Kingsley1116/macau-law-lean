@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urldefrag
 
 import readings
+import shared
 import periods
 from addresses import addresses, article_index
 from analysis import KINDS, compare, definition_edges, metrics
@@ -390,6 +391,27 @@ def run(partial):
             output([doc, lang, url, *pdf_files.get(url, (0, "-")), "metadata", ""])
     stats["pdfs"] = len(pdf_files)
     stats["pdf_records"] = len(pdfs)
+    # Shared scans are already counted under their host, once per URL.
+    reviewed = {}
+    for k, lang in shared.KEYS:
+        if item := pairs.get(k, {}).get(lang):
+            digest = (
+                sha(file(item["source"]).read_bytes())
+                if item["state"] == "stored"
+                else "-"
+            )
+            reviewed[k, lang] = dict(item, sha256=digest)
+    shared_pages = shared.references(
+        reviewed, {k: pdf_files[pdfs[k]][1] for k in reviewed if k in pdfs}
+    )
+    shared_urls = {}
+    with writer(RESULTS / "shared.tsv.gz", shared.FIELDS) as output:
+        for (k, lang), (parent, fragment, page, printed) in shared_pages.items():
+            url = pdfs[parent, lang]
+            shared_urls[k, lang] = url
+            output([k, lang, parent, fragment, url, *pdf_files[url], page, printed])
+    stats["shared_records"] = len(shared_pages)
+    stats["shared_pdfs"] = len(set(shared_urls.values()))
     # A code and the adopting instrument keep separate edition identifiers.
     approvals = {}
     with writer(
@@ -759,6 +781,7 @@ def run(partial):
                         leads.append([key, lang, pos, kind, obs])
                     token = local_pdfs.get(
                         pdfs.get((approvals.get(key, key), lang))
+                        or shared_urls.get((key, lang))
                         or volumes.get((key, lang)),
                         "",
                     )
@@ -892,7 +915,9 @@ def run(partial):
                         r.get("contents_url", ""),
                         volumes.get((key, lang), ""),
                         *(
-                            [{"date": r["approval_date"]}]
+                            [shared_pages[key, lang].display()]
+                            if (key, lang) in shared_pages
+                            else [{"date": r["approval_date"]}]
                             if "approval_date" in r
                             else [{"empty": r["no_text"]}]
                             if "no_text" in r

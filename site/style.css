@@ -719,7 +719,23 @@ code {
     font-size: 0.92rem;
   }
 }
-.adopting {
+.publication-index summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.publication-index ul {
+  list-style: none;
+  padding: 0;
+}
+.publication-index li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.adopting,
+.shared {
   display: flex;
   gap: 0.5rem 1rem;
   flex-wrap: wrap;

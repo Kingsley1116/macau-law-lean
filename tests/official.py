@@ -61,6 +61,65 @@ def wage_check():
         print(k, date, *expected, cn["url"])
 
 
+def shared_publications():
+    from pdf_sources import original
+    from print_pages import PRINT_PAGES
+    from readback import assets
+    from shared import KEYS
+
+    pages = {(r["id"], r["lang"]): r for r in rows("results/shared.tsv.gz")}
+    assert pages.keys() == PRINT_PAGES.keys() and len(pages) == 64
+    assert len({r["id"] for r in pages.values()}) == 33
+    assert len({r["url"] for r in pages.values()}) == 5
+    editions = {
+        (r["id"], r["lang"]): r
+        for r in rows("data/editions.tsv.gz")
+        if (r["id"], r["lang"]) in KEYS
+    }
+    targets = {
+        r["lang"]: r for r in rows("results/targets.tsv.gz") if r["id"] == "18364"
+    }
+    host_urls = set()
+    for key, row in pages.items():
+        k, lang = key
+        r = editions[key]
+        parent = editions[row["parent"], lang]
+        assert original(parent) == row["url"] and not original(r)
+        assert r["source"] == parent["source"] + "#" + row["fragment"]
+        if row["parent"] == "18319":
+            check = inspect(r["source"], lang, r["title"], r["issue"])
+            blocks, _, mode = document(r["source"], lang, [])
+            assert check[0] == "matched" and mode == "html"
+            assert norm(blocks[0]) == norm(check[2])
+            if k == "18364":
+                assert len(blocks) == 11
+                assert row["fragment"] == "A5"
+                assert targets[lang]["listed_source"] == parent["source"] + "#5"
+                assert targets[lang]["issue_problem"] == "heading"
+                assert targets[lang]["check"] == "matched"
+                assert (
+                    inspect(targets[lang]["listed_source"], lang, r["title"])[1]
+                    == r["source"]
+                )
+        if row["url"] not in host_urls:
+            assert digest(file(row["url"])) == row["sha256"]
+            host_urls.add(row["url"])
+    assert pages["18364", "cn"]["printed_page"] == "390"
+    assert pages["18364", "pt"]["printed_page"] == "391"
+    assert pages["13219", "pt"]["printed_page"] == "561"
+    assert pages["13216", "pt"]["printed_page"] == "567"
+    assert all((k, "cn") not in pages for k in ("13219", "13216"))
+
+    def portuguese(k):
+        return document(editions[k, "pt"]["source"], "pt", {"8d", "2d"})[0]
+
+    assert "2-D/95, de 15 de Fevereiro de 1995" in portuguese("13217")[2]
+    assert "8-D194" in portuguese("13219")[1]
+    assert portuguese("13216")[2].startswith("15-2-94")
+    files = assets([editions["18364", "pt"]], False)["18364", "pt"]
+    assert len(files) == 2 and files[-1][0].endswith(".pdf#page=41")
+
+
 def verify_issues():
     editions = {
         (r["id"], r["lang"]): r
@@ -1122,6 +1181,7 @@ if __name__ == "__main__":
     issue_originals()
     wage_check()
     verify_issues()
+    shared_publications()
     navigation_and_definitions()
     rectification_check()
     amendment_scope()

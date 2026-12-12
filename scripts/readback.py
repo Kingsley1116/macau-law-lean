@@ -48,6 +48,7 @@ def assets(rows, verify):
         "results/pdf.tsv.gz",
         "results/volumes.tsv.gz",
         "results/adoptions.tsv.gz",
+        "results/shared.tsv.gz",
     ):
         with gzip.open(checked(table, manifest), "rt", newline="") as stream:
             for r in csv.DictReader(stream, delimiter="\t"):
@@ -59,6 +60,9 @@ def assets(rows, verify):
                     continue
                 if parent := r.get("adopting_id"):
                     kind = f"Adopting instrument PDF (#{parent})"
+                elif parent := r.get("parent"):
+                    kind = f"Shared publication PDF (#{parent}, printed page {r['printed_page']})"
+                    pdf = (r["url"] + "#page=" + r["page"], *pdf[1:])
                 elif r.get("scope") == "extract":
                     kind = f"Reviewed extract (printed page {r['printed_page']}, not the full instrument)"
                 elif r.get("scope") == "issue":

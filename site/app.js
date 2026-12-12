@@ -661,7 +661,33 @@ function navigationCase() {
  <div class="group"><a href="#law/17332?article=73">${t("查看第 73 條", "Ver o n.º 73")} ↓</a><small>${pages("73")}</small></div>
  </section>`;
 }
+function publicationIndex(record) {
+  if (!record.items) return "";
+  const lines = record.items.map((r) => {
+    const slot = pt ? 2 : 1;
+    const start = r[slot]?.[11]?.parent ? r[slot][11] : r[3 - slot][11];
+    const language = r[slot]?.[11]?.parent ? "" : pt ? "中文 · " : "PT · ";
+    return `<li><small>${language}${t("第 " + e(start.printed) + " 頁", "p. " + e(start.printed))}</small> <a href="#law/${e(r[0])}">${e(docTitle(r[0]))}</a></li>`;
+  });
+  return `<details class="panel publication-index"><summary>${t("同一原刊內的文書", "Textos na mesma publicação")} · ${lines.length}</summary><ul>${lines.join("")}</ul></details>`;
+}
 function casePanel(k) {
+  if (k === "18364" && byID.get(k)[1]?.[11]?.parent === "18319")
+    return `<section class="panel stack comparison">
+    <h2>${t("第五份決定在哪裏？", "Onde começa o quinto texto?")}</h2>
+    <p>${t("公報目錄的 #5 會打開第 5/1999 號行政長官公告的資料框。設立基本法委員會的決定在 #A5，中文從原刊第 390 頁開始，葡文從第 391 頁開始。", "A ligação #5 do catálogo abre a ficha do Aviso do Chefe do Executivo n.º 5/1999. A decisão sobre a Comissão da Lei Básica está em #A5. O texto chinês começa na página 390 e o português na página 391.")}</p>
+    <div class="flex"><a href="#law/18362">← ${t("第四份 · 第一屆政府等的產生辦法", "Texto 4 · Formação do primeiro Governo e outros órgãos")}</a><a href="#law/18366">${t("第六份 · 基本法葡萄牙文本", "Texto 6 · Versão portuguesa da Lei Básica")} →</a></div></section>`;
+  if (
+    ["13219", "13216"].includes(k) &&
+    byID.get(k)[2]?.[11]?.parent === "13217"
+  )
+    return `<section class="panel stack comparison">
+    <h2>${t("兩份批示，一份刊登命令", "Dois despachos publicados em conjunto")}</h2>
+    <p>${t("第 17/GM/95 號批示命令刊登這兩份批示。原刊的批示正文以葡文印行，中文目錄的頁內連結沒有相應段落。葡文網頁將 8-D/94 排成 8-D194，原刊第 561 頁可核對斜線。", "O Despacho n.º 17/GM/95 mandou publicar estes dois despachos. Os textos foram impressos em português. Os destinos indicados no catálogo chinês estão em falta. A página 561 permite conferir a grafia «8-D/94», transcrita como «8-D194» na página em português.")}</p>
+    <p>${t("第 2-D/95 號批示也有兩個年份。澳門公報第 560 頁說是 1995 年 2 月 15 日，第 567 頁落款印作 15-2-94。葡萄牙《共和國日報》的落款是 15-2-95。", "O Despacho n.º 2-D/95 apresenta dois anos. A página 560 do Boletim de Macau indica 15 de Fevereiro de 1995. Junto à assinatura lê-se 15-2-94 na página 567 e 15-2-95 no Diário da República.")}</p>
+    <div class="flex"><a href="#law/13219">8-D/94 · 561</a><a href="#law/13216">2-D/95 · 567</a>
+    ${anchor(byID.get("13217")[2][6] + "#page=1", t("澳門公報第 560 頁", "Boletim de Macau, p. 560"))}
+    <a href="https://files.dre.pt/gratuitos/2s/1995/03/2S058A0000S00.pdf#page=8" target="_blank" rel="noopener noreferrer">${t("葡萄牙《共和國日報》第 2648 頁", "Diário da República, p. 2648")} ↗</a></div></section>`;
   if (k === "17332") return navigationCase();
   if (adjoining.has(k)) return adjacentCase(k);
   if (["28713", "10253"].includes(k))
@@ -905,6 +931,11 @@ async function law(k, params) {
     const adopting = approval
       ? `<div class="adopting"><a href="#law/${e(r[8])}">${t("核准法規", "Diploma de aprovação")} · ${e(approval[0])}</a> <small>${e(displayIssue(approval[2]))}</small> ${anchor(approval[6], t("原刊 PDF", "PDF original"))}</div>`
       : "";
+    const location = entry[11];
+    const parent = byID.get(location?.parent)?.[1 + i];
+    const shared = parent
+      ? `<div class="shared"><a href="#law/${e(location.parent)}">${t("收錄於", "Publicado em")} · ${e(parent[0])}</a> ${anchor(parent[6] + "#page=" + location.page, t("原刊第 " + e(location.printed) + " 頁", "Boletim, p. " + e(location.printed)))}</div>`
+      : "";
     const volume = entry[10];
     const extract = volume?.includes("#page=");
     const official =
@@ -921,7 +952,7 @@ async function law(k, params) {
     ${listed ? `<p class="note">${t("目錄連結的標題、日期或定位需核對，請對照", "Divergência entre a ligação e o destino. Confirme no")} ${anchor(issueUrl, t("當期目錄", "sumário"))} · ${anchor(listed, t("原連結", "ligação inicial"))}</p>` : ""}
     <span class="muted">${e(displayIssue(issue))}</span><p>${e(summary)}</p>
     ${sourceRows ? `<small>${sourceRows}</small>` : k !== "BL" ? `<p class="note counterpart">${t("本次目錄未列此語文版本。經兩份公報目錄及共同原刊核對後補入。", "Esta versão não consta da lista recolhida. Foi recuperada pelos dois sumários e pela publicação original comum.")} ${anchor(issueUrl, t("核對公報目錄", "Ver sumário"))}</p>` : ""}
-    ${adopting}
+    ${adopting}${shared}
     ${entry[11]?.date ? `<p class="note approval-date">${t("法典目錄列正刊日期。正文資料框與核准法令的副刊日期相同", "O catálogo indica a data da edição principal. A ficha do código e o suplemento do diploma de aprovação indicam a mesma data")} · ${e(entry[11].date)}</p>` : ""}
     ${entry[11]?.empty === "no-version" ? `<p class="note no-version">${t("公報網頁註明沒有中文版，請參閱葡文。", "A página do Boletim indica que não há versão chinesa. Consulte o texto em português.")}</p>` : entry[11]?.empty === "pdf-notice" ? `<p class="note pdf-notice">${t("公報網頁以 PDF 提供正文。", "A página do Boletim disponibiliza o texto em PDF.")}</p>` : entry[11]?.empty ? `<p class="note no-text">${t("此頁未能抽取正文，未列入雙語對讀。", "Não foi possível extrair texto desta página. Ficou fora da comparação bilingue.")}</p>` : ""}
     ${volume ? `<p class="volume">${anchor(scan ? volume + "#page=" + scan[11] : volume, scan ? t(`原刊第 ${scan[12]} 頁`, `Boletim, p. ${scan[12]}`) : extract ? t("批示摘錄，第 501 頁", "Extractos de despachos, p. 501") : t("整期公報或副刊 PDF", "PDF da edição ou suplemento"))}</p>` : ""}
@@ -938,6 +969,7 @@ async function law(k, params) {
     ${confirmationPanel(k, annexRows, current, printPage)}
     ${citedInAnnex(k)}
     ${casePanel(k)}
+    ${publicationIndex(r)}
     ${priceTable(k, r[7])}
     ${observations(k)}
     <div id="parallel" hidden></div>
@@ -1011,8 +1043,25 @@ async function law(k, params) {
           : entry[10]
             ? t("本機整期 PDF", "Edição local em PDF")
             : t("本機 PDF", "PDF local")) + " ↗";
+      const publication = entry[11];
+      if (publication?.parent) {
+        link.hash = "page=" + publication.page;
+        link.textContent =
+          t(
+            `本機原刊第 ${publication.printed} 頁`,
+            `PDF local, p. ${publication.printed}`,
+          ) + " ↗";
+      }
       pane.parentElement
-        .querySelector(r[8] ? ".adopting" : entry[10] ? ".volume" : ".group")
+        .querySelector(
+          r[8]
+            ? ".adopting"
+            : publication?.parent
+              ? ".shared"
+              : entry[10]
+                ? ".volume"
+                : ".group",
+        )
         .append(" ", link);
       const pages =
         r[8] === "17571"
@@ -1556,6 +1605,25 @@ function research(params) {
       ),
     ],
     [
+      "law/18364",
+      t(
+        "為甚麼第五份決定的連結打開了公告首頁？",
+        "Porque é que o quinto texto abre a ficha do aviso?",
+      ),
+      t(
+        "從 #5 追到 #A5，核對公告、前後兩份決定和中葡兩個起始頁。",
+        "Siga a ligação de #5 a #A5 e compare as decisões vizinhas e as páginas iniciais nas duas línguas.",
+      ),
+    ],
+    [
+      "law/13219",
+      t("8-D194 裏的 1 是斜線嗎？", "8-D194 ou 8-D/94?"),
+      t(
+        "對照葡文網頁和 1995 年原刊第 561 頁，查看同次刊登的兩份批示。",
+        "Compare a página em português com a página 561 do Boletim de 1995 e leia os dois despachos publicados em conjunto.",
+      ),
+    ],
+    [
       "law/5770",
       t("「第xxx號法律」指哪一份？", "Que lei está por trás de «xxx»?"),
       t(
@@ -1873,6 +1941,8 @@ async function start() {
     行政長官公告: "avce",
   };
   for (const r of catalogue) {
+    const host = byID.get(r[1]?.[11]?.parent || r[2]?.[11]?.parent);
+    if (host) (host.items ??= []).push(r);
     r.kind = kind(r);
     r.format = sourceFormat(r);
     r.year =
@@ -1890,6 +1960,14 @@ async function start() {
       const key = codes[m[3]] + "-" + Number(m[1]) + "-" + m[2];
       lookup.set(key, lookup.has(key) ? null : "#law/" + r[0]);
     }
+  }
+  // Items can share a printed page. Use the source order to break ties.
+  for (const host of catalogue) {
+    host.items?.sort(
+      (a, b) =>
+        (a[1]?.[11]?.page || a[2][11].page) -
+          (b[1]?.[11]?.page || b[2][11].page) || Number(a[0]) - Number(b[0]),
+    );
   }
   $("#lang").onclick = () => {
     pt = !pt;

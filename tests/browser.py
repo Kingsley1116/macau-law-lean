@@ -204,6 +204,36 @@ with sync_playwright() as api:
         p.wait_for_selector("#doc-pt .scroller")
         assert p.locator('article a[href*="/ii/2001/52/"][href$="#75"]').count() == 2
         assert p.locator('article a[href*="/i/2001/52/"][href$="#75"]').count() == 2
+        p.goto(url + "#law/18364")
+        p.wait_for_selector('.shared .localPdf[href$="#page=41"]')
+        assert p.locator('.shared a[href="#law/18319"]').count() == 2
+        for page in (40, 41):
+            assert p.locator(f'.shared a[href$=".pdf#page={page}"]').count() == 2
+        assert p.locator('article a[href$=".asp#A5"]').count() == 2
+        assert p.locator('article a[href$=".asp#5"]').count() == 2
+        assert "十人" in p.locator("#doc-cn").inner_text()
+        assert "Dez membros" in p.locator("#doc-pt").inner_text()
+        shot("decision")
+        p.locator('.shared a[href="#law/18319"]').first.click()
+        p.locator(".publication-index summary").click()
+        assert p.locator(".publication-index li").count() == 28
+        p.locator('.publication-index a[href="#law/18362"]').click()
+        p.wait_for_url(url + "#law/18362")
+        p.wait_for_selector('article .group a[href$=".asp#4"]')
+        p.locator("#doc-cn .scroller").filter(has_text="司法機關產生辦法").wait_for()
+        assert "基本法委員會" not in p.locator("#doc-cn .scroller").inner_text()
+        p.goto(url + "#law/13219")
+        p.wait_for_selector('.shared .localPdf[href$="#page=2"]')
+        assert p.locator(".shared").count() == 1
+        assert "8-D194" in p.locator("#doc-pt").inner_text()
+        assert (
+            p.locator('.comparison a[href*="files.dre.pt/"][href$="#page=8"]').count()
+            == 1
+        )
+        assert not p.locator("#doc-cn .scroller").count()
+        p.locator('.comparison a[href="#law/13216"]').click()
+        p.wait_for_selector('.shared .localPdf[href$="#page=8"]')
+        assert "15-2-94" in p.locator("#doc-pt").inner_text()
         p.goto(url + "#law/28713")
         p.wait_for_selector(".volume .localPdf")
         assert not p.locator("article .scroller").count()

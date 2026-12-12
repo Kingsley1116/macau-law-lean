@@ -64,6 +64,16 @@ def run():
             page.wait_for_selector("#doc-cn .scroller")
             assert "離線選讀" in page.locator("#reading-mode").inner_text()
             assert not page.locator(".localPdf").count()
+            page.goto(url + "#law/18364")
+            page.wait_for_selector("#doc-pt .scroller")
+            assert not page.locator(".localPdf").count()
+            assert page.locator('.shared a[href$="#page=40"]').count() == 1
+            assert page.locator('.shared a[href$="#page=41"]').count() == 1
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            page.locator('.shared a[href="#law/18319"]').first.click()
+            page.locator(".publication-index summary").click()
+            assert page.locator(".publication-index li").count() == 28
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             page.goto(url + "#law/20250?article=4")
             page.locator("#doc-cn .highlight").filter(has_text="第四條").wait_for()
             assert "Artigo 4.º" in page.locator("#doc-pt .highlight").inner_text()

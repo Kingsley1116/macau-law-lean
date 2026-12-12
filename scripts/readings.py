@@ -6,6 +6,8 @@ import hashlib
 import json
 from pathlib import Path
 
+from shared import KEYS as SHARED_KEYS
+
 PATH = Path("site/readings.js")
 PREFIX = "window.READINGS="
 
@@ -68,7 +70,7 @@ STUDIES = frozenset(
         "47204",
         "47225",
     ]
-)
+) | {k for k, _ in SHARED_KEYS}
 
 
 def text_only(bundle):

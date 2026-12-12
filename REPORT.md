@@ -393,6 +393,32 @@
 
 [逐項比對資料](results/confirmations.tsv.gz) · [抽取和配對](scripts/confirmations.py) · [原刊及標記覆核](tests/official.py)
 
+<a id="shared"></a>
+
+## 二十六、第五份決定的連結，為甚麼打開了公告首頁？
+
+在[第 5/1999 號行政長官公告](site/index.html#law/18319)中，「5」有兩個用途。公告本身編號是 5，所列第五項又是一份關於批准設立澳門特別行政區基本法委員會建議的決定。[中文目錄的原連結](https://bo.dsaj.gov.mo/bo/i/1999/01/aviso05_cn.asp#5)和[葡文目錄的原連結](https://bo.dsaj.gov.mo/bo/i/1999/01/aviso05.asp#5)都落在公告的資料框。按連結分段會把公告開首當成第五項，還會把第五項接到第四項後面。
+
+在同一網頁搜尋完整標題，可以找到一個名為 `A5` 的位置，介乎 `4` 與 `6` 之間。兩版各自獨立比對。葡文目錄在四個標題中把區名縮寫為 RAEM，在這個頁面展開為 Região Administrativa Especial de Macau 後，28 對標題各有唯一對應。現在[第五項](site/index.html#law/18364)的中葡文本各有 11 個文字區塊。原連結和修正位置都保存在[定位紀錄](results/targets.tsv.gz)。
+
+| 第五項 | 網頁標題 | 《公報》第 1 期第一組，1999 年 12 月 20 日 |
+| --- | --- | --- |
+| 中文 | [`#A5`](https://bo.dsaj.gov.mo/bo/i/1999/01/aviso05_cn.asp#A5) | [第 390 頁，PDF 第 40 頁](https://images.bo.dsaj.gov.mo/bo/i/1999/01/avce-5-1999.pdf#page=40) |
+| 葡文 | [`#A5`](https://bo.dsaj.gov.mo/bo/i/1999/01/aviso05.asp#A5) | [第 391 頁，PDF 第 41 頁](https://images.bo.dsaj.gov.mo/bo/i/1999/01/avce-5-1999.pdf#page=41) |
+
+[共用原刊表](results/shared.tsv.gz)收錄 33 份文書的 64 個語文版本，對應 5 份已計入原刊總數的 PDF。起始頁以各語文的正文標題為準。例如[民政總署收費表](site/index.html#law/21891)的第一章分別從[第 1600 頁](https://images.bo.dsaj.gov.mo/bo/i/2003/48/despce-268-2003.pdf#page=4)和[第 1628 頁](https://images.bo.dsaj.gov.mo/bo/i/2003/48/despce-268-2003.pdf#page=32)開始。另有[《律師通則》](https://images.bo.dsaj.gov.mo/bo/i/95/34/dl-42-95.pdf#page=4)、[《中華人民共和國國歌法》](https://images.bo.dsaj.gov.mo/bo/i/2017/49/avce-66-2017.pdf#page=2)及下列兩份批示。頁碼只供定位刊登時的內容。網頁可能另載後來的重刊及修訂註記。
+
+### 一條斜線與兩個年份
+
+[第 17/GM/95 號批示](site/index.html#law/13217)命令刊登兩份批示。兩個中文目錄連結指向的頁內位置都不存在。程式只把原刊頁碼配給找到正文的葡文版本。
+
+| 批示 | 澳門公報網頁 | 澳門公報原刊 | 另一處對照 |
+| --- | --- | --- | --- |
+| [8-D/94](site/index.html#law/13219) | [正文開首](https://bo.dsaj.gov.mo/bo/i/95/16/desp17.asp#8d)為 `8-D194` | [第 561 頁](https://images.bo.dsaj.gov.mo/bo/i/95/16/ds-17-95.pdf#page=2)為 `8-D/94` | [第 560 頁](https://images.bo.dsaj.gov.mo/bo/i/95/16/ds-17-95.pdf#page=1)的刊登命令也用斜線。 |
+| [2-D/95](site/index.html#law/13216) | [落款](https://bo.dsaj.gov.mo/bo/i/95/16/desp17.asp#2d)為 `15-2-94` | [第 567 頁](https://images.bo.dsaj.gov.mo/bo/i/95/16/ds-17-95.pdf#page=8)落款也是 `15-2-94` | [第 560 頁](https://images.bo.dsaj.gov.mo/bo/i/95/16/ds-17-95.pdf#page=1)敘述批示日期為 1995 年 2 月 15 日。葡萄牙[《共和國日報》1995 年 3 月 9 日第二組第 2648 頁](https://files.dre.pt/gratuitos/2s/1995/03/2S058A0000S00.pdf#page=8)原件落款為 `15-2-95`。 |
+
+第一項差異出現在網頁轉錄。第二項在澳門紙本已可見，網頁照錄了紙本落款。保留這些字樣，才能區分兩種情況。葡萄牙《共和國日報》只作外部對讀，未計入澳門快照或 Lean 還原數。
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -438,3 +464,9 @@ Na [linha 5 do anexo IV à Lei n.º 27/2024](site/index.html#law/45420?item=5), 
 O rótulo do [Decreto-Lei n.º 89/84/M](site/index.html#law/5770) conserva «xxx» no lugar do número da lei. A nota do registo, a página portuguesa e a [entrada 374 do anexo I](https://images.bo.dsaj.gov.mo/bo/i/2017/34/lei-11-2017.pdf#page=11) permitem identificar a Lei n.º 11/2017. O artigo 3.º preserva o momento e os efeitos da cessação original. Como mostra o [contra-exemplo em Lean](MacauLaw/Confirmations.lean), saber quando foi feita a confirmação não basta para reconstruir essa data.
 
 A [comparação de períodos do LegisMac](site/index.html#research/periods) considera 332 rótulos com datas inicial e final, incluindo um de vigência parcial. A 12 de Dezembro de 2026, em 12 casos ainda não se chegou ao início, 316 intervalos incluem o dia e em 4 o fim já passou. A contagem inclui os dois extremos. Os n.os 3 dos despachos [282/2026](https://images.bo.dsaj.gov.mo/bo/ii/2026/46/despce-282-2026.pdf#page=2) e [64/2023](https://images.bo.dsaj.gov.mo/bo/ii/2023/34/despsef-64-2023.pdf#page=2) indicam o início da produção de efeitos. Os intervalos comparados são os dos rótulos, sem inferir a situação jurídica de cada diploma no dia escolhido.
+
+### Textos na mesma publicação
+
+No [Aviso n.º 5/1999](site/index.html#law/18319), o destino [`#5`](https://bo.dsaj.gov.mo/bo/i/1999/01/aviso05.asp#5) abre a ficha do aviso. A [decisão sobre a Comissão da Lei Básica](site/index.html#law/18364) tem o seu próprio título em [`#A5`](https://bo.dsaj.gov.mo/bo/i/1999/01/aviso05.asp#A5), entre os textos 4 e 6. Começa na [página 390 em chinês](https://images.bo.dsaj.gov.mo/bo/i/1999/01/avce-5-1999.pdf#page=40) e na [391 em português](https://images.bo.dsaj.gov.mo/bo/i/1999/01/avce-5-1999.pdf#page=41). A expansão da sigla RAEM em quatro títulos portugueses permite localizar, em cada língua, os 28 textos por um título único. A [tabela de localizações](results/shared.tsv.gz) distingue 33 textos e 64 versões linguísticas em cinco PDF já contabilizados.
+
+O [Despacho n.º 17/GM/95](site/index.html#law/13217) mandou publicar dois despachos. A [transcrição](https://bo.dsaj.gov.mo/bo/i/95/16/desp17.asp#8d) apresenta «8-D194» onde a [página 561](https://images.bo.dsaj.gov.mo/bo/i/95/16/ds-17-95.pdf#page=2) imprime «8-D/94». Para o Despacho n.º 2-D/95, a [página 560](https://images.bo.dsaj.gov.mo/bo/i/95/16/ds-17-95.pdf#page=1) indica 15 de Fevereiro de 1995. Junto à assinatura lê-se «15-2-94» tanto na [página 567](https://images.bo.dsaj.gov.mo/bo/i/95/16/ds-17-95.pdf#page=8) como na [transcrição](https://bo.dsaj.gov.mo/bo/i/95/16/desp17.asp#2d). No [Diário da República de 9 de Março de 1995, II Série, p. 2648](https://files.dre.pt/gratuitos/2s/1995/03/2S058A0000S00.pdf#page=8), a data junto à assinatura é «15-2-95». Esta fonte portuguesa serve apenas para consulta externa. Não integra a contagem da recolha de Macau.
