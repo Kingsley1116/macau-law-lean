@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 import counterparts
+import scopes
 import passages
 import instalments
 from addresses import article_index, positions
@@ -794,7 +795,10 @@ def check(use_lean=True, update=False, local=False):
         assert not linked_pdfs and not internal
     for k, n in totals.items():
         assert stats.get(k, 0) == n, (k, stats.get(k), n)
+    scopes.review(rows, release, index, update, local)
     artifacts = [
+        str(scopes.INPUT),
+        str(scopes.OUTPUT),
         "data/editions.tsv.gz",
         "data/rules.psv",
         "site/basic.js",

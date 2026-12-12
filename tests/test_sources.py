@@ -660,6 +660,49 @@ class Sources(unittest.TestCase):
         ):
             self.assertFalse(list(adoptions(rows)))
 
+    def test_scoped_review_requires_unchanged_source_and_destination(self):
+        from scopes import candidate
+
+        src, dst = ("17", "cn"), ("11", "pt")
+        hashes = {src: "one", dst: "two"}
+        item = dict(
+            id="17",
+            lang="cn",
+            candidate="11",
+            candidate_lang="pt",
+            target="4",
+            position="12",
+            relation="parallel",
+            source_sha256="one",
+            candidate_sha256="two",
+        )
+        main = {dst: [("A", "4", 12), ("X", "1", 14), ("A", "4", 17)]}
+        assert candidate(item, hashes, {}, main)
+        for key in (src, dst):
+            assert not candidate(item, {**hashes, key: "changed"}, {}, main)
+        assert not candidate(item, hashes, {}, {dst: [("A", "4", 11), ("A", "4", 12)]})
+        assert not candidate(dict(item, position="17"), hashes, {}, main)
+        annex = dict(item, position="17", relation="annex")
+        assert candidate(annex, hashes, {}, main)
+        assert not candidate(annex, hashes, {}, {dst: [("A", "4", 17)]})
+        note = dict(item, relation="repeal")
+        assert not candidate(note, hashes, {}, main)
+        assert candidate(note, hashes, {}, {dst: [("R", "3..5", 12)]})
+        assert not candidate(note, hashes, {}, {dst: [("R", "5..7", 12)]})
+        scan = dict(item, position="-", relation="volume", page="2", printed_page="45")
+        assert not candidate(scan, hashes, {}, main)
+        assert candidate(scan, hashes, {dst: "two"}, main)
+        assert not candidate(scan, hashes, {dst: "other"}, main)
+        assert not candidate(dict(scan, page="0"), hashes, {dst: "two"}, main)
+        point = dict(item, relation="point")
+        assert not candidate(point, hashes, {}, main)
+        assert candidate(
+            dict(point, candidate="17", candidate_lang="cn", candidate_sha256="one"),
+            hashes,
+            {},
+            main,
+        )
+
     def test_article_destinations(self):
         from addresses import addresses, article_index
 

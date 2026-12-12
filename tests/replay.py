@@ -38,7 +38,8 @@ def run():
                 ),
             )
         (wd / "data").mkdir()
-        shutil.copy(here / "data/rules.psv", wd / "data")
+        for name in ("rules.psv", "scope-checks.tsv"):
+            shutil.copy(here / "data" / name, wd / "data")
         for folder in ("env", "lean"):
             (wd / ".cache").mkdir(exist_ok=True)
             (wd / ".cache" / folder).symlink_to(here / ".cache" / folder)

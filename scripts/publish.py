@@ -711,6 +711,8 @@ def run(partial):
                                 decision,
                             ]
                         )
+                        if decision == "ambiguous":
+                            issues.append(("ambiguous", pos, target))
                         stats["address_" + decision] += 1
                         stats["lookups_" + scope] += 1
                         if len(hits) == 1:

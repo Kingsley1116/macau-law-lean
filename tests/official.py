@@ -154,6 +154,80 @@ def rectification_check():
         assert audit["source_date"] == "2015-09-07"
 
 
+def reviewed_scopes():
+    """Retain every raw lookup result and follow the reviewed contexts separately."""
+    import csv
+    from scopes import FIELDS, OUTPUT, reviewed
+
+    with OUTPUT.open(encoding="utf8", newline="") as stream:
+        report = list(csv.DictReader(stream, delimiter="\t"))
+    items = [
+        r
+        for r in rows("results/addresses.tsv.gz")
+        if r["resolution"] in ("outside", "ambiguous")
+    ]
+    assert [{k: r[k] for k in FIELDS[:6]} for r in report] == [
+        {k: r[k] for k in FIELDS[:6]} for r in items
+    ]
+    checks = reviewed()
+    current = {
+        tuple(r[k] for k in FIELDS[:4]): r
+        for r in report
+        if r["relation"] not in ("multiple", "unreviewed")
+    }
+    assert current.keys() == checks.keys()
+    assert not any(r["relation"] == "unreviewed" for r in report)
+    assert all(
+        r["relation"] == "multiple" and r["blocks"] == "15,54"
+        for r in report
+        if r["id"] == "19401"
+    )
+    assert any(
+        r["id"] == "19401" and r["lang"] == "cn" and r["block"] == "70" for r in report
+    )
+    ids = {k[0] for k in checks} | {r["candidate"] for r in checks.values()} | {"19401"}
+    editions = {
+        (r["id"], r["lang"]): r for r in rows("data/editions.tsv.gz") if r["id"] in ids
+    }
+    texts = {
+        key: document(r["source"], key[1], [])[0]
+        for key, r in editions.items()
+        if r["extraction"] == "html"
+    }
+    law = texts["19401", "cn"]
+    assert law[14:16] == ["第四條", "不得兼任"] and law[53:55] == [
+        "第四條",
+        "無投票資格",
+    ]
+    assert "本法律第四條" in law[69] and "無投票資格" in law[69]
+    assert "1038" in texts["17210", "pt"][4775]
+    assert (
+        "第三十四條" in texts["6249", "cn"][183]
+        and "已廢止" in texts["6249", "cn"][184]
+    )
+    assert texts["12622", "cn"][108].startswith("十、 —— 呼號")
+    assert "75.º a 78.º e 80.º" in texts["9367", "pt"][32]
+    for key, r in checks.items():
+        assert r["clue"] in texts[key[:2]][int(r["context"]) - 1]
+    scans = [r for r in report if r["relation"] == "volume" and r["id"] == "9367"]
+    assert [(r["target"], r["page"], r["printed_page"]) for r in scans] == [
+        ("75", "14", "3290"),
+        ("78", "14", "3290"),
+        ("80", "15", "3291"),
+    ]
+    volume = next(
+        r
+        for r in rows("results/volumes.tsv.gz")
+        if r["id"] == scans[0]["candidate"] and r["lang"] == "pt"
+    )
+    assert volume["url"].endswith("/86/50/bo-i-50-86.pdf")
+    assert (
+        digest(file(volume["url"]))
+        == volume["sha256"]
+        == "836238f0082d02dff68918b73d8eedbf68bed8626a7d74e88c4050351efacb7a"
+    )
+
+
 def amendment_scope():
     """An amending publication can refer to articles in another document."""
     from addresses import article_index
@@ -917,6 +991,7 @@ if __name__ == "__main__":
     navigation_and_definitions()
     rectification_check()
     amendment_scope()
+    reviewed_scopes()
     supplements()
     homonyms()
     air_agreement()

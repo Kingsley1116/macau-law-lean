@@ -103,6 +103,14 @@ gzip -dc results/citations.tsv.gz | grep '^BL'
 gzip -dc results/addresses.tsv.gz | awk -F '\t' '$1 == "31840" && $4 == "self"'
 ```
 
+[覆核表](../results/lookup-review.tsv)逐次複製 `outside` 及 `ambiguous` 的原始查找欄位，保留多次出現的同一條號。`multiple` 列出全部候選位置。`unreviewed` 表示尚無可用的人工標註。其餘連結由 [scripts/scopes.py](../scripts/scopes.py) 根據 [data/scope-checks.tsv](../data/scope-checks.tsv) 產生。以來源文書、語文、區塊和目標條號作鍵，原件和候選檔案的 SHA-256 都必須相符。`context` 是用來判讀範圍的另一個區塊，`candidate` 和 `candidate_lang` 指覆核對象。`position` 為其文字區塊，按 1 開始編號。整期公報另用 `page` 記 PDF 頁序，`printed_page` 記印刷頁碼。
+
+`amendment`、`adoption`、`parallel` 分別對照被修改文書、核准文本及另一語文。這三種須在候選文本的首個附件前有唯一相符的條號。`annex` 要求在附件內，`repeal` 只接受明列範圍的註記。`point` 指同一文本的編號項目。`volume` 是人工核對的原刊頁碼。`scripts/evidence.py --local` 另讀本機文字，核對上下文的關鍵字及編號項目。頁碼和語義判讀沒有交給 Lean 推斷。[研究報告第二十四節](../REPORT.md#lookup)列出具體例子。
+
+```sh
+awk -F '\t' '$1 == "19401" || $1 == "9367"' results/lookup-review.tsv
+```
+
 ## 為指定條號生成 Lean 例子
 
 以下命令以本機核對過的 Lean 工具鏈，檢查《基本法》第四十六條在兩個版本中的文字區塊。

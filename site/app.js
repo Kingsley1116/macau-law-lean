@@ -690,6 +690,11 @@ async function law(k, params) {
   const r = byID.get(k);
   if (!r) return missing();
   const seq = revision;
+  const pages =
+    info.lookup_reviews?.filter((row) => row[6] === "volume" && row[8] === k) ||
+    [];
+  const scan = pages.find((row) => row[11] === params.get("scan"));
+  const printed = [...new Set(pages.map((row) => row[12]))].join(", ");
   const panes = ["cn", "pt"].map((l, i) => {
     const entry = r[1 + i];
     if (!entry)
@@ -744,8 +749,8 @@ async function law(k, params) {
     ${adopting}
     ${entry[11]?.date ? `<p class="note approval-date">${t("法典目錄列正刊日期。正文資料框與核准法令的副刊日期相同", "O catálogo indica a data da edição principal. A ficha do código e o suplemento do diploma de aprovação indicam a mesma data")} · ${e(entry[11].date)}</p>` : ""}
     ${entry[11]?.empty === "no-version" ? `<p class="note no-version">${t("公報網頁註明沒有中文版，請參閱葡文。", "A página do Boletim indica que não há versão chinesa. Consulte o texto em português.")}</p>` : entry[11]?.empty === "pdf-notice" ? `<p class="note pdf-notice">${t("公報網頁以 PDF 提供正文。", "A página do Boletim disponibiliza o texto em PDF.")}</p>` : entry[11]?.empty ? `<p class="note no-text">${t("此頁未能抽取正文，未列入雙語對讀。", "Não foi possível extrair texto desta página. Ficou fora da comparação bilingue.")}</p>` : ""}
-    ${volume ? `<p class="volume">${anchor(volume, extract ? t("批示摘錄，第 501 頁", "Extractos de despachos, p. 501") : t("整期公報或副刊 PDF", "PDF da edição ou suplemento"))}</p>` : ""}
-    <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : extract ? t("此頁合併刊載五份批示的摘錄，未收錄批示全文。", "A página reúne extractos de cinco despachos, sem o texto integral.") : k === "28713" && volume ? t("副刊首頁印有不同編號。未將更正重刊當作這筆紀錄的正文。", "O número impresso na primeira página diverge. O texto republicado não foi associado a este registo.") : volume ? t("只定位到刊期，尚未核對文書所在頁。", "Só foi identificada a edição. A página do diploma não foi verificada.") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
+    ${volume ? `<p class="volume">${anchor(scan ? volume + "#page=" + scan[11] : volume, scan ? t(`原刊第 ${scan[12]} 頁`, `Boletim, p. ${scan[12]}`) : extract ? t("批示摘錄，第 501 頁", "Extractos de despachos, p. 501") : t("整期公報或副刊 PDF", "PDF da edição ou suplemento"))}</p>` : ""}
+    <div id="doc-${l}">${state === "stored" ? t("正在載入…", "A carregar…") : extract ? t("此頁合併刊載五份批示的摘錄，未收錄批示全文。", "A página reúne extractos de cinco despachos, sem o texto integral.") : k === "28713" && volume ? t("副刊首頁印有不同編號。未將更正重刊當作這筆紀錄的正文。", "O número impresso na primeira página diverge. O texto republicado não foi associado a este registo.") : printed ? t(`已核對本期第 ${printed} 頁的相關條號。未分拆文書全文。`, `Números de artigos verificados nas páginas ${printed} desta edição. O diploma integral não foi separado.`) : volume ? t("只定位到刊期，尚未核對文書所在頁。", "Só foi identificada a edição. A página do diploma não foi verificada.") : t("未能取得匹配原文", "Sem correspondência de texto")}</div></article>`;
   });
   main.innerHTML = page(
     e(docTitle(k)),
@@ -816,7 +821,14 @@ async function law(k, params) {
         link.textContent =
           t(`本機原刊第 ${printed} 頁`, `PDF local, p. ${printed}`) + " ↗";
       }
-      if (entry[10]) continue;
+      if (entry[10]) {
+        if (scan) {
+          link.hash = "page=" + scan[11];
+          link.textContent =
+            t(`本機原刊第 ${scan[12]} 頁`, `PDF local, p. ${scan[12]}`) + " ↗";
+        }
+        continue;
+      }
     }
     if (entry[11]?.empty) {
       pane.textContent = "";
@@ -1135,7 +1147,8 @@ const labels = {
   paired_date: ["生效日期", "Início de vigência"],
   historical: ["失效或廢止標記", "Referência histórica"],
   inactive: ["廢止標記", "Marca de revogação"],
-  absent: ["同法查找", "Remissão interna"],
+  absent: ["本篇查無條號", "Artigo não localizado no texto principal"],
+  ambiguous: ["同號多個位置", "Vários destinos para o mesmo número"],
   cycle: ["定義互引", "Definições recíprocas"],
   paired_basic: ["基本法連結", "Ligações à Lei Básica"],
   paired_passage: ["逐條比對引用", "Remissões por artigo"],
@@ -1146,7 +1159,70 @@ const labels = {
   paired_instalment: ["分期加總", "Soma das prestações"],
   paired_money: ["金額", "Montantes"],
 };
+function scopeLinks(key, lang, pos, obs) {
+  const row = info.lookup_reviews?.find(
+    ([id, l, p, n]) =>
+      id === key && l === lang && +p === pos && n === String(obs),
+  );
+  if (!row || row[6] === "unreviewed") return "";
+  const [
+    ,
+    ,
+    ,
+    ,
+    ,
+    blocks,
+    relation,
+    context,
+    dst,
+    other,
+    position,
+    page,
+    printed,
+  ] = row;
+  const jump = (id, l, p, title) =>
+    `<a href="#law/${e(id)}?lang=${l}&amp;pos=${p}">${title} · ${t("位置", "Bloco")} ${p} ↘</a>`;
+  const wrap = (links) =>
+    `<div class="flex scope-links">${links.join(" ")}</div>`;
+  if (relation === "multiple")
+    return wrap(
+      blocks
+        .split(",")
+        .map((p) => jump(key, lang, p, lang === "cn" ? "中" : "PT")),
+    );
+  const origin = jump(key, lang, context, t("引用依據", "Contexto"));
+  if (relation === "volume") {
+    const scan = byID.get(dst)?.[other === "pt" ? 2 : 1]?.[10];
+    return wrap([
+      origin,
+      anchor(
+        scan + "#page=" + page,
+        t(`原刊第 ${printed} 頁`, `Boletim, p. ${printed}`),
+      ),
+      `<a href="#law/${e(dst)}?scan=${page}">${t("本機刊期", "Edição local")} · ${e(docTitle(dst))} ↗</a>`,
+    ]);
+  }
+  const name = {
+    amendment: t("被修改的文書", "Diploma alterado"),
+    adoption: t("獲核准的文本", "Texto aprovado"),
+    annex: t("附件", "Anexo"),
+    point: t("編號項目", "Ponto numerado"),
+    repeal: t("廢止註記", "Nota de revogação"),
+    parallel: t("另一語文", "Outra língua"),
+  }[relation];
+  return wrap([
+    origin,
+    jump(
+      dst,
+      other,
+      position,
+      `${name} · ${e(docTitle(dst))} (${other === "cn" ? "中" : "PT"})`,
+    ),
+  ]);
+}
 function noteLinks(key, lang, pos, kind, obs) {
+  if (kind === "absent" || kind === "ambiguous")
+    return scopeLinks(key, lang, pos, obs);
   const article = kind === "paired_passage" && /^§([0-9A-Z-]+) · /.exec(obs);
   if (article)
     return `<a href="#law/${e(key)}?article=${article[1]}">${t("對讀", "Comparar")} ↘</a>`;
@@ -1163,10 +1239,13 @@ function observations(key) {
   const rows = REVIEW.filter((x) => x[0] === key);
   if (!rows.length) return "";
   const high = rows.some((x) =>
-    ["link", "paired_passage", "adjacent"].includes(x[3]),
+    ["link", "paired_passage", "adjacent", "ambiguous", "absent"].includes(
+      x[3],
+    ),
   );
   return `<details class="panel findings" ${high ? "open" : ""}><summary>${t("待覆核線索", "Indícios para revisão")} · ${fmt(rows.length)}</summary>
     <p class="muted">${t("機器抽取結果，請核對來源。雙語差異依次為中文及葡文各自獨有的值。", "Confira a fonte. As diferenças bilingues mostram os valores exclusivos em chinês e em português, respectivamente.")}</p>
+    ${rows.some((x) => x[3] === "absent" || x[3] === "ambiguous") ? `<p class="note">${t("以下保留本篇的查找結果。連結供查閱上下文和可能的位置，不判定引用是否正確或條文是否生效。", "Mantém-se o resultado da pesquisa no texto principal. As ligações permitem consultar o contexto e possíveis destinos, sem decidir sobre a remissão ou a vigência.")}</p>` : ""}
     ${rows
       .map(
         ([k, lang, pos, kind, obs]) => `<div class="finding">
@@ -1236,6 +1315,25 @@ function research(params) {
       t(
         "五份文書逐頁對照。網頁可能少了一個字，原刊也可能已經印了兩個「條」字。",
         "Compare cinco diplomas. Em alguns falta um carácter em linha. Noutro a sequência já aparece no Boletim.",
+      ),
+    ],
+    [
+      "research?kind=absent",
+      t(
+        "本篇查無條號，可以到哪裏覆核？",
+        "Onde procurar um artigo que não consta do texto principal?",
+      ),
+      t(
+        "由修訂條文回到被修改的文書，或沿引用找到附件、廢止註記和原刊頁碼。",
+        "Siga as remissões para o diploma alterado, os anexos, as notas de revogação e as páginas do Boletim.",
+      ),
+    ],
+    [
+      "law/19401",
+      t("同一頁有兩個第四條", "Dois artigos 4.º na mesma página"),
+      t(
+        "第 3/2001 號法律及其核准的選舉法各有第四條。比較「不得兼任」和「無投票資格」兩個標題。",
+        "A Lei n.º 3/2001 e a lei eleitoral por ela aprovada têm ambas um artigo 4.º. Compare os dois títulos.",
       ),
     ],
     [

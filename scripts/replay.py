@@ -36,7 +36,11 @@ def replay(cache, offline=False):
             (work / ".cache" / name).symlink_to(cache / name, target_is_directory=True)
         for name in ["MacauLaw", *([] if offline else [".lake"])]:
             (work / name).symlink_to(ROOT / name, target_is_directory=True)
-        for name in ("data/rules.psv", "results/roundtrip.tsv"):
+        for name in (
+            "data/rules.psv",
+            "data/scope-checks.tsv",
+            "results/roundtrip.tsv",
+        ):
             shutil.copyfile(ROOT / name, work / name)
         # Only ephemeral outputs are writable by the publisher. No collector runs.
         subprocess.run(

@@ -322,6 +322,28 @@
 
 [第 73 條](site/index.html#law/17332?article=73)亦值得對照。中文網頁在 72 和 74 之間寫「7.3」，[中文原刊第 3048 頁](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=91)和[葡文第 2977 頁](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=20)都印「73」。[索引程式](scripts/parse.py)只對已核對的段落建立該位置，瀏覽器保留原文。[原件測試](tests/official.py)核對 PDF 指紋、引用位置、正文與附則界線，並測試段落變動時不再沿用舊判讀。
 
+<a id="lookup"></a>
+
+## 二十四、查不到，還是有兩個第四條？
+
+[第 3/2001 號法律的中文頁](https://bo.dsaj.gov.mo/bo/i/2001/10/lei03_cn.asp)先列核准法律，再列《澳門特別行政區立法會選舉法》。[前一個第四條](site/index.html#law/19401?lang=cn&pos=15)題為「不得兼任」，[後一個第四條](site/index.html#law/19401?lang=cn&pos=54)題為「無投票資格」。讀到[第六條的提述](site/index.html#law/19401?lang=cn&pos=70)時，後一個標題與上下文吻合。[第八條](site/index.html#law/19401?lang=cn&pos=83)甚至在同一句寫出兩個第四條。只取全頁第一個同號條題會遺失這項區別。
+
+[同號清單](site/index.html#research?kind=ambiguous)保留 34 次查找的所有位置，沒有替讀者選定一個。另有 [16 次在本篇索引查不到的條號](site/index.html#research?kind=absent)。以下逐項說明可以去哪裏覆核。同一處同時列舉三個號碼便計三次，中葡文各自計數。
+
+| 出現提述的文本 | 提述的號碼 | 另行覆核的位置 |
+| --- | --- | --- |
+| [第 66/89/M 號法令](site/index.html#law/9018?lang=cn&pos=14) | 10 | 修訂第 102/88/M 號法令第二十條。中文網頁提示讀取 PDF，可對照[葡文第十條](https://bo.dsaj.gov.mo/bo/i/88/52/declei102.asp)的甄選標題。 |
+| [第 2/90 號法律](https://bo.dsaj.gov.mo/bo/i/90/08/leiar02.asp) | 75、78、80 | 第二條改寫第 47/86 號法律第七十三及七十四條。原刊[第 3290 頁](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=14)印有第七十五至七十八條，[第 3291 頁](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=15)印有第八十條。只記範圍的兩個端點及另列的號碼。 |
+| [第 21/90/M 號法令](site/index.html#law/9550?lang=cn&pos=14) | 34 | [第 56/85/M 號法令](https://bo.dsaj.gov.mo/bo/i/85/26/declei56_cn.asp)把第三十至三十四條合列在一則廢止註記，不能據此讀回當時條文。 |
+| [第 70/92/M 號法令](site/index.html#law/11347?lang=cn&pos=12) | 7 | 第四條改寫第 13/92/M 號法令第八及十三條，可回到[被修改文本第七條](site/index.html#law/10923?lang=cn&pos=40)。 |
+| [第 17/93/M 號法令](site/index.html#law/11779) | 28、77 | 第一條核准另頁刊載的規章。核對[第二十八條](site/index.html#law/26055?lang=cn&pos=638)和[第七十七條](site/index.html#law/26055?lang=cn&pos=1465)。原法令稱《道路法典規章》，網頁註明其後易名《道路交通規章》。 |
+| [第 29/94/M 號法令](site/index.html#law/12622?lang=cn&pos=84) | 10 | 同一頁另載《業餘無綫電通訊規章》，有[編號「十」的項目](site/index.html#law/12622?lang=cn&pos=109)。保留其原有標題和編號形式。 |
+| [第 23/GM/99 號批示](site/index.html#law/16534) | 1（中、葡各一次） | 兩種語文均可對照第 54/GM/98 號批示附件規章的第一條，見[中文](site/index.html#law/16046?lang=cn&pos=16)和[葡文](site/index.html#law/16046?lang=pt&pos=16)。 |
+| [第 39/99/M 號法令](https://bo.dsaj.gov.mo/bo/i/99/31/codcivpt/declei39.asp) | 1038 | 第十七條第四款出現所引條號。第一條明示核准[《民法典》](site/index.html#law/17210?lang=pt&pos=4776)，其內有該條。 |
+| [第 73/2005 號批示](site/index.html#law/24098) | 2、3、7、12 | 回到[第 55/2004 號批示](site/index.html#law/22423)，見第十三節。 |
+
+[首次查找](results/addresses.tsv.gz)由 Lean 重算。[覆核表](results/lookup-review.tsv)另列候選文書、語文、文字區塊或 PDF 頁碼。只有兩邊的原件雜湊相符才會沿用[人工標註](data/scope-checks.tsv)。這一步沒有將廢止註記、另一語文或整期掃描算作本篇條文，也不判斷引用是否恰當或當時適用哪個版本。
+
 ## Estudo em português
 
 O Anexo I permite comparar a condição aritmética de nomeação antes e depois da alteração de 2012. A proporção mínima desce de 50/300 para 66/400. Nos dois textos, a exclusividade da nomeação limita a seis o número de conjuntos disjuntos que podem atingir o mínimo. Com 33 lugares na Assembleia, 17 presenças permitem o funcionamento e, estando presentes apenas esses 17 deputados, todos têm de votar favoravelmente para atingir a maioria geral. A confirmação do texto devolvido requer 22 votos.
@@ -359,3 +381,5 @@ A [lista de remissões contíguas](site/index.html#research?kind=adjacent) detec
 O [registo de 15 de Maio de 1990](site/index.html#law/28713) indica 13-A/90, mas a primeira página do suplemento apresenta 13/90. O destino da ligação é o da [publicação rectificada de 12 de Março de 1991](site/index.html#law/10253). O índice conserva os dois registos e só associa o texto dessa página à segunda data. No [Despacho n.º 202/GM/89](site/index.html#law/39876), o número nos dois sumários e no PDF individual coincide. A página impressa 7599 permite conferir a identificação mesmo sem o texto em HTML.
 
 No [n.º 9 (3) (a) do Regulamento de Navegação Aérea de Macau](site/index.html#law/17332?passage=reference), o texto chinês impresso na [página 3035](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=78) coordena o [n.º 11 do regulamento](site/index.html#law/17332?article=11) e o apêndice 4. A [página 2963](https://images.bo.dsaj.gov.mo/bo/i/99/33/ds-115-99.pdf#page=6) indica o [n.º 11 dentro do apêndice 4](site/index.html#law/17332?passage=appendix). Ambos os locais existem. Um trata da concessão de licenças e o outro da revalidação. [A prova em Lean](MacauLaw/Paired.lean) mostra por que razão a sequência 11, 4 não permite reconstruir a relação entre os números. É um exemplo histórico, assinalado como revogado. O índice distingue 89 números do corpo do regulamento e 16 apêndices. A leitura de «7.3» na página chinesa como n.º 73 limita-se ao trecho conferido nas páginas 3048 e 2977.
+
+Na página da [Lei n.º 3/2001](https://bo.dsaj.gov.mo/bo/i/2001/10/lei03.asp) há dois artigos 4.º, um na lei de aprovação e outro na lei eleitoral. A primeira pesquisa conserva todos os destinos em [34 ocorrências com números repetidos](site/index.html#research?kind=ambiguous). Para as [16 ocorrências sem correspondência](site/index.html#research?kind=absent), o [quadro de revisão](results/lookup-review.tsv) indica onde prosseguir a leitura. Entre os exemplos estão o diploma alterado, um anexo, uma nota de revogação e a outra língua. Na [Lei n.º 2/90](https://bo.dsaj.gov.mo/bo/i/90/08/leiar02.asp), a redacção do artigo 74.º da Lei n.º 47/86 remete para os artigos 75.º a 78.º e 80.º. Conferiram-se os extremos e o n.º 80 nas páginas [3290](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=14) e [3291](https://images.bo.dsaj.gov.mo/bo/i/86/50/bo-i-50-86.pdf#page=15) do Boletim. A revisão fica condicionada à identidade dos ficheiros de origem e de destino. Não altera o resultado inicial nem decide sobre a vigência.

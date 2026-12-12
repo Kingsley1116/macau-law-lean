@@ -270,6 +270,31 @@ with sync_playwright() as api:
         assert (
             p.locator("#doc-cn select option:checked").inner_text().startswith("73 · ")
         )
+        p.goto(url + "#research?kind=ambiguous")
+        p.locator('#leads a[href^="#law/19401?lang=cn"]').first.click()
+        p.wait_for_selector(".scope-links")
+        assert "Vários destinos" in p.locator(".findings").inner_text()
+        for pos in (54, 15):
+            p.locator(
+                f'.scope-links a[href="#law/19401?lang=cn&pos={pos}"]'
+            ).first.click()
+            p.locator("#doc-cn .highlight").filter(has_text="第四條").wait_for()
+            assert p.locator("#doc-cn .highlight").count() == 1
+        p.goto(url + "#law/24098")
+        p.wait_for_selector(".scope-links")
+        p.locator(".findings").scroll_into_view_if_needed()
+        shot("scopes")
+        p.locator('.scope-links a[href="#law/22423?lang=cn&pos=20"]').click()
+        p.locator("#doc-cn .highlight").filter(has_text="第二條").wait_for()
+        p.goto(url + "#law/9367")
+        p.locator('.scope-links a[href$="?scan=15"]').click()
+        p.wait_for_selector('.volume .localPdf[href$="#page=15"]')
+        assert p.locator('.volume a[href$="#page=15"]').count() == 4
+        assert "3291" in p.locator("#doc-pt").inner_text()
+        assert not p.locator("article .scroller").count()
+        p.goto(url + "#law/9018")
+        p.locator('.scope-links a[href="#law/8477?lang=pt&pos=65"]').click()
+        p.locator("#doc-pt .highlight").filter(has_text="Artigo 10.º").wait_for()
         p.goto(url + "#research?kind=adjacent")
         p.locator('#leads a[href^="#law/41847?"]').click()
         p.locator("#doc-cn .highlight").filter(has_text="第五十四條第四條").wait_for()
