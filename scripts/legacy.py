@@ -112,6 +112,9 @@ TYPES = {
     "法令": "Decreto-Lei",
     "法律": "Lei",
     "規章": "Regulamento",
+    "共和國總統令": "Decreto do Presidente da República",
+    "聲明": "Declaração",
+    "議定書": "Protocolo",
 }
 
 
@@ -123,8 +126,14 @@ def publication(r):
         return None
     lang = r.get("lang")
     title = short_title(r.get("title", ""))
-    if lang == "cn":
-        m = re.fullmatch(r"第([0-9][0-9a-zA-Z./-]*)號(.+)", title)
+    if lang in ("cn", "pt") and (
+        protocol := re.fullmatch(r"(議定書|Protocolo) (\d+/\d+)", title)
+    ):
+        if protocol[1] != ("議定書" if lang == "cn" else "Protocolo"):
+            return None
+        kind, serial = "Protocolo", protocol[2]
+    elif lang == "cn":
+        m = re.fullmatch(r"第([0-9][0-9a-zA-Z./-]*)號(.+)", title.removesuffix("。"))
         if not m or m[2] not in TYPES:
             return None
         kind, serial = TYPES[m[2]], m[1]

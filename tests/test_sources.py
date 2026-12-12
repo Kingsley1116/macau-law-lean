@@ -126,6 +126,19 @@ class Sources(unittest.TestCase):
         self.assertEqual(len(pairs), 1)
         self.assertTrue(alias["cn1-7"].startswith("print-"))
         self.assertEqual(alias["cn1-7"], alias["pt1-5"])
+        for cn, pt in [
+            ("第27/91號共和國總統令", "Decreto do Presidente da República n.º 27/91"),
+            ("第2/92號聲明。", "Declaração n.º 2/92"),
+            ("議定書 8/93", "Protocolo 8/93"),
+        ]:
+            printed = versions()
+            printed["cn1-7"]["cn"]["title"] = cn
+            printed["pt1-5"]["pt"]["title"] = pt
+            self.assertEqual(len(align(printed)), 2)
+            conflict = versions()
+            conflict["cn1-7"]["cn"]["title"] = cn
+            conflict["pt1-5"]["pt"]["title"] = pt + "0"
+            self.assertFalse(align(conflict))
         for field, value in [
             ("title", "Portaria n.º 6/1.1/99"),
             ("title", "Despacho n.º 6/1.2/99"),
