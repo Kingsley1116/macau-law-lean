@@ -85,6 +85,44 @@ class Sources(unittest.TestCase):
         self.assertEqual(aliases["cn279-39"], aliases["pt279-39"])
         self.assertTrue(aliases["cn279-39"].startswith("pdf-"))
 
+    def test_pair_by_printed_identity(self):
+        def versions():
+            data = dict(
+                state="unlinked", source="", issue="1999/12/17", issue_fragment="sup"
+            )
+            return {
+                "cn1-7": {
+                    "cn": dict(
+                        data,
+                        lang="cn",
+                        url=BASE.replace(".asp", "_cn.asp"),
+                        title="第6/1.1/99號批示",
+                    )
+                },
+                "pt1-5": {
+                    "pt": dict(data, lang="pt", url=BASE, title="Despacho n.º 6/1.1/99")
+                },
+            }
+
+        pairs = versions()
+        alias = align(pairs)
+        self.assertEqual(len(pairs), 1)
+        self.assertTrue(alias["cn1-7"].startswith("print-"))
+        self.assertEqual(alias["cn1-7"], alias["pt1-5"])
+        for field, value in [
+            ("title", "Portaria n.º 6/1.1/99"),
+            ("title", "Despacho n.º 6/1.2/99"),
+            ("issue", "1999/12/16"),
+            ("issue_fragment", "sup2"),
+            ("url", BASE.replace("43/", "44/")),
+        ]:
+            conflict = versions()
+            conflict["pt1-5"]["pt"][field] = value
+            self.assertFalse(align(conflict), field)
+        repeated = versions()
+        repeated["42"] = dict(repeated["pt1-5"])
+        self.assertFalse(align(repeated))
+
     @unittest.skipUnless(os.environ.get("TEST_LEAN"), "requires built Lean")
     def test_reject_invalid_provisions(self):
         header = "42\tcn\tstored\t21\t" + "c" * 64

@@ -12,7 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 from harvest import file
-from legacy import common_pdf
+from legacy import common_pdf, publication, publication_id
 from rules import lean, rules
 from status import classify
 
@@ -142,6 +142,7 @@ def check(use_lean=True, update=False, local=False):
     text_langs = Counter()
     joined = {}
     listing_ids = set()
+    publications = Counter()
     docs = {}
     for r in rows("data/editions.tsv.gz"):
         key, lang = r["id"], r["lang"]
@@ -149,7 +150,9 @@ def check(use_lean=True, update=False, local=False):
         source_id = r["listing_id"]
         assert (lang, source_id) not in listing_ids
         listing_ids.add((lang, source_id))
-        if key.startswith("pdf-"):
+        if entry := publication(r):
+            publications[entry] += 1
+        if key.startswith(("pdf-", "print-")):
             assert re.fullmatch(lang + r"\d+-\d+", source_id)
             joined.setdefault(key, {})[lang] = r
         else:
@@ -177,12 +180,23 @@ def check(use_lean=True, update=False, local=False):
             )
     totals["paired"] = sum(1 for x in cat if x[1] is not None and x[2] is not None)
     for key, row in joined.items():
-        assert key == common_pdf(row["cn"], row["pt"])
-    totals["paired_pdf"] = len(joined)
+        if key.startswith("pdf-"):
+            assert key == common_pdf(row["cn"], row["pt"])
+            totals["paired_pdf"] += 1
+        else:
+            entry = publication(row["cn"])
+            assert (
+                entry and publication(row["pt"]) == entry and publications[entry] == 2
+            )
+            assert key == publication_id(entry)
+            totals["paired_print"] += 1
     totals["paired_official"] = sum(
         1 for x in cat if x[0].isdigit() and x[1] is not None and x[2] is not None
     )
-    assert totals["paired"] == totals["paired_pdf"] + totals["paired_official"] + 1
+    assert (
+        totals["paired"]
+        == totals["paired_pdf"] + totals["paired_print"] + totals["paired_official"] + 1
+    )
     totals["bilingual_text"] = sum(v == 2 for v in text_langs.values())
     assert sum(int(e is not None) for x in cat for e in x[1:3]) == len(expected)
     assert counts == release["lists"]

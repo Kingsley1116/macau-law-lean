@@ -412,6 +412,7 @@ async function law(k, params) {
   main.innerHTML = page(
     e(docTitle(k)),
     `<p class="note">${t("公報網站文字可能已整合後續修訂。核對原刊請查看 PDF。現行效力須另行確認。", "O texto em linha pode incorporar alterações posteriores. Consulte o PDF para conferir a publicação original e verifique a vigência.")}</p>
+    ${k.startsWith("print-") ? `<p class="muted">${t("此本機配對根據兩份目錄中相同且唯一的公報期別、日期、文書種類及完整編號。未取得的原文不予推定。", "Associação local única por edição do Boletim, data, tipo e número completo. A correspondência não supre textos em falta.")}</p>` : ""}
     ${k.startsWith("pdf-") ? `<p class="muted">${t("兩份目錄以同一 PDF、文書編號及公布日期配對，使用本機識別碼。PDF 未按語文分拆。", "Associação local pelo mesmo PDF, número e data de publicação. O PDF não foi separado por língua.")}</p>` : ""}
     <div class="panel">${r[6] ? "<p>" + t("中葡文本同見的明示生效日期", "Data expressa coincidente nos dois textos") + " · <strong>" + e(r[6]) + "</strong></p>" : ""}${r[4] ? anchor(r[4][0], t("搜法易標記", "LegisMac")) + " · " + e(r[4][3]) + " · " + t("公布日期 ", "Publicação ") + e(r[4][2]) : t("生效狀況未核實", "Vigência não verificada")}</div>
     ${observations(k)}

@@ -76,6 +76,8 @@ def collect(partial):
             rows = json.loads(path.read_text())
             for orig, r in zip(entries(source), rows, strict=True):
                 assert r["id"] == orig["id"] and r["summary"] == orig["summary"], path
+                assert orig["lang"] == r["lang"] == lang and orig["issue"] == r["issue"]
+                r["issue_fragment"] = urldefrag(orig["url"]).fragment
                 record = r["id"]
                 if lang in pairs[record]:
                     raise ValueError(("duplicate id", record, lang))
@@ -270,7 +272,7 @@ def run(partial):
         edition = stack.enter_context(
             writer(
                 "data/editions.tsv.gz",
-                "id lang state bytes sha256 source issue_url issue title summary extraction listing_id",
+                "id lang state bytes sha256 source issue_url issue title summary extraction listing_id issue_fragment",
             )
         )
         tree = stack.enter_context(writer(RESULTS / "trees.tsv.gz", None))
@@ -365,6 +367,7 @@ def run(partial):
                             r["summary"],
                             parsed,
                             r.get("id", key),
+                            r.get("issue_fragment", ""),
                         ]
                     )
                     if key == "BL":
@@ -440,7 +443,11 @@ def run(partial):
                 if len(row) == 2:
                     stats["paired"] += 1
                     if key != "BL":
-                        stats["paired_official" if key.isdigit() else "paired_pdf"] += 1
+                        stats[
+                            "paired_official"
+                            if key.isdigit()
+                            else "paired_" + key.split("-")[0]
+                        ] += 1
                 if len(detail) == 2:
                     stats["bilingual_text"] += 1
                     for kind in KINDS:

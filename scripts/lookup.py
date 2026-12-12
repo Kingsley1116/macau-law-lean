@@ -24,7 +24,7 @@ def lookup(q):
             if (
                 q.isdigit()
                 or q.upper() == "BL"
-                or q.startswith(("cn", "pt", "pdf-"))
+                or q.startswith(("cn", "pt", "pdf-", "print-"))
                 and "-" in q
             ):
                 if (

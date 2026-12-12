@@ -58,6 +58,8 @@ def common_pdf(cn, pt):
     """A local crosswalk requires more than mere proximity on translated lists."""
     if cn["state"] != "stored" or pt["state"] != "stored":
         return ""
+    if publication(cn) and publication(pt) and publication(cn) != publication(pt):
+        return ""
     url = cn["source"]
     if not url.lower().endswith(".pdf") or url != pt["source"]:
         return ""
@@ -66,7 +68,7 @@ def common_pdf(cn, pt):
         return ""
     # Match a complete printed serial including letters and slash groups.
     serials = [
-        re.search(r"\d+[A-Za-z0-9/-]*", short_title(r["title"])) for r in (cn, pt)
+        re.search(r"\d+[A-Za-z0-9./-]*", short_title(r["title"])) for r in (cn, pt)
     ]
     if not all(serials) or serials[0][0].lower() != serials[1][0].lower():
         return ""
@@ -97,4 +99,76 @@ def align(pairs):
         for k, _ in items:
             aliases[k] = record
             del pairs[k]
+    align_printed(pairs, aliases)
     return aliases
+
+
+# Local associations for the recurring historical catalogue labels.
+# The key includes the full serial, issue URL (including supplement), and date.
+TYPES = {
+    "批示": "Despacho",
+    "訓令": "Portaria",
+    "決議": "Resolução",
+    "法令": "Decreto-Lei",
+    "法律": "Lei",
+    "規章": "Regulamento",
+}
+
+
+def publication(r):
+    issue = r.get("issue_url", r.get("url", ""))
+    base = re.sub(r"_cn(?=\.asp(?:#|$))", "", issue, flags=re.I)
+    date = re.search(r"\d{4}/\d\d/\d\d", r.get("issue", ""))
+    if not date or not base or not safe(base):
+        return None
+    lang = r.get("lang")
+    title = short_title(r.get("title", ""))
+    if lang == "cn":
+        m = re.fullmatch(r"第([0-9][0-9a-zA-Z./-]*)號(.+)", title)
+        if not m or m[2] not in TYPES:
+            return None
+        kind, serial = TYPES[m[2]], m[1]
+    elif lang == "pt":
+        m = re.fullmatch(r"(.+?) n\.[º°o] ([0-9][0-9a-zA-Z./-]*)", title)
+        if not m or m[1] not in TYPES.values():
+            return None
+        kind, serial = m.groups()
+    else:
+        return None
+    return base, r.get("issue_fragment", ""), date[0], kind, serial.upper()
+
+
+def publication_id(parts):
+    import hashlib
+
+    return "print-" + hashlib.sha256("\t".join(parts).encode()).hexdigest()[:16]
+
+
+def align_printed(pairs, aliases):
+    """A one-to-one printed identity never overrides an official identifier."""
+    candidates = defaultdict(list)
+    for k, row in pairs.items():
+        for lang, r in row.items():
+            parts = publication(r)
+            if parts:
+                candidates[parts].append((k, lang))
+    for parts, matches in candidates.items():
+        if len(matches) != 2 or {lang for _, lang in matches} != {"cn", "pt"}:
+            continue
+        if any(not k.startswith(lang) for k, lang in matches):
+            continue
+        entries = {lang: pairs[k][lang] for k, lang in matches}
+        documents = {
+            r["source"]
+            for r in entries.values()
+            if r["state"] == "stored" and r["source"].lower().endswith(".pdf")
+        }
+        if len(documents) > 1:
+            continue
+        paired_id = publication_id(parts)
+        if paired_id in pairs:
+            raise ValueError(("ambiguous publication", paired_id))
+        pairs[paired_id] = entries
+        for k, _ in matches:
+            aliases[k] = paired_id
+            del pairs[k]
