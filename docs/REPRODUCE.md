@@ -159,6 +159,14 @@ lake env leanchecker --fresh --verbose MacauLaw
 
 本機另外可執行 `.cache/env/bin/python tests/replay.py`，用現有《基本法》來源和合成目錄在隔離資料夾重建，測試資料遭改動後是否會拒絕通過。安裝 Google Chrome 及 Python 的 playwright 後可用 `.cache/env/bin/python tests/browser.py` 在無網絡模式測試畫面。這兩項需要本機原文，未列入只使用儲存庫檔案的 CI。另可執行 `python3 tests/portable.py`，用 Chrome 和 Playwright 在隔離目錄只讀 Git 隨附的資料，測試選讀、全文搜尋、條文跳轉、命令列查詢和損壞檔案的處理。
 
+可在同一個 Python 環境安裝 Playwright 的 Firefox 和 WebKit，重跑離線選讀測試。兩者都會切換語言、即時重新載入頁面，並確認閱讀器會拒絕已損壞的文字。WebKit 的模擬離線模式也會阻止開啟本機檔案，因此測試改為攔截所有 HTTP 及 HTTPS 請求。三種瀏覽器的測試均檢查頁面所發出的請求只使用 `file:`。
+
+```sh
+python3 -m playwright install firefox webkit
+python3 tests/portable.py --engine firefox
+python3 tests/portable.py --engine webkit
+```
+
 ### 正文與附則同號
 
 `python3 scripts/lookup.py 17332 --article 11 --text` 定位到正文。要查看附則內的第 11 點，可從[這個位置](../site/index.html#law/17332?passage=appendix)開始。這份規章的編號規則只適用於指定標題，並要求在附則前依次出現 1 至 89，另有 16 個有序附則。只索引兩層各自的標題，排除文末重複目錄。中文第 73 條的例外還需原段落的 SHA-256 相符。葡文只把「número … deste Regulamento」這種明示正文編號加入同法查找。[核查說明](../REPORT.md#navigation)另有原刊頁碼。

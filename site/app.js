@@ -48,9 +48,10 @@ async function unpack(s) {
     data = new Uint8Array(bytes.length);
     for (let i = 0; i < bytes.length; i++) data[i] = bytes.charCodeAt(i);
   }
-  const stream = new Blob([data])
-    .stream()
-    .pipeThrough(new DecompressionStream("gzip"));
+  // WebKit can revoke a Blob stream during rapid reloads of a file: page.
+  const stream = new Response(data).body.pipeThrough(
+    new DecompressionStream("gzip"),
+  );
   return JSON.parse(await new Response(stream).text());
 }
 const pending = new Map(),

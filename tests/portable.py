@@ -1,6 +1,8 @@
 """Open a copy of the published reader with no raw files, local chunks or server."""
 
+import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -10,7 +12,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 
-def run():
+def run(engine="chrome"):
     root = Path(__file__).resolve().parents[1]
     manifest = json.loads((root / "results/release.json").read_text())
     if not manifest.get("readings"):
@@ -42,10 +44,16 @@ def run():
         assert "第二條第二款" in out and "artigo 3.º" in out.lower()
         url = (site / "index.html").as_uri()
         with sync_playwright() as api:
-            browser = api.chromium.launch(channel="chrome", headless=True)
+            if engine == "chrome":
+                browser = api.chromium.launch(channel="chrome", headless=True)
+            else:
+                browser = getattr(api, engine).launch(headless=True)
             page = browser.new_page(
-                offline=True, viewport={"width": 390, "height": 850}
+                offline=engine != "webkit", viewport={"width": 390, "height": 850}
             )
+            # WebKit's simulated offline mode blocks even the initial file: URL.
+            if engine == "webkit":
+                page.route(re.compile(r"^https?:"), lambda route: route.abort())
             errors = []
             requests = []
             page.on("pageerror", lambda e: errors.append(str(e)))
@@ -126,7 +134,12 @@ def run():
             page.wait_for_selector('a[href="#law/45888"]')
             assert page.input_value("#format") == "reading"
             assert not errors, errors
-            assert all(u.startswith("file:") for u in requests)
+            # Reload while the language switch is decoding a new copy of the text.
+            page.goto(url + "#law/3574?lang=pt&pos=1")
+            page.wait_for_selector("#doc-pt .highlight")
+            page.click("#lang")
+            page.wait_for_selector('html[lang="pt"]')
+            page.click("#lang")
             # A stale local file must not be silently replaced by a good reading.
             code = page.evaluate('byID.get("20250")[3]')
             folder = site / "local"
@@ -137,6 +150,7 @@ def run():
             page.locator("#reading-mode").filter(has_text="核對失敗").wait_for()
             assert not page.locator("#doc-cn .scroller").count()
             assert not errors, errors
+            assert all(u.startswith("file:") for u in requests)
             browser.close()
             (folder / f"{code}.js").unlink()
         with (site / "readings.js").open("a") as f:
@@ -151,4 +165,8 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--engine", choices=("chrome", "firefox", "webkit"), default="chrome"
+    )
+    run(parser.parse_args().engine)
