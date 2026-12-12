@@ -1,10 +1,12 @@
-"""Lookup by catalogue ID (BL for Basic Law), official number or title."""
+"""Look up a document or generate a Lean witness for its paired addresses."""
 
 import argparse
 import csv
 import gzip
-import unicodedata
+from itertools import islice
+import json
 from pathlib import Path
+import unicodedata
 
 
 def fold(s):
@@ -16,40 +18,96 @@ def fold(s):
 
 
 def lookup(q):
+    key = fold(q)
     with gzip.open("data/editions.tsv.gz", "rt", encoding="utf8") as f:
         for row in csv.DictReader(f, delimiter="\t"):
-            if q.isdigit() or q == "BL":
-                if row["id"] == q:
+            if (
+                q.isdigit()
+                or q.upper() == "BL"
+                or q.startswith(("cn", "pt"))
+                and "-" in q
+            ):
+                if row["id"] == q or row["id"] == q.upper():
                     yield row
-            elif fold(q) in fold(row["summary"]):
+            elif key in fold(row["summary"]):
                 yield row
 
 
-if __name__ == "__main__":
+def addresses(ids, article):
+    out = {}
+    with gzip.open("results/trees.tsv.gz", "rt") as f:
+        for line in f:
+            if line.split("\t", 1)[0] not in ids:
+                continue
+            key, lang, _, _, _, *nodes = line.rstrip("\n").split("\t")
+            out[key, lang] = [
+                int(n.split(":")[-1]) for n in nodes if n.startswith(f"A:{article}:")
+            ]
+    return out
+
+
+def witness(rows, positions):
+    if len(rows) != 2 or len({r["id"] for r in rows}) != 1:
+        raise SystemExit("Use a single paired ID")
+    print("import MacauLaw.Catalogue\nimport MacauLaw.References\nopen MacauLaw")
+    for r in rows:
+        k, l = r["id"], r["lang"]
+        value = "true" if r["state"] == "stored" else "false"
+        sha = "" if r["sha256"] == "-" else r["sha256"]
+        print(
+            f'def {l} : Edition := ⟨{json.dumps(k)}, .{l}, {value}, {int(r["bytes"])}, "{sha}"⟩'
+        )
+        print(f"example : {l}.valid = true := by decide")
+        if positions:
+            hits = positions[k, l]
+            outcome = (
+                "outside"
+                if not hits
+                else "uncertain"
+                if len(hits) == 1
+                else "ambiguous"
+            )
+            print(f"def {l}Blocks : List Nat := {hits}")
+            print(
+                f"example : resolve false ({l}Blocks.map (fun _ => .unknown)) = .{outcome} := by decide"
+            )
+    print("example : cn.pairs pt = true := by decide")
+
+
+def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("query")
     ap.add_argument("--limit", type=int, default=20)
     ap.add_argument("--article")
+    ap.add_argument(
+        "--lean",
+        action="store_true",
+        help="emit a self-contained snapshot example for lake env lean",
+    )
     a = ap.parse_args()
-    from itertools import islice
-
     rows = list(islice(lookup(a.query), a.limit))
     if not rows:
         raise SystemExit("No matches")
-    for row in rows:
-        print(row["id"], row["lang"], row["title"], row["state"], row["extraction"])
-        print(row["summary"])
-        print(row["source"] or row["issue_url"], row["sha256"])
+    positions = addresses({r["id"] for r in rows}, a.article) if a.article else {}
+    if a.lean:
+        witness(rows, positions)
+        return
+    for r in rows:
+        key, lang = r["id"], r["lang"]
+        print(key, lang, r["title"], r["state"], r["extraction"])
+        print(r["summary"])
+        print(r["source"] or r["issue_url"], r["sha256"])
+        hits = positions.get((key, lang), [])
         if a.article:
-            with gzip.open("results/trees.tsv.gz", "rt") as f:
-                for line in f:
-                    if line.startswith(row["id"] + "\t" + row["lang"] + "\t"):
-                        hits = [
-                            v.split(":")[-1]
-                            for v in line.strip().split("\t")[5:]
-                            if v.startswith(f"A:{a.article}:")
-                        ]
-                        print("Text blocks:", ", ".join(hits) or "not indexed")
-                        break
-        loc = "basic/" + (a.article or "1") if row["id"] == "BL" else "law/" + row["id"]
+            print("Text blocks:", ", ".join(map(str, hits)) or "not indexed")
+        if key == "BL":
+            loc = "basic/" + (a.article or "1")
+        else:
+            loc = "law/" + key
+            if len(hits) == 1:
+                loc += f"?lang={lang}&pos={hits[0]}"
         print(Path("site/index.html").resolve().as_uri() + "#" + loc)
+
+
+if __name__ == "__main__":
+    main()

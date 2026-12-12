@@ -61,4 +61,17 @@ python3 scripts/lookup.py 'Lei n.º 5/2026'
 gzip -dc results/citations.tsv.gz | grep '^BL'
 ```
 
+## 為指定條號生成 Lean 例子
+
+以下命令以本機核對過的 Lean 工具鏈，檢查《基本法》第四十六條在兩個版本中的文字區塊。
+
+```sh
+export PATH="$PWD/.cache/lean/bin:$PATH"
+python3 scripts/lookup.py BL --article 46 --lean > .cache/Witness.lean
+lake env lean .cache/Witness.lean
+lake env leanchecker --verbose MacauLaw
+```
+
+`--lean` 接受同一編號的一對紀錄。生成的例子核對兩個版本的目錄鍵、語文、位元組及摘要格式，並列出所有命中該條號的區塊。正文和附件可能重用條號。多於一項以 `ambiguous` 表示，沒有命中以 `outside` 表示，只有一項仍以 `uncertain` 表示其法律效力未知。這個例子使用已保存的索引，不能單靠它證明條文內容、現行效力或雜湊的來源。完整核查另以 Lean 內核重驗本專案各模組的宣告。
+
 本機另外可執行 `.cache/env/bin/python tests/replay.py`，用現有《基本法》來源和合成目錄在隔離資料夾重建，測試資料遭改動後是否會拒絕通過。安裝 Google Chrome 及 Python 的 playwright 後可用 `.cache/env/bin/python tests/browser.py` 在無網絡模式測試畫面。這兩項需要本機原文，未列入只使用儲存庫檔案的 CI。

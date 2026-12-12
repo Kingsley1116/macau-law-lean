@@ -14,9 +14,11 @@ for arg in "$@"; do
 done
 if [[ "$mode" != --offline ]]; then
   lean --version | grep 'version 4.36.0,'
-  if grep -En '\b(sorry|admit|axiom|native_decide)\b' MacauLaw/*.lean ./*.lean; then exit 1; fi
-  lake build
+  if grep -En '(^|[^[:alnum:]_])(sorry|admit|axiom|native_decide)([^[:alnum:]_]|$)' MacauLaw/*.lean ./*.lean; then exit 1; fi
+  lake build MacauLaw
+  lake env leanchecker MacauLaw
   if [[ "$mode" == --proofs ]]; then exit 0; fi
+  lake build moexport mocheck
   export TEST_LEAN=1
 else
   args+=(--offline)
@@ -25,6 +27,10 @@ python3 -m unittest discover -s tests
 node --check site/app.js
 python3 scripts/evidence.py ${args[@]+"${args[@]}"}
 if [[ "$mode" != --offline ]]; then
+  witness=$(mktemp -d)
+  trap 'rm -f "$witness/Witness.lean"; rmdir "$witness"' EXIT
+  python3 scripts/lookup.py BL --article 46 --lean > "$witness/Witness.lean"
+  lake env lean "$witness/Witness.lean"
   .lake/build/bin/moexport | node tests/model.cjs --compare
 else
   node tests/model.cjs
