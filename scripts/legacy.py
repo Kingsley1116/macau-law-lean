@@ -32,7 +32,19 @@ def pdf_index(base, s):
         for parent in a.iterancestors():
             if parent.tag not in ("p", "li"):
                 continue
-            name = short_title(parent.text_content())
+            text = parent.text_content()
+            name = short_title(text)
+            # Older rows can separate the title from the abstract only by
+            # font weight. Never use a later bold citation in that abstract.
+            first = parent.xpath(".//b|.//strong")
+            if first:
+                prefix = short_title(first[0].text_content())
+                # The last digit can fall outside the bold tag (6/SAAEJ/95).
+                if name.startswith(prefix + " ") and re.fullmatch(
+                    r"第[0-9][0-9a-zA-Z./-]*號[\u3400-\u9fff]+|.+? n\.[º°o] [0-9][0-9a-zA-Z./-]*",
+                    prefix,
+                ):
+                    name = prefix
             if name and re.search(r"\d", name) and len(name) < 160:
                 targets[norm(name)].add(url)
             break

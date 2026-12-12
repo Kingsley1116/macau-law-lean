@@ -345,6 +345,22 @@ class Sources(unittest.TestCase):
             )
         )
 
+    def test_historical_bold_heading_is_separate_from_later_citations(self):
+        for name, other in [
+            ("第12/GM/92號批示", "第146/GM/91號批示"),
+            ("Despacho n.º 12/GM/92", "Despacho n.º 146/GM/91"),
+        ]:
+            s = f'<li><a href="{PDF}"><img></a><b>{name}</b> 關於選舉，撤銷<strong>{other}</strong></li>'
+            self.assertEqual(pdf_index(BASE, s), {norm(name): {PDF}})
+            self.assertNotIn(norm(name), pdf_index(BASE, s.replace("<b>", "見<b>")))
+            self.assertNotIn(
+                norm(name), pdf_index(BASE, s.replace("</a><b>", "</a></li><li><b>"))
+            )
+
+    def test_title_does_not_stop_in_the_middle_of_a_printed_year(self):
+        row = f'<li><a href="{PDF}"><img></a><b>Despacho n.º 6/SAAEJ/9</b>5, que subdelega...</li>'
+        self.assertEqual(pdf_index(BASE, row), {norm("Despacho n.º 6/SAAEJ/95"): {PDF}})
+
     def test_historical_issue(self):
         self.assertEqual(
             short_title("第30/SACTC/99號批示, 摘要。"), "第30/SACTC/99號批示"
