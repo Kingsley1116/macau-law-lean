@@ -13,6 +13,7 @@ from pathlib import Path
 
 from harvest import file
 from legacy import common_pdf, publication, publication_id
+from readback import basic_blocks, text_chunk
 from rules import lean, rules
 from status import classify
 
@@ -269,12 +270,20 @@ def check(use_lean=True, update=False, local=False):
     assert confirmed == stats.get("paired_dates", 0)
     source = RESULTS / "trees.tsv.gz"
     tree_counts = [0, 0, 0]
+    sequence = (
+        (k, lang)
+        for k, cn, pt, *_ in cat
+        for lang, item in (("cn", cn), ("pt", pt))
+        if item
+    )
     for key, lang, state, n, sha, *nodes in rows(source, False):
+        assert (key, lang) == next(sequence)
         assert expected.pop((key, lang)) == [state, n, sha]
         tree_counts[0] += 1
         tree_counts[1] += int(state == "stored")
         tree_counts[2] += len(nodes)
         totals["articles"] += sum(x.startswith("A:") for x in nodes)
+    assert next(sequence, None) is None
     assert not expected and tree_counts == [
         sum(counts.values()) + 2,
         stats["stored"],
@@ -310,18 +319,15 @@ def check(use_lean=True, update=False, local=False):
     assert len(hashes) == (len(cat) + 199) // 200
     assert all(r[3] == i // 200 for i, r in enumerate(cat))
     if local:
-        for i, hash0 in enumerate(hashes):
-            part = Path("site/local") / f"{i}.js"
-            payload = (
-                part.read_text()
-                .removeprefix(f'window.receive({i},"')
-                .removesuffix('");\n')
-            )
-            assert hashlib.sha256(payload.encode()).hexdigest() == hash0, part
-            content = json.loads(gzip.decompress(base64.b64decode(payload)))
+        for i in range(len(hashes)):
+            content = text_chunk(i, release)
             assert all(index[k][3] == i for k in content)
             for k, record in content.items():
                 for lang, (lines, citations, articles, token) in record.items():
+                    if k == "BL":
+                        assert lines == basic_blocks(
+                            lang, release, check_file=not update
+                        )
                     if token:
                         raw = linked_pdfs.pop((k, lang))
                         assert raw.name == token and (

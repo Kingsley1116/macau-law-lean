@@ -4,7 +4,11 @@ Requires the original local Basic Law, a verified toolchain and Python venv.
 No network calls. Reuses only ignored caches, never the active release.
 """
 
-import shutil, subprocess, sys, tempfile, json
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 here = Path(__file__).resolve().parents[1]
@@ -83,10 +87,35 @@ def run():
         assert release["stats"].get("paired_pdf", 0) == int(bool(metadata))
         verify = [sys.executable, "scripts/evidence.py", "--offline", "--local"]
         subprocess.run(verify, cwd=wd, check=True)
+        lookup = [
+            sys.executable,
+            "scripts/lookup.py",
+            "BL",
+            "--article",
+            "46",
+            "--text",
+            "--verify",
+        ]
+        output = subprocess.check_output(lookup, cwd=wd, text=True)
+        assert (
+            output.count("SHA-256 OK") == 2
+            and "第四十六條" in output
+            and "Artigo 46.º" in output
+        )
+        assert "第四十七條" not in output and "Artigo 47.º" not in output
+        basic = wd / file(BASIC["cn"])
+        import hashlib
+
+        module = (
+            wd
+            / ".cache/texts"
+            / (hashlib.sha256(basic.read_bytes()).hexdigest() + ".lean")
+        )
         for target in [
             wd / ".cache/list/cn1",
+            basic,
             wd / "site/local/0.js",
-            next((wd / ".cache/texts").glob("*.lean")),
+            module,
         ]:
             original = target.read_bytes()
             target.write_bytes(original + b" ")
@@ -94,6 +123,10 @@ def run():
                 subprocess.run(verify, cwd=wd, stderr=subprocess.DEVNULL).returncode
                 != 0
             ), target
+            if target in [module, basic]:
+                assert (
+                    subprocess.run(lookup, cwd=wd, capture_output=True).returncode != 0
+                )
             target.write_bytes(original)
         # Corruption must make an offline audit fail.
         with (wd / "site/catalogue.js").open("a") as f:

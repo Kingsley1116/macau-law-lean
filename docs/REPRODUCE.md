@@ -56,10 +56,17 @@ scripts/current.sh --from /path/to/snapshot --roundtrip
 | `results/release.json` | 以上檔案和網站資料的雜湊、核查範圍及統計。沒有 roundtrip 欄時不可聲稱完整還原。 |
 
 ```sh
-python3 scripts/lookup.py 45888 --article 32
+python3 scripts/lookup.py 45888 --lang pt --article 32 --text
+python3 scripts/lookup.py BL --lang cn --article 46 --text
+python3 scripts/lookup.py 45888 --files
+python3 scripts/lookup.py 45888 --verify
 python3 scripts/lookup.py 'Lei n.º 5/2026'
 gzip -dc results/citations.tsv.gz | grep '^BL'
 ```
+
+`--lang cn` 或 `--lang pt` 只列一種語文。`--text` 顯示有編號的文字區塊；指定條號時，列出所有同號位置，至下一個條、節、章、編或附件標題之前為止。這是機器辨認的範圍。《基本法》正文可以直接從儲存庫讀取，其他文書須先生成本機全文。
+
+`--files` 列出原始網頁或 PDF、附連的公報原刊及對應的 Lean 模組路徑，方便從審查結果追溯至檔案。只有完成還原的快照才列模組。可在沒有本機快取的儲存庫查路徑。`--verify` 另讀取實際檔案，核對記錄長度和原檔及模組的 SHA-256。缺檔、沒有還原證據或雜湊不同均失敗。需要重跑 Lean 的位元組還原時使用 `--roundtrip --recheck`。
 
 ## 為指定條號生成 Lean 例子
 
